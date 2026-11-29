@@ -1,0 +1,213 @@
+# Méthodologie d'Analyse des Sujets & Pistes d'Évolution (LLM & NLP)
+
+Ce document décrit en détail **comment fonctionne actuellement le moteur d'analyse thématique de Bible Analysis** (100 % déterministe et statistique, sans LLM) et présente les **pistes concrètes d'amélioration** avec des LLM (*batch offline* ou GraphRAG) ainsi qu'avec des techniques NLP/philologiques déterministes, tout en préservant :
+
+1. **L'homogénéité textuelle `MT-TR-66`** (aucun mélange entre variantes textuelles ou canons divergents) ;
+2. **La sobriété matérielle** (exécution fluide en < 1,2 s sur Raspberry Pi 3B avec ~954 MiB de RAM et base SQLite sur stockage USB).
+
+---
+
+## 1. Architecture actuelle : pipeline 100 % déterministe (sans LLM)
+
+Aucun modèle de langage génératif (LLM) ni réseau neuronal n'est utilisé, ni lors de la construction de la base (`ingest`), ni au moment des requêtes (`serve` / `query`).
+
+```mermaid
+flowchart LR
+    D["1. Téléchargement<br/>(download.py)"] --> B["2. Index canonique MT-TR-66<br/>(parse_bibles.py : 31 102 versets)"]
+    B --> T["3a. Sujets OpenBible + Nave<br/>(parse_topics.py : 6 699 sujets)"]
+    B --> P["3b. Personnages & Propos<br/>(parse_personas.py : 38 profils)"]
+    B --> M["4. Modélisation lexicale PMI<br/>(multilingual_topics.py : FR/ES/EL/GRC/EN)"]
+    T --> M
+    M --> C["5. Étiquettes & 16 Macro-domaines<br/>(topic_lexicon.py + build_db.py)"]
+    T --> DB["6. SQLite analytique + FTS5<br/>(bible_analysis.db : 178,8 Mo)"]
+    P --> DB
+    C --> DB
+    DB --> R["API REST & Cache mémoire<br/>(repository.py / server.py)"]
+```
+
+---
+
+### 1.1 Socle canonique homogène (`MT-TR-66`)
+
+Avant toute analyse thématique, [parse_bibles.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/etl/parse_bibles.py) projette toutes les traductions sur une grille unique de **66 livres** et **31 102 versets canoniques** (`verse_id` `1..31102`) issue de l'indexation traditionnelle Texte Massorétique (AT, 39 livres) + Textus Receptus (NT, 27 livres) :
+
+- **Fichiers `scrollmapper_json` et `getbible_json`** : mappage direct par `(book_id, chapter, verse)`.
+- **Fichiers `ebible_txt`** (`fra-fra_fob.txt`, `grc-grctr.txt`, `deu-deu1951.txt`, `rus-russyn.txt`) : alignement ligne par ligne contre `vref.txt` (41 899 lignes incluant titres de Psaumes et deutérocanoniques ignorés hors canon 66), avec gestion explicite des marqueurs `<range>` rattachés au verset précédent du même chapitre (`↳ ...`).
+- **Audit philologique automatique** ([validate_corpus.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/validate_corpus.py)) : contrôle la présence des **16 versets diagnostiques du Textus Receptus** (`MAT 17:21`, `ACT 8:37`, `1JN 5:7` non retenu si absent — liste `TR_DIAGNOSTIC_REFS` — sur `16/16` points de contrôle dans toutes les éditions contenant le NT), ainsi que `WLC` pour l'AT hébreu (`23 011` versets).
+
+---
+
+### 1.2 Ancrage Sujet ↔ Verset (concordances humaines ouvertes)
+
+Dans [parse_topics.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/etl/parse_topics.py) :
+
+- **Source principale** : `topical-bible.csv` (`christianpure/bible-data` / OpenBible.info, CC BY 4.0) fournit **6 699 sujets** et leurs références OSIS associées à un score communautaire de pertinence (`openbible_score` → `weight`).
+- **Résolution canonique** : chaque référence ou plage OSIS (ex. `John.3.16-John.3.18`) est étendue par `VerseIndex.expand_osis_spec()` en `verse_id` canoniques (avec déduplication en conservant le poids maximal), produisant **221 272 liens `(topic_id, verse_id, weight)`** (`0` référence non résolue).
+- **Source complémentaire** : `NavesTopicalDictionary.csv` (CC BY 4.0) enrichit la colonne `nave_summary` (jusqu'à 5 lignes / 380 caractères par sujet correspondant).
+
+**Propriété clé** : parce que chaque sujet pointe vers des **`verse_id` canoniques** plutôt que vers des mots dans une seule langue, le même sujet s'applique instantanément et sans dérive sémantique aux **14 traductions alignées**.
+
+---
+
+### 1.3 Signatures lexicales multilingues : score $\text{PMI} \times \sqrt{\text{TF}}$
+
+Dans [multilingual_topics.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/multilingual_topics.py) (`compute_multilingual_signatures`), pour chacune des 5 langues prioritaires/analytiques (`fr`, `es`, `el`, `grc`, `en`) :
+
+1. **Normalisation & filtrage lexical** :
+   - Mise en minuscules, décomposition Unicode NFD et suppression des marques diacritiques (`Mn`) via `strip_diacritics()`, plus normalisation du sigma final grec (`ς` → `σ`) ;
+   - Rejet des mots de moins de 3 caractères normalisés et des *stopwords* bibliques spécifiques aux éditions anciennes (`etoit`, `saith`, `οτι`, `γαρ`, `mas`, etc.) ;
+   - Conservation de la forme fléchie de surface majoritaire (`best_surface`) pour un affichage lisible.
+2. **Plafonnement statistique** : pour chaque sujet, seuls les **120 versets les mieux pondérés** sont conservés afin de borner le calcul en mémoire (< 60 Mo sur Pi 3B).
+3. **Calcul de spécificité lexicale** : chaque terme $w$ apparaissant dans le sujet $T$ (avec au moins 2 occurrences globales dans le corpus si le sujet compte plus d'un verset) est noté par une **Information Mutuelle Ponctuelle (PMI) lissée** multipliée par $\sqrt{\text{tf}_{w,T}}$ :
+
+$$p(w \mid T) = \frac{\text{tf}_{w,T} + 0{,}5}{N_T + 5{,}0}, \qquad p(w) = \frac{\text{cf}_w + 1{,}0}{N_{\text{corpus}} + 10{,}0}$$
+
+$$\text{score}(w, T) = \ln\!\left(\frac{p(w \mid T)}{p(w)}\right) \times \sqrt{\text{tf}_{w,T}}$$
+
+Les 5 termes ayant le score positif le plus élevé sont stockés dans `keywords_fr`, `keywords_es`, `keywords_el`, `keywords_grc` et `keywords_en`.
+
+---
+
+### 1.4 Étiquettes multilingues et classification en 16 macro-domaines
+
+Dans [topic_lexicon.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/topic_lexicon.py), [multilingual_topics.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/multilingual_topics.py) et [build_db.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/etl/build_db.py) :
+
+- **Traduction des intitulés (`translate_topic_labels`)** en cascade à 3 niveaux :
+  1. **Dictionnaire curé (`CURATED_TOPICS`)** : traductions théologiques exactes en `FR / ES / EL / EN` pour les thèmes fondamentaux (*La Grâce*, *L'Alliance*, *Nouvelle naissance*, *Sermon sur la montagne*, etc.) ;
+  2. **Traduction compositionnelle (`_compose_from_glossary`)** : découpage de l'intitulé anglais et traduction mot à mot via `THEOLOGICAL_GLOSSARY` + `CONNECTORS` :
+     - Si couverture $\ge 99\,\%$ des mots pleins → libellé traduit seul ;
+     - Si couverture entre $50\,\%$ et $99\,\%$ → libellé traduit enrichi des **2 meilleurs mots-clés PMI** de la langue entre parenthèses (ex. `Tomber out de amour (incrédule, sarment)`) ;
+  3. **Repli contextuel** : titre anglais accompagné des 2 premiers mots-clés PMI extraits des versets dans la langue cible.
+- **Classification en 16 macro-domaines (`MACRO_DOMAINS`)** en 2 passes :
+  - **Passe 1 (`classify_domain`)** : recherche dans `CURATED_TOPICS`, puis appariement par règles de radicaux anglais (`DOMAIN_KEYWORD_RULES`) ;
+  - **Passe 2 ([build_db.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/etl/build_db.py#L258-L268))** : les sujets tombés dans le domaine par défaut (`wisdom_ethics`) sont réaffectés par **vote majoritaire des domaines de leurs voisins co-occurrents** sur les 25 premiers versets du sujet.
+
+---
+
+### 1.5 Attribution des personnages et de leurs propos
+
+Dans [personas.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/personas.py) et [parse_personas.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/etl/parse_personas.py), **38 personnages normalisés** sont modélisés avec 4 périmètres distincts :
+
+| Rôle | Source & règle d'attribution | Exemples clés |
+|---|---|---|
+| `spoken` | `Clear-Aligned-Projections.tsv` (`Clear-Bible`) + désambiguïsation contextuelle AT/NT (`Saul` → Saül en AT vs Paul en NT, séparation Jean apôtre / Jean-Baptiste) | Paroles directes de Jésus (`1 949` v.), Dieu (`4 063` v.), Pierre, Paul, Moïse |
+| `authored` | Livres & Psaumes canoniquement attribués (`FEATURED_AND_CORE_PERSONAS`) | Moïse (`GEN`..`DEU`, `PSA 90`), Luc (`LUK`, `ACT` = `2 158` v.), Jean (`JHN`, `1-3JN`, `REV`), Pierre (`1-2PE`), Paul (13 épîtres), David (Psaumes davidiques) |
+| `propos` *(défaut)* | Union ensembliste `spoken ∪ authored` | Moïse (`5 866`), Paul (`2 196`), Luc (`2 158`), Jésus (`1 949`), Jean apôtre (`1 430`), David (`403`), Pierre (`315`) |
+| `mentioned` | `BibleData-PersonVerse.csv` | Apparitions narratives dans l'ensemble du canon |
+
+---
+
+### 1.6 Graphe de co-occurrences, carte canonique, comparateur & FTS5
+
+Dans [build_db.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/etl/build_db.py) et [repository.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/repository.py) :
+
+- **Graphe global pré-calculé (`topic_edges_global`)** : **826 641 arêtes** entre paires de sujets partageant au moins 2 versets (`shared >= 2`), pondérées par :
+
+$$J(A, B) = \frac{|V_A \cap V_B|}{|V_A| + |V_B| - |V_A \cap V_B|}, \qquad \text{PMI}(A, B) = \ln\!\left(\frac{|V_A \cap V_B| \cdot |V_{\text{total}}|}{|V_A| \cdot |V_B|}\right)$$
+
+- **Graphe filtré dynamique (`/api/network`)** : sélection des `max_nodes` principaux sujets du sous-corpus filtré (`_filtered_verse_sql` + ensemble `verse_id` en mémoire), puis lecture directe par clé primaire `(topic_id, verse_id)` de `verse_topics` et comptage combinatoire des co-occurrences (`itertools.combinations` + `Counter`), avec cache LRU borné (64 entrées).
+- **Carte canonique (`/api/bible-map`)** : agrégation sur les 66 livres, matrice thermique `Top 16 sujets × 66 livres` et calcul d'arcs inter-livres pondérés (`×1,6` pour les ponts transversaux AT ↔ NT).
+- **Comparateur (`/api/compare`)** : contraste deux sous-corpus (ex. `persona:moses` vs `persona:jesus`) par **log-odds lissé** :
+
+$$\text{log\_ratio}(T) = \ln\!\left(\frac{(c_L + 0{,}5)/(V_L + 5)}{(c_R + 0{,}5)/(V_R + 5)}\right)$$
+
+- **Recherche plein texte (`verses_fts`, `topics_fts`)** : indexation SQLite **FTS5** (`tokenize = 'unicode61 remove_diacritics 2'`) permettant des recherches tolérantes aux accents sur `fr`, `es`, `el`, `grc`, `en`.
+
+---
+
+### 1.7 Synthèse : forces et limites de l'approche actuelle
+
+| Forces actuelles | Limites identifiées |
+|---|---|
+| **0 hallucination, 100 % traçable** : chaque lien remonte à OpenBible/Nave + un `verse_id` exact. | **Intitulés hybrides** : hors `CURATED_TOPICS`, les sujets composés restent partiellement en anglais (ex. *Our first amour*). |
+| **Multilinguisme strictement aligné `MT-TR-66`** : les mêmes versets dans 14 langues. | **Formes fléchies non lemmatisées** : en grec/hébreu/français, *amour / aimer / aima* ou `ἀγάπη / ἀγάπης` fragmentent les comptes PMI. |
+| **Empreinte minimale** : ~1 s par requête sur Raspberry Pi 3B, 0 dépendance. | **Co-occurrence limitée au verset isolé** : ne relie pas deux thèmes présents dans deux versets adjacents d'une même parabole ou reliés par typologie AT ↔ NT. |
+| **Reproductible et rapide** : base reconstruite sans coût d'API. | **Thèmes implicites absents** : les récits illustrant un concept sans en prononcer le mot-clé peuvent échapper aux concordances lexicales. |
+
+---
+
+## 2. Pistes d'amélioration avec LLM
+
+Pour préserver l'intégrité textuelle `MT-TR-66` et la réactivité sur Raspberry Pi 3B, la stratégie recommandée consiste à utiliser les LLM **en mode *batch offline* lors de l'ETL** (génération de fichiers JSON/CSV audités et versionnés dans le dépôt, ingérés dans SQLite), plutôt qu'en temps réel sur le texte biblique. Un mode RAG optionnel peut s'y ajouter en bout de chaîne.
+
+### L1 — Traduction idiomatique et résumés courts des 6 699 sujets *(Quick Win)*
+
+- **Principe** : lancer une passe *batch* unique sur les 6 699 `topic_key` pour produire un dictionnaire JSON statique (`topic_translations.json`) contenant pour chaque sujet :
+  - un intitulé idiomatique exact en `fr`, `es`, `el` ;
+  - une définition théologique neutre de 1 phrase.
+- **Ancrage textuel obligatoire** : fournir au prompt les **3 versets les plus pondérés du sujet dans `FOB`, `RV1909`, `Vamvas` et `TR1550`**, afin que la traduction adopte le vocabulaire exact de nos éditions (ex. *miséricorde*, *alliance*, *repentance*, *sainteté*).
+- **Impact** : supprime instantanément tous les libellés mixtes anglais/français tout en gardant un coût fixe ponctuel très faible (~quelques centimes / minutes en batch).
+
+### L2 — Taxonomie hiérarchique et fusion des quasi-doublons
+
+- **Problème résolu** : OpenBible contient de nombreux quasi-synonymes fragmentant le graphe (`gods-love` vs `love-of-god`, `10-commandments` vs `ten-commandments`, `born-again` vs `being-born-again`).
+- **Approche** : faire regrouper par un LLM les sujets proches (identifiés préalablement par fort chevauchement Jaccard des versets) en une **ontologie à 3 niveaux** (`16 macro-domaines → ~400 concepts canoniques → sous-thèmes`).
+- **Bénéfice** : graphe de co-occurrences beaucoup plus lisible au niveau macro et navigation zoomable du concept général vers ses déclinaisons précises.
+
+### L3 — Typage sémantique des relations entre sujets
+
+- **Problème résolu** : aujourd'hui une arête `(A, B)` indique seulement que $A$ et $B$ partagent des versets, pas *pourquoi* ni *comment*.
+- **Approche** : demander en *batch* à un LLM d'étiqueter les principales arêtes globales (à partir des versets partagés) selon une typologie structurée :
+  - `fulfillment` *(accomplissement prophétique AT → NT)* ;
+  - `contrast` *(tension ou antithèse, ex. Loi vs Grâce, Orgueil vs Humilité)* ;
+  - `cause_effect` *(ex. Repentance → Pardon)* ;
+  - `illustration` *(parabole ou métaphore)* ;
+  - `attribute` *(attribut divin ou corollaire moral)*.
+- **Schéma cible** : ajout d'une colonne `relation_type` et `rationale_fr` dans `topic_edges_global` avec références `USFM` vérifiées programmatiquement.
+
+### L4 — Détection de thèmes implicites à l'échelle de la péricope
+
+- **Problème résolu** : certains chapitres ou paraboles traitent intensément d'un thème sans le nommer explicitement à chaque verset (ex. la *Providence* dans le livre d'Esther, le *Pardon et la Miséricorde du Père* dans `Luc 15:11-32`).
+- **Approche** : découper le texte en péricopes (épisodes/paraboles) et proposer via LLM des sujets candidats issus de la liste fermée des 6 699 sujets, avec score de confiance et versets justificatifs.
+- **Garde-fou indispensable** : stocker ces liens dans `verse_topics` avec une colonne de provenance explicite (`source = 'openbible' | 'llm_pericope'`, `confidence`) et exposer un filtre UI permettant à l'utilisateur de basculer entre **« Concordance stricte uniquement »** et **« Concordance + analyse contextuelle »**.
+
+### L5 — Assistant GraphRAG optionnel (`/api/ask`) ancré sur SQLite
+
+- **Principe** : ajouter un endpoint optionnel relié à une API LLM distante qui **n'interroge jamais la mémoire du modèle**, mais reçoit exclusivement le contexte JSON extrait de `BibleRepository` (`get_network`, `get_compare`, `get_cooccurrence`, `get_passage`).
+- **Contrainte de réponse** : toute synthèse générée doit citer les références exactes (`USFM`) présentes dans la réponse JSON transmise et signaler si la traduction affichée relève de `FOB`, `RV1909`, `Vamvas` ou `TR1550`.
+
+---
+
+## 3. Pistes d'amélioration sans LLM (NLP & philologie déterministe)
+
+Ces évolutions renforcent la précision linguistique et analytique tout en restant **100 % déterministes, auditables et gratuites à l'usage**.
+
+### N1 — Lemmatisation morphologique Grec (`TR`) / Hébreu (`WLC`) & numéros de Strong
+
+- **Constats** :
+  - Une même racine grecque (`ἀγαπάω`) apparaît sous des dizaines de formes fléchies (`ἠγάπησεν`, `ἀγαπᾶτε`, `ἀγάπης`), dispersant le score PMI actuel ;
+  - Inversement, un même mot français (*amour* ou *aimer*) peut recouvrir plusieurs mots grecs distincts (`ἀγάπη` vs `φιλία`).
+- **Amélioration** :
+  - Aligner les versets `grc` (Textus Receptus) et `he` (WLC) avec des lexiques ouverts morphologiques / numéros de **Strong** (ex. datasets morphologiques STEPBible / OpenGNT / morphhb compatibles MT+TR) ;
+  - Calculer les signatures PMI et les recherches FTS5 sur les **lemmes** et **codes Strong**, permettant de tracer un thème par sa racine originale grecque/hébraïque dans les 14 langues.
+
+### N2 — Recherche sémantique par embeddings quantifiés (`int8`) pré-calculés
+
+- **Principe** : calculer une seule fois hors ligne (sur machine hôte) des embeddings multilingues tronqués en 256 dimensions (modèles Matryoshka comme `multilingual-e5` ou `BGE-M3`) sur les 31 102 versets et les 6 699 sujets, puis les quantifier en **`int8`** :
+  - `31 102 × 256 octets ≈ 8 Mo` pour toute la Bible ;
+  - `6 699 × 256 octets ≈ 1,7 Mo` pour tous les sujets.
+- **Exécution sur Raspberry Pi** : stockage en `BLOB` dans SQLite et recherche par produit scalaire pur Python/C (`array`/`bytes` sans PyTorch ni FAISS), permettant de trouver des versets conceptuellement proches même lorsqu'aucun mot exact ne correspond dans FTS5.
+
+### N3 — Graphe des renvois croisés inter-versets (*Treasury of Scripture Knowledge* — TSK)
+
+- **Problème résolu** : actuellement, la co-occurrence exige que deux sujets figurent dans le **même** verset. Or de grands thèmes bibliques se répondent **d'un livre ou d'un testament à l'autre** (citation d'Isaïe dans les Évangiles, typologie Exode ↔ Hébreux).
+- **Approche** : ingérer les renvois croisés du domaine public *Treasury of Scripture Knowledge* (~340 000 paires $(v_1, v_2)$) pour calculer un second graphe d'arêtes **inter-versets / inter-testamentaires** : si le verset $v_1$ porte le sujet $A$ et renvoie à $v_2$ qui porte le sujet $B$, on quantifie le lien typologique $A \leftrightarrow B$ sur l'ensemble du canon.
+
+### N4 — Péricopes et structure fine des discours (`Clear-Bible`)
+
+- **Approche** : exploiter les métadonnées additionnelles déjà présentes dans `Clear-Bible` (`character_detail.semantic_data.tsv`, destinataires / interlocuteurs et niveaux d'enchâssement de citations) et un découpage canonique en péricopes :
+  - Filtrer non seulement **qui parle** (*Jésus*, *Moïse*, *Pierre*), mais aussi **à qui** (*disciples*, *pharisiens*, *foules*, *Israël*) ;
+  - Calculer des co-occurrences à l'échelle de la péricope ou d'une fenêtre glissante ($\pm 2$ versets) en complément de la co-occurrence stricte au verset.
+
+---
+
+## 4. Feuille de route recommandée
+
+| Priorité | Piste | Type | Bénéfice utilisateur | Coût / Complexité | Impact Pi 3B |
+|---|---|---|---|---|---|
+| **1** | **L1** — Traduction & résumés des 6 699 sujets | LLM *batch offline* | Titres `FR/ES/EL` irréprochables | Très faible (1 passe) | Nul (statique en DB) |
+| **2** | **N1** — Lemmes Grec TR / Hébreu WLC + Strong | NLP déterministe | PMI & recherche par racines | Moyen | Nul (index SQLite) |
+| **3** | **N3** — Renvois croisés TSK (AT ↔ NT) | Graphe déterministe | Vrais ponts inter-livres | Faible | Faible (~15 Mo DB) |
+| **4** | **L2 + L3** — Fusion doublons & typage des liens | LLM *batch offline* | Graphe lisible & expliqué | Moyen | Nul |
+| **5** | **N2** — Embeddings quantifiés `int8` | Sémantique *offline* | Recherche conceptuelle sans mot exact | Moyen | ~10 Mo RAM |
+| **6** | **L4 + L5** — Péricopes LLM & `/api/ask` RAG | LLM hybride | Thèmes implicites & questions Q&R | Élevé + clé API pour RAG | Faible (API distante) |

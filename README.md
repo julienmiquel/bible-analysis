@@ -49,7 +49,22 @@ Pour ne **jamais mélanger différentes interprétations ou canons divergents** 
 
 ---
 
-## 3. Démarrage Rapide
+## 3. Méthodologie d'Analyse (sans LLM) & Pistes d'Évolution
+
+L'analyse thématique actuelle est **100 % déterministe et statistique** (aucun LLM ni modèle neuronal à l'ingestion comme à l'exécution) :
+
+1. **Ancrage canonique Sujet ↔ Verset** : les 6 699 sujets d'OpenBible + Nave sont projetés sur la grille `verse_id` `1..31102` (`221 272` liens), garantissant une correspondance exacte entre les 14 langues.
+2. **Signatures lexicales multilingues (`PMI × √TF`)** : extraction des 5 mots-clés les plus discriminants par sujet en `fr`, `es`, `el`, `grc` et `en` après retrait des diacritiques et des mots-outils bibliques.
+3. **Étiquetage & 16 macro-domaines** : cascade entre lexique curé (`CURATED_TOPICS`), traduction compositionnelle enrichie par PMI, puis classification par règles lexicales et vote des voisins co-occurrents.
+4. **Co-occurrences, carte canonique & comparateur** : liens calculés sur versets partagés (Jaccard, PMI) — soit `826 641` arêtes globales ou intersection dynamique sous filtre — plus log-odds lissé pour la comparaison entre personnages ou testaments.
+
+> Voir la documentation complète dans **[docs/METHODOLOGIE_ET_EVOLUTIONS.md](docs/METHODOLOGIE_ET_EVOLUTIONS.md)** pour le détail des formules, les limites actuelles et la feuille de route d'améliorations :
+> - **Avec LLM (*batch offline* ou GraphRAG)** : traduction/résumés des 6 699 sujets, fusion des quasi-doublons, typage sémantique des relations, détection thématique par péricope avec traçabilité et assistant `/api/ask` strictement ancré sur SQLite.
+> - **Sans LLM (NLP déterministe)** : lemmatisation Grec TR / Hébreu WLC + codes Strong, embeddings multilingues quantifiés `int8` (~10 Mo en RAM) et renvois croisés inter-livres *Treasury of Scripture Knowledge* (TSK).
+
+---
+
+## 4. Démarrage Rapide
 
 Zéro dépendance externe requise (Python 3.11+ standard library uniquement). Les données volumineuses sont stockées hors du dépôt Git dans `data/` (pointant vers `/mnt/usb_vfat/bible-analysis` lorsqu'une clé USB est montée).
 
