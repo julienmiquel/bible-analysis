@@ -18,4 +18,4 @@ bible-analysis = "bible_analysis.__main__:main"
 include = ["bible_analysis*"]
 
 [tool.setuptools.package-data]
-bible_analysis = ["web/*"]
+bible_analysis = ["web/*", "data_curated/*.json"]

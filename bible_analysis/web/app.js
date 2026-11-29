@@ -330,6 +330,7 @@
         <div class="multilang-row"><span class="lang-badge">EN</span><span>${esc(tp.label_en)}</span></div>
       </div>
 
+      ${tp.summary_fr ? `<p style="font-size:0.86rem;line-height:1.42;margin:0.5rem 0 0.25rem;">${esc(tp.summary_fr)}</p>` : ""}
       ${tp.nave_summary ? `<p class="muted" style="font-size:0.8rem;"><em>Nave's:</em> ${esc(tp.nave_summary)}</p>` : ""}
 
       <div class="inspector-actions">
@@ -370,6 +371,11 @@
           <button type="button" class="topic-pill" data-inspect-topic="${data.topic_b.topic_id}"><strong>${esc(localized(data.topic_b, "label"))}</strong> (${data.count_b})</button>
         </p>
         <div><strong>${data.shared_count}</strong> ${esc(t("sharedVersesLabel"))} · Jaccard ${data.jaccard} · PMI ${data.pmi}</div>
+        ${data.relation_type || data.rationale_fr ? `
+          <div style="margin-top:0.45rem;padding-top:0.45rem;border-top:1px solid var(--border);font-size:0.84rem;line-height:1.4;">
+            ${data.relation_type ? `<span class="topic-pill" style="margin-right:0.35rem;font-weight:600;">${esc(t("rel_" + data.relation_type) || data.relation_type)}</span>` : ""}
+            ${data.rationale_fr ? `<span>${esc(data.rationale_fr)}</span>` : ""}
+          </div>` : ""}
       </div>
       <div class="verses-stream">${(data.verses || []).map(renderVerseCard).join("") || '<p class="muted">Aucun verset partagé dans ce filtre.</p>'}</div>
     `;

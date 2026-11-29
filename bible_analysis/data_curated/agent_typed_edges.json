@@ -1,0 +1,602 @@
+[
+  {
+    "topic_key_a": "miracles",
+    "topic_key_b": "jesus-the-christ",
+    "relation_type": "attribute",
+    "rationale_fr": "Les miracles manifestent la puissance divine et la miséricorde messianique de Jésus-Christ, qui délivre des liens de Satan (Luc 13:16) et révèle l'avènement du royaume des cieux (Matthieu 8:11)."
+  },
+  {
+    "topic_key_a": "blessing",
+    "topic_key_b": "god",
+    "relation_type": "attribute",
+    "rationale_fr": "La bénédiction procède de la bonté et de la fidélité souveraines de Dieu, qui appelle Abraham et multiplie sa postérité selon sa promesse (Genèse 22:17 ; Ésaïe 51:2)."
+  },
+  {
+    "topic_key_a": "church",
+    "topic_key_b": "gentiles",
+    "relation_type": "fulfillment",
+    "rationale_fr": "L'entrée des Gentils venus d'Orient et d'Occident dans le royaume des cieux (Matthieu 8:11) réalise au sein de l'Église l'accomplissement de la promesse faite à Abraham pour toutes les familles de la terre (Genèse 12:3)."
+  },
+  {
+    "topic_key_a": "paul",
+    "topic_key_b": "minister-christian",
+    "relation_type": "illustration",
+    "rationale_fr": "L'apôtre Paul incarne et illustre le ministère chrétien fidèle, annonçant les témoignages du Dieu vivant aux nations (Actes 14:17) et recommandant les croyants à la parole de sa grâce pour leur édification (Actes 20:32)."
+  },
+  {
+    "topic_key_a": "church",
+    "topic_key_b": "jesus-the-christ",
+    "relation_type": "fulfillment",
+    "rationale_fr": "En Jésus-Christ s'accomplit la promesse adressée à Abraham de bénir toutes les familles de la terre (Genèse 12:3), par le rassemblement des élus de toute provenance au banquet du royaume des cieux (Matthieu 8:11)."
+  },
+  {
+    "topic_key_a": "minister-christian",
+    "topic_key_b": "zeal-religious",
+    "relation_type": "attribute",
+    "rationale_fr": "Le zèle religieux caractérise le serviteur fidèle de Dieu, qu'il s'agisse de la tristesse et de l'intercession ardente de Samuel face à la désobéissance (1 Samuel 15:11) ou du témoignage apostolique rendu au Dieu vivant (Actes 14:17)."
+  },
+  {
+    "topic_key_a": "sin",
+    "topic_key_b": "wicked-people",
+    "relation_type": "cause_effect",
+    "rationale_fr": "S'adonner au péché asservit l'homme (Jean 8:34) et corrompt jusqu'aux convoitises secrètes du cœur (Matthieu 5:28), caractérisant la servitude morale des méchants."
+  },
+  {
+    "topic_key_a": "prayer",
+    "topic_key_b": "afflictions-and-adversities",
+    "relation_type": "cause_effect",
+    "rationale_fr": "Les afflictions et la détresse conduisent le peuple de Dieu à revenir vers l'Éternel et à le chercher dans la prière, afin qu'il se laisse trouver et secoure les siens (2 Chroniques 15:4 ; 20:7)."
+  },
+  {
+    "topic_key_a": "god",
+    "topic_key_b": "righteous",
+    "relation_type": "complement",
+    "rationale_fr": "Une communion réciproque unit Dieu et les justes, marquée par sa fidélité à bénir l'obéissance (Genèse 22:17) et par l'appel à s'approcher de lui avec des mains et un cœur purifiés (Jacques 4:8)."
+  },
+  {
+    "topic_key_a": "faith",
+    "topic_key_b": "miracles",
+    "relation_type": "cause_effect",
+    "rationale_fr": "La foi fidèle et persévérante en l'Éternel, le Dieu vivant, appelle son intervention miraculeuse, comme lorsqu'il envoya son ange fermer la gueule des lions en faveur de Daniel (Daniel 6:20, 22)."
+  },
+  {
+    "topic_key_a": "adultery",
+    "topic_key_b": "women",
+    "relation_type": "illustration",
+    "rationale_fr": "La séduction de la femme étrangère aux lèvres douces mais à l'issue amère et mortelle (Proverbes 5:3-4) illustre les pièges et les ravages de l'adultère."
+  },
+  {
+    "topic_key_a": "joy",
+    "topic_key_b": "praise",
+    "relation_type": "complement",
+    "rationale_fr": "La joie et la louange s'unissent dans l'action de grâces des rachetés qui exaltent la délivrance de l'Éternel (Exode 15:2) et sa fidélité au serment juré à Abraham (Luc 1:73)."
+  },
+  {
+    "topic_key_a": "god",
+    "topic_key_b": "praise",
+    "relation_type": "cause_effect",
+    "rationale_fr": "Les délivrances souveraines du Dieu Très-Haut et sa fidélité envers son alliance suscitent la bénédiction et la louange reconnaissante de ses serviteurs (Genèse 14:20 ; Luc 1:73)."
+  },
+  {
+    "topic_key_a": "paul",
+    "topic_key_b": "zeal-religious",
+    "relation_type": "attribute",
+    "rationale_fr": "Un zèle ardent pour la vérité divine caractérise l'apôtre Paul dans sa prédication missionnaire, qui détourne les païens des idoles pour leur révéler le Dieu créateur (Actes 14:17 ; 17:23)."
+  },
+  {
+    "topic_key_a": "john",
+    "topic_key_b": "jesus-the-christ",
+    "relation_type": "complement",
+    "rationale_fr": "Le témoignage de Jean, tant comme précurseur recevant la confirmation des œuvres messianiques (Matthieu 11:5) que comme évangéliste proclamant le don du Fils unique (Jean 3:16), concourt à révéler Jésus-Christ."
+  },
+  {
+    "topic_key_a": "praise",
+    "topic_key_b": "thankfulness",
+    "relation_type": "complement",
+    "rationale_fr": "La louange et la reconnaissance s'accompagnent mutuellement pour célébrer la sagesse, la force et la victoire accordées par le Dieu Très-Haut (Genèse 14:20 ; Daniel 2:23)."
+  },
+  {
+    "topic_key_a": "priest",
+    "topic_key_b": "levites",
+    "relation_type": "complement",
+    "rationale_fr": "Les sacrificateurs et les Lévites exercent des fonctions cultuelles complémentaires au service de l'Éternel, tant pour la purification et la pâque (Esdras 6:20) que pour les sacrifices quotidiens du sanctuaire (2 Chroniques 13:11)."
+  },
+  {
+    "topic_key_a": "temple",
+    "topic_key_b": "liberality",
+    "relation_type": "complement",
+    "rationale_fr": "La dédicace et le service de la maison de Dieu s'accompagnent d'une libéralité joyeuse du peuple d'Israël, exprimée par l'abondance des sacrifices offerts devant l'Éternel (Esdras 6:16-17)."
+  },
+  {
+    "topic_key_a": "isaiah",
+    "topic_key_b": "israel-prophecies-concerning",
+    "relation_type": "complement",
+    "rationale_fr": "Le ministère du prophète Ésaïe est étroitement lié aux oracles concernant le destin d'Israël et de Juda, annonçant notamment la déportation des trésors royaux et des fils du roi à Babylone (2 Rois 20:17-18)."
+  },
+  {
+    "topic_key_a": "israel",
+    "topic_key_b": "moses",
+    "relation_type": "complement",
+    "rationale_fr": "La vocation de Moïse demeure indissociable de l'histoire d'Israël au désert, depuis les contestations du peuple à propos de l'eau (Exode 17:2) jusqu'à la transmission de la conduite vers la terre promise (Deutéronome 31:23)."
+  },
+  {
+    "topic_key_a": "gentiles",
+    "topic_key_b": "jesus-the-christ",
+    "relation_type": "fulfillment",
+    "rationale_fr": "Jésus-Christ est la postérité promise d'Abraham en laquelle s'accomplit la bénédiction destinée à toutes les familles et nations de la terre (Genèse 12:3 ; 22:18)."
+  },
+  {
+    "topic_key_a": "gospel",
+    "topic_key_b": "jesus-the-christ",
+    "relation_type": "complement",
+    "rationale_fr": "L'Évangile a pour cœur la personne de Jésus-Christ, de la plénitude duquel les croyants reçoivent grâce sur grâce (Jean 1:16), répondant à la promesse d'un reste sanctifié en Sion (Ésaïe 4:3)."
+  },
+  {
+    "topic_key_a": "god",
+    "topic_key_b": "afflictions-and-adversities",
+    "relation_type": "complement",
+    "rationale_fr": "Dans les épreuves et les adversités, la fidélité de Dieu demeure le refuge de son peuple, qui invoque son alliance dans la détresse (2 Chroniques 20:7) et reçoit sa bénédiction après la mise à l'épreuve (Genèse 22:17)."
+  },
+  {
+    "topic_key_a": "righteousness",
+    "topic_key_b": "righteous",
+    "relation_type": "attribute",
+    "rationale_fr": "La pratique constante de la droiture et de la justice constitue l'attribut distinctif de l'homme juste, qui se garde de l'idolâtrie et de toute souillure envers son prochain (Ézéchiel 18:5-6)."
+  },
+  {
+    "topic_key_a": "gospel",
+    "topic_key_b": "salvation",
+    "relation_type": "cause_effect",
+    "rationale_fr": "La bonne nouvelle de l'Évangile opère le salut par la justification obtenue par la foi (Galates 3:8) et transforme les esprits égarés pour leur communiquer la sagesse divine (Ésaïe 29:24)."
+  },
+  {
+    "topic_key_a": "commandments",
+    "topic_key_b": "love",
+    "relation_type": "complement",
+    "rationale_fr": "L'amour du prochain résume et accomplit les commandements moraux de la loi (Romains 13:9) tout en s'exprimant dans le relèvement fraternel empreint de douceur (Galates 6:1)."
+  },
+  {
+    "topic_key_a": "church",
+    "topic_key_b": "gospel",
+    "relation_type": "cause_effect",
+    "rationale_fr": "La proclamation de l'Évangile éclaire les esprits égarés (Ésaïe 29:24) et rassemble un peuple sanctifié appelé à former l'Église des saints (Ésaïe 4:3)."
+  },
+  {
+    "topic_key_a": "peter",
+    "topic_key_b": "jesus-the-christ",
+    "relation_type": "illustration",
+    "rationale_fr": "La relation entre Pierre et Jésus-Christ, éprouvée jusqu'au reniement devant la servante dans la cour du souverain sacrificateur (Matthieu 26:69-70), illustre la fragilité humaine du disciple au moment de la Passion."
+  },
+  {
+    "topic_key_a": "faith",
+    "topic_key_b": "jesus-the-christ",
+    "relation_type": "fulfillment",
+    "rationale_fr": "La foi obéissante d'Abraham trouve son accomplissement en Jésus-Christ, la postérité bénie en laquelle toutes les nations et familles de la terre reçoivent la bénédiction promise (Genèse 12:3 ; 22:18)."
+  },
+  {
+    "topic_key_a": "church",
+    "topic_key_b": "righteous",
+    "relation_type": "complement",
+    "rationale_fr": "Les justes forment la véritable communauté de l'Église, appelée à demeurer le sel de la terre (Matthieu 5:13) et à siéger dans le royaume des cieux avec les patriarches (Matthieu 8:11)."
+  },
+  {
+    "topic_key_a": "repentance",
+    "topic_key_b": "sin",
+    "relation_type": "contrast",
+    "rationale_fr": "À l'infidélité et à la rébellion du péché qui témoignent contre l'homme (Jérémie 14:7) s'oppose la repentance véritable qui guérit les égarements et ramène vers l'Éternel (Jérémie 3:22)."
+  },
+  {
+    "topic_key_a": "salvation",
+    "topic_key_b": "jesus-the-christ",
+    "relation_type": "fulfillment",
+    "rationale_fr": "Jésus-Christ accomplit la promesse de salut et de bénédiction faite à Abraham pour toutes les familles de la terre (Genèse 12:3) en rachetant les croyants de la malédiction de la loi (Galates 3:13)."
+  },
+  {
+    "topic_key_a": "faith",
+    "topic_key_b": "salvation",
+    "relation_type": "cause_effect",
+    "rationale_fr": "L'obéissance de la foi à l'appel souverain de l'Éternel ouvre la voie à la bénédiction salvatrice promise à Abraham et à toutes les familles de la terre (Genèse 12:1, 3)."
+  },
+  {
+    "topic_key_a": "faith",
+    "topic_key_b": "afflictions-and-adversities",
+    "relation_type": "complement",
+    "rationale_fr": "L'affliction éprouve et manifeste la sincérité de la foi et de la crainte de Dieu, comme lorsque Abraham accepta de ne point refuser son fils unique à l'Éternel (Genèse 22:12, 16)."
+  },
+  {
+    "topic_key_a": "government",
+    "topic_key_b": "priest",
+    "relation_type": "complement",
+    "rationale_fr": "L'autorité sacerdotale et l'exercice du pouvoir judiciaire s'articulent dans la gouvernance d'Israël, comme le reflète le cadre des comparutions devant le conseil religieux évoqué en Luc 22:62 et Actes 6:13."
+  },
+  {
+    "topic_key_a": "god",
+    "topic_key_b": "prayer",
+    "relation_type": "complement",
+    "rationale_fr": "La prière établit un dialogue confiant avec Dieu, dans lequel le croyant invoque la justice divine et obtient la réponse de sa miséricorde envers les justes (Genèse 18:25-26)."
+  },
+  {
+    "topic_key_a": "church",
+    "topic_key_b": "israel-prophecies-concerning",
+    "relation_type": "illustration",
+    "rationale_fr": "Les jugements prophétiques frappant Jérusalem et la maison de Dieu pour l'oubli du Rocher du salut (2 Chroniques 36:19 ; Ésaïe 17:10) servent d'exemple et d'avertissement solennel pour la fidélité attendue de l'Église."
+  },
+  {
+    "topic_key_a": "backsliders",
+    "topic_key_b": "repentance",
+    "relation_type": "contrast",
+    "rationale_fr": "À l'état de chute et aux nombreuses infidélités des rétrogrades (Jérémie 14:7) s'oppose l'exhortation pressante à la repentance et au retour aux premières œuvres (Apocalypse 2:5)."
+  },
+  {
+    "topic_key_a": "faith",
+    "topic_key_b": "god",
+    "relation_type": "cause_effect",
+    "rationale_fr": "L'appel et les promesses de Dieu suscitent la réponse obéissante de la foi, qui porte le croyant à quitter ses attaches sur la seule parole de l'Éternel comme Abram (Genèse 12:1-2)."
+  },
+  {
+    "topic_key_a": "law",
+    "topic_key_b": "word-of-god",
+    "relation_type": "complement",
+    "rationale_fr": "La loi participe pleinement de la Parole de Dieu en énonçant avec autorité les commandements moraux et les sanctions divines auxquels tout le peuple doit acquiescer par son Amen (Deutéronome 27:20, 22)."
+  },
+  {
+    "topic_key_a": "intercession",
+    "topic_key_b": "prayer",
+    "relation_type": "complement",
+    "rationale_fr": "L'intercession représente une forme privilégiée de la prière par laquelle le serviteur de Dieu plaide humblement en faveur du prochain, à l'exemple d'Abraham intercédant pour Sodome (Genèse 18:23-24)."
+  },
+  {
+    "topic_key_a": "joy",
+    "topic_key_b": "readings-select",
+    "relation_type": "illustration",
+    "rationale_fr": "De grandes lectures bibliques choisies, telles que le cantique de Moïse (Exode 15:2) et celui de Zacharie (Luc 1:73), illustrent la joie spirituelle des fidèles célébrant la libération et l'alliance de l'Éternel."
+  },
+  {
+    "topic_key_a": "prayer",
+    "topic_key_b": "repentance",
+    "relation_type": "complement",
+    "rationale_fr": "La prière authentique et la repentance vont de pair, le pécheur étant appelé à purifier son cœur en s'approchant de Dieu (Jacques 4:8) et à implorer l'effacement de ses iniquités (Psaume 51:10)."
+  },
+  {
+    "topic_key_a": "ezekiel",
+    "topic_key_b": "instruction",
+    "relation_type": "illustration",
+    "rationale_fr": "Le ministère du prophète Ézéchiel, fait de signes prophétiques visibles comme le bagage d'émigrant et de paroles données par l'Éternel (Ézéchiel 12:3 ; 24:27), illustre la pédagogie de l'instruction divine."
+  },
+  {
+    "topic_key_a": "backsliders",
+    "topic_key_b": "church",
+    "relation_type": "contrast",
+    "rationale_fr": "Les infidélités spirituelles des rétrogrades (Jérémie 3:1) et l'impénitence de certains membres au sein de l'assemblée (2 Corinthiens 12:21) contrastent douloureusement avec la sainteté attendue de l'Église."
+  },
+  {
+    "topic_key_a": "death",
+    "topic_key_b": "wicked-people",
+    "relation_type": "cause_effect",
+    "rationale_fr": "Pour les méchants, la mort scelle l'issue de l'existence terrestre et entraîne le châtiment dans les tourments de l'enfer, comme le montre le sort du riche face à Abraham et Lazare (Luc 16:22-23)."
+  },
+  {
+    "topic_key_a": "ezekiel",
+    "topic_key_b": "symbols-and-similitudes",
+    "relation_type": "illustration",
+    "rationale_fr": "Les gestes symboliques accomplis par Ézéchiel, tels le rasage de sa tête et de sa barbe partagées au feu et à l'épée (Ézéchiel 5:1-2), illustrent de façon saisissante les jugements annoncés sur Jérusalem."
+  },
+  {
+    "topic_key_a": "love",
+    "topic_key_b": "jesus-the-christ",
+    "relation_type": "attribute",
+    "rationale_fr": "L'amour miséricordieux et le pardon manifestés en Christ constituent un attribut central de son œuvre, fondant le commandement de bonté et d'amour envers le prochain (Éphésiens 4:32 ; Matthieu 19:19)."
+  },
+  {
+    "topic_key_a": "instruction",
+    "topic_key_b": "symbols-and-similitudes",
+    "relation_type": "complement",
+    "rationale_fr": "Les symboles et similitudes prophétiques, tels les liens et les jougs portés par Jérémie devant les envoyés des rois (Jérémie 27:2-3), servent de support concret pour transmettre l'instruction de l'Éternel."
+  },
+  {
+    "topic_key_a": "backsliders",
+    "topic_key_b": "israel-prophecies-concerning",
+    "relation_type": "cause_effect",
+    "rationale_fr": "La rétrogradation d'Israël, qui oublie l'Éternel et abandonne ses voies (2 Rois 21:22 ; Ézéchiel 23:35), constitue la cause directe des châtiments prophétiques prononcés contre la nation."
+  },
+  {
+    "topic_key_a": "backsliders",
+    "topic_key_b": "idolatry",
+    "relation_type": "complement",
+    "rationale_fr": "Dans l'Écriture, la rétrogradation spirituelle et l'idolâtrie s'unissent comme une même infidélité à l'alliance de l'Éternel, figurée par l'adultère spirituel (Jérémie 3:1) et la chute d'Israël dans le désert (1 Corinthiens 10:8)."
+  },
+  {
+    "topic_key_a": "love",
+    "topic_key_b": "righteousness",
+    "relation_type": "complement",
+    "rationale_fr": "La charité et la justice morale se complètent dans la conduite du croyant, puisque l'amour véritable exclut l'envie, l'orgueil, la malhonnêteté et toute pensée mauvaise (1 Corinthiens 13:4-5)."
+  },
+  {
+    "topic_key_a": "commandments",
+    "topic_key_b": "minister-christian",
+    "relation_type": "complement",
+    "rationale_fr": "Les commandements de l'Évangile définissent la charge du ministre chrétien, appelé à garder fidèlement le dépôt de la vérité loin des conducteurs aveugles (1 Timothée 6:20 ; Matthieu 15:14)."
+  },
+  {
+    "topic_key_a": "instruction",
+    "topic_key_b": "word-of-god",
+    "relation_type": "complement",
+    "rationale_fr": "La Parole de Dieu transmet au peuple une instruction morale ferme et publique, comme le montre la proclamation solennelle des malédictions de la loi ratifiées par tout Israël (Deutéronome 27:20, 22)."
+  },
+  {
+    "topic_key_a": "commandments",
+    "topic_key_b": "law",
+    "relation_type": "complement",
+    "rationale_fr": "Les commandements particuliers, tels que l'interdiction de l'adultère dans le Décalogue (Exode 20:14 ; Deutéronome 5:18), forment les préceptes concrets qui constituent la loi de l'Éternel."
+  },
+  {
+    "topic_key_a": "repentance",
+    "topic_key_b": "afflictions-and-adversities",
+    "relation_type": "cause_effect",
+    "rationale_fr": "Les afflictions et la détresse suscitent souvent la repentance et le retour vers l'Éternel, comme lorsque Israël le rechercha dans son épreuve (2 Chroniques 15:4) ou que l'Église fut exhortée à se réveiller avant la ruine (Apocalypse 3:2)."
+  },
+  {
+    "topic_key_a": "persecution",
+    "topic_key_b": "minister-christian",
+    "relation_type": "cause_effect",
+    "rationale_fr": "La fidélité du serviteur chrétien au témoignage de l'Évangile attire l'épreuve de la persécution, dans laquelle Paul exhorte Timothée à souffrir avec Christ afin de régner avec lui (2 Timothée 1:8 ; 2:12)."
+  },
+  {
+    "topic_key_a": "fellowship",
+    "topic_key_b": "righteous",
+    "relation_type": "attribute",
+    "rationale_fr": "La communion spirituelle avec le Seigneur caractérise les justes, dont les corps sont les membres de Christ et qui forment un même esprit avec lui loin de toute souillure (1 Corinthiens 6:15, 17)."
+  },
+  {
+    "topic_key_a": "faith",
+    "topic_key_b": "righteous",
+    "relation_type": "attribute",
+    "rationale_fr": "La foi confiante envers l'Éternel caractérise les justes, qu'il s'agisse d'Abraham recevant la promesse d'une postérité innombrable (Genèse 22:17) ou d'Esdras s'appuyant sur la protection divine (Esdras 8:22)."
+  },
+  {
+    "topic_key_a": "sin",
+    "topic_key_b": "judgments",
+    "relation_type": "cause_effect",
+    "rationale_fr": "Le péché et la rébellion d'Israël provoquent les justes jugements de l'Éternel, manifestés par son indignation (Deutéronome 32:19) et par la désolation du pays durant la captivité (2 Chroniques 36:21)."
+  },
+  {
+    "topic_key_a": "abraham",
+    "topic_key_b": "covenant",
+    "relation_type": "illustration",
+    "rationale_fr": "L'appel d'Abram et les promesses de bénédiction que l'Éternel lui adresse en Genèse 12:1-2 posent le fondement historique et illustrent l'alliance divine."
+  },
+  {
+    "topic_key_a": "offerings",
+    "topic_key_b": "priest",
+    "relation_type": "complement",
+    "rationale_fr": "Le ministère du sacrificateur et la présentation des offrandes se complètent dans le culte prescrit par la loi, où le prêtre officie devant l'Éternel lors de l'offrande rituelle (Nombres 5:15, 18)."
+  },
+  {
+    "topic_key_a": "vision",
+    "topic_key_b": "angel-a-spirit",
+    "relation_type": "complement",
+    "rationale_fr": "Les visions prophétiques et les apparitions angéliques se conjuguent pour révéler les desseins de Dieu, comme lorsque l'ange annonça à Zacharie la naissance et la consécration de Jean (Luc 1:13, 15)."
+  },
+  {
+    "topic_key_a": "persecution",
+    "topic_key_b": "peter",
+    "relation_type": "illustration",
+    "rationale_fr": "La prédication hardie de Pierre sur Jésus-Christ crucifié (Actes 2:23) et la multiplication des croyants malgré l'opposition rencontrée par les apôtres (Actes 4:4) illustrent la fermeté du témoignage au cœur de la persécution."
+  },
+  {
+    "topic_key_a": "blessing",
+    "topic_key_b": "righteous",
+    "relation_type": "cause_effect",
+    "rationale_fr": "La piété et l'obéissance des justes attirent la bénédiction et la délivrance du Seigneur, comme le montrent la promesse faite à Abraham (Genèse 22:17) et le secours réservé à ceux qui honorent Dieu (2 Pierre 2:9)."
+  },
+  {
+    "topic_key_a": "law",
+    "topic_key_b": "worship",
+    "relation_type": "complement",
+    "rationale_fr": "La lecture publique de la loi de l'Éternel s'intègre au culte d'Israël, où toute l'assemblée ratifie solennellement la sainteté des ordonnances divines en répondant « Amen » (Deutéronome 27:20, 22)."
+  },
+  {
+    "topic_key_a": "persecution",
+    "topic_key_b": "zeal-religious",
+    "relation_type": "cause_effect",
+    "rationale_fr": "Un zèle religieux aveugle engendre la persécution des disciples de Christ, comme Jésus l'a annoncé (Jean 16:2) et comme Paul l'a lui-même pratiqué contre l'Église avant sa conversion (Galates 1:13)."
+  },
+  {
+    "topic_key_a": "john",
+    "topic_key_b": "peter",
+    "relation_type": "complement",
+    "rationale_fr": "Pierre et Jean forment, avec Jacques, le cercle rapproché des apôtres que Jésus associe ensemble comme témoins privilégiés de ses œuvres, notamment lors de la résurrection de la fille de Jaïrus (Marc 5:37 ; Luc 8:51)."
+  },
+  {
+    "topic_key_a": "backsliders",
+    "topic_key_b": "wicked-people",
+    "relation_type": "complement",
+    "rationale_fr": "Les rétrogrades qui oublient l'alliance de leur Dieu (Proverbes 2:17) rejoignent les méchants dans la désobéissance et s'exposent au même jugement qui frappa les fornicateurs au désert (1 Corinthiens 10:8)."
+  },
+  {
+    "topic_key_a": "persecution",
+    "topic_key_b": "afflictions-and-adversities",
+    "relation_type": "cause_effect",
+    "rationale_fr": "La persécution dirigée contre les serviteurs de Dieu engendre de lourdes afflictions, qu'il s'agisse de Moïse menacé de lapidation (Exode 17:4) ou des croyants appelés à souffrir avec Christ (2 Timothée 2:12)."
+  },
+  {
+    "topic_key_a": "levites",
+    "topic_key_b": "liberality",
+    "relation_type": "illustration",
+    "rationale_fr": "Le zèle des Lévites purifiés immolant la pâque pour tous les enfants de la captivité ainsi que pour les étrangers convertis (Esdras 6:20-21) illustre une généreuse libéralité dans le service de l'Éternel."
+  },
+  {
+    "topic_key_a": "adultery",
+    "topic_key_b": "temptation",
+    "relation_type": "cause_effect",
+    "rationale_fr": "La tentation des yeux et la séduction du cœur mènent à l'adultère lorsqu'on cède au désir, péril contre lequel Job s'est prémuni par un engagement résolu (Job 31:1, 9)."
+  },
+  {
+    "topic_key_a": "god",
+    "topic_key_b": "wicked-people",
+    "relation_type": "contrast",
+    "rationale_fr": "La sainteté et la justice de Dieu s'opposent résolument aux méchants, qui connaissent son décret mais persistent dans le mal et demeurent réservés pour la punition au jour du jugement (Romains 1:32 ; 2 Pierre 2:9)."
+  },
+  {
+    "topic_key_a": "salvation",
+    "topic_key_b": "righteous",
+    "relation_type": "cause_effect",
+    "rationale_fr": "Le salut opéré par Dieu lave, sanctifie et justifie les croyants au nom du Seigneur Jésus (1 Corinthiens 6:11), faisant d'eux des justes enrichis par l'effusion de son Esprit (Ésaïe 44:3)."
+  },
+  {
+    "topic_key_a": "blindness",
+    "topic_key_b": "wicked-people",
+    "relation_type": "attribute",
+    "rationale_fr": "L'aveuglement spirituel caractérise les méchants, dont l'intelligence obscurcie et le cœur endurci les éloignent de la vie de Dieu et les empêchent de discerner leur fin (Éphésiens 4:18 ; Deutéronome 32:29)."
+  },
+  {
+    "topic_key_a": "instruction",
+    "topic_key_b": "law",
+    "relation_type": "complement",
+    "rationale_fr": "La loi de l'Éternel et l'instruction du peuple s'unissent dans l'enseignement public des interdits moraux que toute l'assemblée confirme en disant « Amen » (Deutéronome 27:20, 22)."
+  },
+  {
+    "topic_key_a": "faith",
+    "topic_key_b": "religion",
+    "relation_type": "complement",
+    "rationale_fr": "La foi obéissante à l'appel de l'Éternel constitue le fondement de la vraie piété religieuse, comme le montre le départ d'Abram confiant dans la promesse divine (Genèse 12:1-2)."
+  },
+  {
+    "topic_key_a": "commandments",
+    "topic_key_b": "righteousness",
+    "relation_type": "cause_effect",
+    "rationale_fr": "L'observation des commandements apostoliques, qui appelle à faire mourir les passions terrestres tandis que Dieu produit en nous le vouloir et le faire, engendre une vie de justice (Colossiens 3:5 ; Philippiens 2:13)."
+  },
+  {
+    "topic_key_a": "prophets",
+    "topic_key_b": "minister-christian",
+    "relation_type": "complement",
+    "rationale_fr": "Les prophètes de l'Ancien Testament, tels Zacharie revêtu de l'Esprit de Dieu (2 Chroniques 24:20) et Osée appelé à un témoignage saisissant (Osée 1:2), partagent avec les ministres chrétiens la mission de porte-parole fidèles de l'Éternel."
+  },
+  {
+    "topic_key_a": "fear",
+    "topic_key_b": "god",
+    "relation_type": "complement",
+    "rationale_fr": "La relation à Dieu unit deux dimensions complémentaires de la crainte : l'Éternel dissipe la frayeur par sa présence secourable (Ésaïe 41:10), tout en appelant son peuple à une crainte révérencielle qui garde ses commandements (Deutéronome 5:29)."
+  },
+  {
+    "topic_key_a": "minister-christian",
+    "topic_key_b": "reproof",
+    "relation_type": "complement",
+    "rationale_fr": "La répréhension courageuse du péché et de la fausse assurance fait partie intégrante du ministère des serviteurs de Dieu, à l'exemple de Jean-Baptiste reprenant la foule et le roi Hérode (Matthieu 3:9 ; Marc 6:18)."
+  },
+  {
+    "topic_key_a": "temptation",
+    "topic_key_b": "women",
+    "relation_type": "illustration",
+    "rationale_fr": "Les avertissements des Proverbes contre la femme étrangère aux paroles flatteuses et aux voies égarées (Proverbes 2:16 ; 5:6) illustrent le piège de la tentation morale dont la sagesse préserve."
+  },
+  {
+    "topic_key_a": "god",
+    "topic_key_b": "repentance",
+    "relation_type": "cause_effect",
+    "rationale_fr": "La repentance et le retour sincère vers l'Éternel suscitent la réponse miséricordieuse de Dieu, qui s'approche des pécheurs purifiés et guérit leurs infidélités (Jacques 4:8 ; Jérémie 3:22)."
+  },
+  {
+    "topic_key_a": "church",
+    "topic_key_b": "worship",
+    "relation_type": "complement",
+    "rationale_fr": "L'invocation et le culte véritable appartiennent à la vocation essentielle de l'assemblée des fidèles, qui s'égare lorsqu'elle se lasse d'honorer l'Éternel (Ésaïe 43:22, 24)."
+  },
+  {
+    "topic_key_a": "peter",
+    "topic_key_b": "priest",
+    "relation_type": "contrast",
+    "rationale_fr": "Les épreuves de Pierre après son reniement dans la cour du souverain sacrificateur (Luc 22:62) et le procès des apôtres devant l'assemblée sacerdotale (Actes 5:38) mettent en lumière l'opposition entre le ministère apostolique et les prêtres incrédules."
+  },
+  {
+    "topic_key_a": "joy",
+    "topic_key_b": "thankfulness",
+    "relation_type": "complement",
+    "rationale_fr": "La joie du salut et la reconnaissance envers l'Éternel s'unissent dans la louange, célébrant sa délivrance (Exode 15:2) ainsi que sa souveraineté et sa puissance (1 Chroniques 29:12)."
+  },
+  {
+    "topic_key_a": "children",
+    "topic_key_b": "miracles",
+    "relation_type": "illustration",
+    "rationale_fr": "La conception miraculeuse accordée à Rébecca après la stérilité (Genèse 25:21) et l'intervention divine obtenue par Élie pour le fils de la veuve (1 Rois 17:20) illustrent la puissance souveraine de l'Éternel en faveur des enfants."
+  },
+  {
+    "topic_key_a": "government",
+    "topic_key_b": "homicide",
+    "relation_type": "illustration",
+    "rationale_fr": "Le recours de Jéhu aux chefs et aux anciens de Samarie pour faire périr la maison d'Achab (2 Rois 10:1-2) illustre le lien tragique qui peut unir l'exercice du pouvoir politique et l'effusion de sang."
+  },
+  {
+    "topic_key_a": "church",
+    "topic_key_b": "god",
+    "relation_type": "complement",
+    "rationale_fr": "Dieu exerce une autorité souveraine et sanctifiante sur son Église, accordant un temps pour la repentance et châtiant ceux qui refusent de se détourner de l'impureté (Apocalypse 2:21-22)."
+  },
+  {
+    "topic_key_a": "temptation",
+    "topic_key_b": "falsehood",
+    "relation_type": "cause_effect",
+    "rationale_fr": "La tentation née de la crainte devant le danger pousse parfois au mensonge et à la dissimulation, comme lorsque Abram fit passer sa femme pour sa sœur devant Pharaon (Genèse 12:13, 18)."
+  },
+  {
+    "topic_key_a": "poor",
+    "topic_key_b": "liberality",
+    "relation_type": "complement",
+    "rationale_fr": "La libéralité des croyants répond concrètement aux besoins des pauvres, comme le prescrivent la loi sur le partage avec l'orphelin, la veuve et l'étranger (Deutéronome 14:29) ainsi que les collectes régulières de l'Église (1 Corinthiens 16:2)."
+  },
+  {
+    "topic_key_a": "priest",
+    "topic_key_b": "minister-christian",
+    "relation_type": "complement",
+    "rationale_fr": "L'exigence de sainteté morale imposée aux sacrificateurs et à leur maison sous l'Ancienne Alliance (Lévitique 21:9 ; 1 Samuel 2:22) rejoint la pureté et l'irréprochabilité requises des ministres chrétiens."
+  },
+  {
+    "topic_key_a": "joseph",
+    "topic_key_b": "jesus-the-christ",
+    "relation_type": "complement",
+    "rationale_fr": "Joseph veille fidèlement sur l'enfance de Jésus-Christ dès sa naissance à Bethléhem et lors de sa présence au temple parmi les docteurs (Luc 2:7, 46)."
+  },
+  {
+    "topic_key_a": "faith",
+    "topic_key_b": "prayer",
+    "relation_type": "complement",
+    "rationale_fr": "La foi et la prière s'unissent étroitement dans la dépendance envers l'Éternel, comme lorsque Ézéchias, frappé d'une maladie mortelle, se tourna aussitôt vers Dieu pour le supplier (2 Rois 20:1-2)."
+  },
+  {
+    "topic_key_a": "jesus-the-christ",
+    "topic_key_b": "righteous",
+    "relation_type": "fulfillment",
+    "rationale_fr": "Jésus-Christ accomplit et manifeste l'espérance des justes, appelés de toutes nations à prendre place dans le royaume des cieux avec les patriarches (Matthieu 8:11) et recueillis auprès d'Abraham (Luc 16:22)."
+  },
+  {
+    "topic_key_a": "commandments",
+    "topic_key_b": "fellowship",
+    "relation_type": "complement",
+    "rationale_fr": "Les commandements apostoliques règlent la communion fraternelle en prescrivant de se séparer des œuvres des ténèbres (Éphésiens 5:11) tout en s'abstenant de condamner injustement son frère, serviteur du Seigneur (Romains 14:4)."
+  },
+  {
+    "topic_key_a": "blessing",
+    "topic_key_b": "obedience",
+    "relation_type": "cause_effect",
+    "rationale_fr": "L'obéissance à la voix de l'Éternel et la fidélité à son alliance attirent sa bénédiction, faisant d'Israël son peuple particulier et son plus précieux joyau (Exode 19:5 ; Jérémie 7:23)."
+  },
+  {
+    "topic_key_a": "afflictions-and-adversities",
+    "topic_key_b": "righteous",
+    "relation_type": "complement",
+    "rationale_fr": "Les justes traversent fidèlement les afflictions et les épreuves afin d'hériter de la promesse divine, à l'image d'Abraham béni après sa mise à l'épreuve (Genèse 22:17) et des croyants qui souffrent avec Christ pour régner avec lui (2 Timothée 2:12)."
+  },
+  {
+    "topic_key_a": "god",
+    "topic_key_b": "salvation",
+    "relation_type": "cause_effect",
+    "rationale_fr": "Dieu est l'auteur souverain du salut, lui qui appelle Abram par grâce (Genèse 12:1) et demeure fidèle et tout-puissant pour accomplir ce qu'il promet (Romains 4:21)."
+  },
+  {
+    "topic_key_a": "miracles",
+    "topic_key_b": "prayer",
+    "relation_type": "cause_effect",
+    "rationale_fr": "La prière fervente obtient l'intervention miraculeuse de Dieu, comme l'illustrent la réponse de l'Éternel à l'appel de Moïse près du rocher d'Horeb (Exode 17:5) et la requête exaucée du centenier qui suscita l'enseignement de Jésus sur le royaume des cieux (Matthieu 8:11)."
+  }
+]

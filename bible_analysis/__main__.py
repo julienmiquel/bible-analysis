@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from bible_analysis.config import DEFAULT_PORT, resolve_data_dir, resolve_db_path
-from bible_analysis.etl.build_db import run_ingest
+from bible_analysis.etl.build_db import run_ingest, run_refresh_topics
 from bible_analysis.repository import BibleRepository, FilterSpec
 from bible_analysis.server import serve
 from bible_analysis.validate_corpus import validate_database
@@ -28,6 +28,7 @@ def main(argv: list[str] | None = None) -> int:
     p_ingest.add_argument("--tier", choices=("priority1", "full"), default="full")
     p_ingest.add_argument("--force", action="store_true", help="Re-télécharge les fichiers déjà en cache")
 
+    sub.add_parser("refresh-topics", help="Ré-ingère les sujets curés et co-occurrences typées sans re-parser les Bibles")
     sub.add_parser("validate", help="Vérifie l'intégrité canonique et l'homogénéité MT-TR-66")
     sub.add_parser("stats", help="Affiche les statistiques globales du corpus indexé")
 
@@ -49,6 +50,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "ingest":
         run_ingest(data_dir=data_dir, db_path=db_path, tier=args.tier, force_download=args.force)
+        return 0
+
+    if args.command == "refresh-topics":
+        run_refresh_topics(data_dir=data_dir, db_path=db_path)
         return 0
 
     if args.command == "validate":

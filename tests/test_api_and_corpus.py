@@ -80,26 +80,29 @@ def _build_fixture_db(db_path: Path) -> None:
             [(d.domain_id, d.sort_order, d.color_hex, d.name_fr, d.name_es, d.name_el, d.name_en) for d in MACRO_DOMAINS],
         )
         conn.executemany(
-            "INSERT INTO topics VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO topics VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
-                (1, "love", "love_charity", "L'Amour", "El Amor", "Αγάπη", "Love", "amour", "amor", "αγάπη", "αγαπη", "love", "", 2, 0, 2, 18),
-                (2, "law", "law_covenant", "La Loi", "La Ley", "Νόμος", "Law", "loi", "ley", "νόμος", "", "law", "", 2, 2, 0, 15),
-                (3, "grace", "faith_salvation", "La Grâce", "La Gracia", "Χάρις", "Grace", "grâce", "gracia", "χάρις", "χαρις", "grace", "", 2, 0, 2, 12),
+                (1, "love", "love_charity", "L'Amour", "El Amor", "Αγάπη", "Love", "amour", "amor", "αγάπη", "αγαπη", "love", "", "L'amour agapè constitue le cœur du commandement évangélique.", 2, 0, 2, 18),
+                (2, "law", "law_covenant", "La Loi", "La Ley", "Νόμος", "Law", "loi", "ley", "νόμος", "", "law", "", "La Loi mosaïque révèle la volonté sainte de Dieu.", 2, 2, 0, 15),
+                (3, "grace", "faith_salvation", "La Grâce", "La Gracia", "Χάρις", "Grace", "grâce", "gracia", "χάρις", "χαρις", "grace", "", "La grâce manifeste la faveur imméritée de Dieu envers les hommes.", 2, 0, 2, 12),
             ],
         )
         conn.executemany(
-            "INSERT INTO topics_fts(topic_id, topic_key, label_fr, label_es, label_el, label_en, keywords_fr, keywords_es, keywords_el) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO topics_fts(topic_id, topic_key, label_fr, label_es, label_el, label_en, keywords_fr, keywords_es, keywords_el, summary_fr) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
-                (1, "love", "L'Amour", "El Amor", "Αγάπη", "Love", "amour", "amor", "αγάπη"),
-                (2, "law", "La Loi", "La Ley", "Νόμος", "Law", "loi", "ley", "νόμος"),
-                (3, "grace", "La Grâce", "La Gracia", "Χάρις", "Grace", "grâce", "gracia", "χάρις"),
+                (1, "love", "L'Amour", "El Amor", "Αγάπη", "Love", "amour", "amor", "αγάπη", "L'amour agapè constitue le cœur du commandement évangélique."),
+                (2, "law", "La Loi", "La Ley", "Νόμος", "Law", "loi", "ley", "νόμος", "La Loi mosaïque révèle la volonté sainte de Dieu."),
+                (3, "grace", "La Grâce", "La Gracia", "Χάρις", "Grace", "grâce", "gracia", "χάρις", "La grâce manifeste la faveur imméritée de Dieu envers les hommes."),
             ],
         )
         conn.executemany(
             "INSERT INTO verse_topics VALUES (?, ?, ?)",
             [(2, 1, 8), (2, 2, 7), (1, 3, 9), (3, 3, 6), (1, 4, 10), (3, 4, 8)],
         )
-        conn.execute("INSERT INTO topic_edges_global VALUES (1, 3, 2, 1.0, 0.5)")
+        conn.execute(
+            "INSERT INTO topic_edges_global VALUES (1, 3, 2, 1.0, 0.5, 'complement', ?)",
+            ["L'amour et la grâce s'unissent dans l'œuvre rédemptrice."],
+        )
         conn.executemany(
             "INSERT INTO personas VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
@@ -160,6 +163,8 @@ class TestHttpApiFixture(unittest.TestCase):
                 with urllib.request.urlopen(f"{base}/api/cooccurrence?topic_a=1&topic_b=3", timeout=5) as resp:
                     co = json.loads(resp.read().decode("utf-8"))
                     self.assertEqual(co["shared_count"], 2)
+                    self.assertEqual(co["relation_type"], "complement")
+                    self.assertTrue(co["rationale_fr"])
                     self.assertEqual(co["verses"][0]["usfm_ref"], "JHN 3:16")
                     self.assertEqual(co["verses"][0]["texts"]["grc"][0], "Ο")
             finally:

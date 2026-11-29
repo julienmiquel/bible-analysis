@@ -837,6 +837,13 @@ class BibleRepository:
             ).fetchall()
         ]
 
+        edge_row = conn.execute(
+            "SELECT relation_type, rationale_fr FROM topic_edges_global WHERE topic_a = ? AND topic_b = ?",
+            [min(int(topic_a), int(topic_b)), max(int(topic_a), int(topic_b))],
+        ).fetchone()
+        relation_type = str(edge_row["relation_type"]) if edge_row else ""
+        rationale_fr = str(edge_row["rationale_fr"]) if edge_row else ""
+
         denom = cnt_a + cnt_b - shared_cnt
         jaccard = (shared_cnt / denom) if denom > 0 else 0.0
         pmi = math.log((shared_cnt * max(1, total_f)) / max(1, cnt_a * cnt_b)) if shared_cnt > 0 else 0.0
@@ -849,6 +856,8 @@ class BibleRepository:
             "shared_count": shared_cnt,
             "jaccard": round(jaccard, 4),
             "pmi": round(pmi, 4),
+            "relation_type": relation_type,
+            "rationale_fr": rationale_fr,
             "book_distribution": book_dist,
             "verses": self._hydrate_verses(conn, verse_rows, langs),
         }

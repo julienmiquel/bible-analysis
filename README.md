@@ -49,18 +49,19 @@ Pour ne **jamais mélanger différentes interprétations ou canons divergents** 
 
 ---
 
-## 3. Méthodologie d'Analyse (sans LLM) & Pistes d'Évolution
+## 3. Méthodologie d'Analyse, Curation par Agent & Pistes d'Évolution
 
-L'analyse thématique actuelle est **100 % déterministe et statistique** (aucun LLM ni modèle neuronal à l'ingestion comme à l'exécution) :
+L'application combine un **socle déterministe et statistique** (zéro LLM en temps réel, zéro hallucination sur les textes `MT-TR-66`) avec une **couche d'enrichissement sémantique produite hors ligne par un agent custom Antigravity** :
 
-1. **Ancrage canonique Sujet ↔ Verset** : les 6 699 sujets d'OpenBible + Nave sont projetés sur la grille `verse_id` `1..31102` (`221 272` liens), garantissant une correspondance exacte entre les 14 langues.
+1. **Ancrage canonique Sujet ↔ Verset** : les sujets d'OpenBible (après filtrage des plages démesurées `> 28` versets) et les références USFM explicites extraites de *Nave's Topical Dictionary* sont projetés sur la grille `verse_id` `1..31102` (`7 713` sujets, `261 925` liens versets), garantissant une correspondance exacte entre les 14 langues.
 2. **Signatures lexicales multilingues (`PMI × √TF`)** : extraction des 5 mots-clés les plus discriminants par sujet en `fr`, `es`, `el`, `grc` et `en` après retrait des diacritiques et des mots-outils bibliques.
-3. **Étiquetage & 16 macro-domaines** : cascade entre lexique curé (`CURATED_TOPICS`), traduction compositionnelle enrichie par PMI, puis classification par règles lexicales et vote des voisins co-occurrents.
-4. **Co-occurrences, carte canonique & comparateur** : liens calculés sur versets partagés (Jaccard, PMI) — soit `826 641` arêtes globales ou intersection dynamique sous filtre — plus log-odds lissé pour la comparaison entre personnages ou testaments.
+3. **Curation multilingue via l'agent custom Antigravity (`bible-topic-curator`)** :
+   - Définition persistante de l'agent dans [.agents/agents/bible-topic-curator.md](.agents/agents/bible-topic-curator.md) et procédure dans [.agents/skills/bible-topic-enrichment/SKILL.md](.agents/skills/bible-topic-enrichment/SKILL.md) ;
+   - Traitement parallèle de **420 sujets prioritaires** (`16` requêtes anachroniques exclues, titres idiomatiques `FR / ES / EL` conformes à `Ostervald / RV1909 / Vamvas`, reclassement dans les `16` macro-domaines et résumés `summary_fr` stockés dans `bible_analysis/data_curated/agent_curated_topics.json`) ;
+   - Typage sémantique des **100 principales relations de co-occurrence** (`fulfillment`, `contrast`, `cause_effect`, `complement`, `attribute`, `illustration` + `rationale_fr` stockés dans `bible_analysis/data_curated/agent_typed_edges.json`).
+4. **Co-occurrences, carte canonique & comparateur** : liens calculés sur versets partagés (Jaccard, PMI) — soit `807 593` arêtes globales ou intersection dynamique sous filtre — plus log-odds lissé pour la comparaison entre personnages ou testaments.
 
-> Voir la documentation complète dans **[docs/METHODOLOGIE_ET_EVOLUTIONS.md](docs/METHODOLOGIE_ET_EVOLUTIONS.md)** pour le détail des formules, les limites actuelles et la feuille de route d'améliorations :
-> - **Avec LLM (*batch offline* ou GraphRAG)** : traduction/résumés des 6 699 sujets, fusion des quasi-doublons, typage sémantique des relations, détection thématique par péricope avec traçabilité et assistant `/api/ask` strictement ancré sur SQLite.
-> - **Sans LLM (NLP déterministe)** : lemmatisation Grec TR / Hébreu WLC + codes Strong, embeddings multilingues quantifiés `int8` (~10 Mo en RAM) et renvois croisés inter-livres *Treasury of Scripture Knowledge* (TSK).
+> Voir la documentation complète dans **[docs/METHODOLOGIE_ET_EVOLUTIONS.md](docs/METHODOLOGIE_ET_EVOLUTIONS.md)** pour le détail des formules, l'architecture de curation et les pistes d'évolution (lemmatisation Grec TR / Hébreu WLC, embeddings quantifiés `int8`, renvois croisés TSK, GraphRAG `/api/ask`).
 
 ---
 
@@ -86,6 +87,9 @@ Ouvrir ensuite **<http://localhost:8085>** (ou **<http://dietpi.lan:8085>** sur 
 ```bash
 # Statistiques du corpus
 python3 -m bible_analysis stats
+
+# Re-calculer rapidement les sujets et co-occurrences curées sans re-parser les 14 Bibles
+python3 -m bible_analysis refresh-topics
 
 # Interroger les thèmes abordés par un personnage depuis le terminal
 python3 -m bible_analysis query --persona jesus --q amour --limit 10

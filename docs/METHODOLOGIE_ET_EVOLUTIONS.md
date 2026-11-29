@@ -205,9 +205,23 @@ Ces évolutions renforcent la précision linguistique et analytique tout en rest
 
 | Priorité | Piste | Type | Bénéfice utilisateur | Coût / Complexité | Impact Pi 3B |
 |---|---|---|---|---|---|
-| **1** | **L1** — Traduction & résumés des 6 699 sujets | LLM *batch offline* | Titres `FR/ES/EL` irréprochables | Très faible (1 passe) | Nul (statique en DB) |
+| **1** | **L1** — Traduction & résumés de sujets | Agent custom *batch offline* | ✅ **Déployé (420 sujets prioritaires via `bible-topic-curator`)** — extensibles aux 7 713 | Très faible | Nul (statique en DB) |
 | **2** | **N1** — Lemmes Grec TR / Hébreu WLC + Strong | NLP déterministe | PMI & recherche par racines | Moyen | Nul (index SQLite) |
 | **3** | **N3** — Renvois croisés TSK (AT ↔ NT) | Graphe déterministe | Vrais ponts inter-livres | Faible | Faible (~15 Mo DB) |
-| **4** | **L2 + L3** — Fusion doublons & typage des liens | LLM *batch offline* | Graphe lisible & expliqué | Moyen | Nul |
+| **4** | **L2 + L3** — Fusion doublons & typage des liens | Agent custom *batch offline* | ✅ **Déployé sur les 100 liens majeurs (`L3`)** · Fusion `L2` à faire | Moyen | Nul |
 | **5** | **N2** — Embeddings quantifiés `int8` | Sémantique *offline* | Recherche conceptuelle sans mot exact | Moyen | ~10 Mo RAM |
 | **6** | **L4 + L5** — Péricopes LLM & `/api/ask` RAG | LLM hybride | Thèmes implicites & questions Q&R | Élevé + clé API pour RAG | Faible (API distante) |
+
+---
+
+## 5. Curation déployée via l'agent custom Antigravity (`bible-topic-curator`)
+
+L'architecture recommandée (**L1 + L3** en mode *batch offline*) est déjà opérationnelle dans le dépôt grâce à l'agent personnalisé **[.agents/agents/bible-topic-curator.md](../.agents/agents/bible-topic-curator.md)** et au skill **[.agents/skills/bible-topic-enrichment/SKILL.md](../.agents/skills/bible-topic-enrichment/SKILL.md)** :
+
+- **Filtrage & enrichissement canonique ([parse_topics.py](../bible_analysis/etl/parse_topics.py))** :
+  - Exclusion automatique des plages OpenBible démesurées (`> 28` versets sur une même plage, soit `1 611` plages filtrées) et du bruit moderne ;
+  - Extraction des références USFM explicites de *Nave's Topical Dictionary* (`121 692` liens fusionnés, `+1 056` sujets classiques ajoutés, total porté à `7 713` sujets et `261 925` liens versets).
+- **Exécution parallèle de 9 sous-agents `bible-topic-curator`** :
+  - **7 lots thématiques (420 sujets prioritaires)** → `bible_analysis/data_curated/agent_curated_topics.json` (`16` requêtes anachroniques marquées `exclude: true`, titres idiomatiques `FR / ES / EL` alignés `Ostervald / RV1909 / Vamvas`, reclassement dans les `16` macro-domaines et résumés `summary_fr` indexés dans `topics_fts`) ;
+  - **2 lots de co-occurrences (100 arêtes majeures)** → `bible_analysis/data_curated/agent_typed_edges.json` (typage sémantique `fulfillment`, `contrast`, `cause_effect`, `complement`, `attribute`, `illustration` et `rationale_fr`).
+- **Commande rapide de ré-ingestion** : `python3 -m bible_analysis refresh-topics` recalcule `topics`, `topics_fts`, `verse_topics` et `topic_edges_global` en RAM (`/tmp`) sans re-parser les 14 éditions bibliques.

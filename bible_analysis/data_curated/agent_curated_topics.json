@@ -1,0 +1,3782 @@
+[
+  {
+    "topic_key": "condescension-of-god",
+    "exclude": false,
+    "domain_id": "god_trinity",
+    "label_fr": "Condescendance de Dieu",
+    "label_es": "Condescendencia de Dios",
+    "label_el": "Συγκατάβαση του Θεού",
+    "summary_fr": "Ce thème illustre la manière dont Dieu condescend à traiter avec ses créatures, exposant les raisons du déluge, dialoguant avec Abraham et Sara et accordant des signes tels que la toison."
+  },
+  {
+    "topic_key": "jeroboam",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Jéroboam",
+    "label_es": "Jeroboam",
+    "label_el": "Ιεροβοάμ",
+    "summary_fr": "Ce thème retrace l'histoire de Jéroboam, fils de Nébat, sa révolte contre Salomon annoncée par Achija et son règne sur le royaume divisé d'Israël face à Roboam."
+  },
+  {
+    "topic_key": "canaanites",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Cananéens",
+    "label_es": "Cananeos",
+    "label_el": "Χαναναίοι",
+    "summary_fr": "Ce thème présente les nations cananéennes issues de Canaan, la malédiction prononcée dans la Genèse ainsi que leurs affrontements avec Israël sous Jabin et Sisera face à Barak."
+  },
+  {
+    "topic_key": "gifts-from-god",
+    "exclude": false,
+    "domain_id": "god_trinity",
+    "label_fr": "Dons de Dieu",
+    "label_es": "Dones de Dios",
+    "label_el": "Δώρα του Θεού",
+    "summary_fr": "Ce thème rassemble les bénédictions temporelles accordées par Dieu, telles que les saisons et l'abondance de la terre, ainsi que les dons spirituels, les talents et la grâce confiés aux croyants."
+  },
+  {
+    "topic_key": "living-holy",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Vivre dans la sainteté",
+    "label_es": "Vivir en santidad",
+    "label_el": "Ζωή αγιότητας",
+    "summary_fr": "Ce thème appelle les croyants à la sanctification et à une conduite pieuse, marquées par le renouvellement de l'entendement, la tempérance, la compassion et l'amour fraternel sans se conformer au siècle présent."
+  },
+  {
+    "topic_key": "god-knows-your-name",
+    "exclude": false,
+    "domain_id": "god_trinity",
+    "label_fr": "Dieu connaît ton nom",
+    "label_es": "Dios conoce tu nombre",
+    "label_el": "Ο Θεός γνωρίζει το όνομά σου",
+    "summary_fr": "Ce thème exprime la connaissance personnelle et attentive que Dieu a de chaque être qu'il a formé, voyant dans le secret et soutenant son peuple à travers les épreuves."
+  },
+  {
+    "topic_key": "closer-to-god",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "S'approcher de Dieu",
+    "label_es": "Acercarse a Dios",
+    "label_el": "Προσέγγιση στον Θεό",
+    "summary_fr": "Ce thème invite le croyant à s'approcher de Dieu par le renoncement à soi-même, la purification du cœur et une vie consacrée au Seigneur."
+  },
+  {
+    "topic_key": "ignoring-god",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Ignorer Dieu",
+    "label_es": "Ignorar a Dios",
+    "label_el": "Αδιαφορία προς τον Θεό",
+    "summary_fr": "Ce thème dénonce l'attitude de ceux qui fuient Dieu ou retiennent sa vérité dans l'injustice, illustrée par l'épisode de Jonas et l'impiété décrite dans l'épître aux Romains."
+  },
+  {
+    "topic_key": "following-the-will-of-god",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Suivre la volonté de Dieu",
+    "label_es": "Seguir la voluntad de Dios",
+    "label_el": "Πορεία κατά το θέλημα του Θεού",
+    "summary_fr": "Ce thème souligne l'appel à persévérer dans les bonnes œuvres pour accomplir la volonté de Dieu, en tenant compte à la fois de sa bonté et de sa sévérité."
+  },
+  {
+    "topic_key": "what-is-gods-will-for-my-life",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "La volonté de Dieu pour ma vie",
+    "label_es": "La voluntad de Dios para mi vida",
+    "label_el": "Το θέλημα του Θεού για τη ζωή μου",
+    "summary_fr": "Ce thème porte sur le discernement de la volonté de Dieu dans la vie du croyant, guidé par la prière, la direction de son bon Esprit et ses pensées de paix et d'espérance."
+  },
+  {
+    "topic_key": "glorifying-god",
+    "exclude": false,
+    "domain_id": "prayer_worship",
+    "label_fr": "Glorifier Dieu",
+    "label_es": "Glorificar a Dios",
+    "label_el": "Δοξολογία του Θεού",
+    "summary_fr": "Ce thème enseigne le devoir d'adorer et de glorifier l'Éternel par la louange, les offrandes et la reconnaissance de sa sainteté, de sa miséricorde et de sa vérité."
+  },
+  {
+    "topic_key": "waiting",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "S'attendre à l'Éternel",
+    "label_es": "Esperar en Jehová",
+    "label_el": "Προσμονή στον Θεό",
+    "summary_fr": "Ce thème décrit l'attitude du croyant qui s'attend avec patience et espérance à l'Éternel pour son salut, sa providence et sa miséricorde."
+  },
+  {
+    "topic_key": "godlessness",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Impiété",
+    "label_es": "Impiedad",
+    "label_el": "Ασέβεια",
+    "summary_fr": "Ce thème expose l'impiété de ceux qui oublient ou abandonnent Dieu, dont l'intelligence est obscurcie et les voies sont corrompues, s'attirant la rétribution divine."
+  },
+  {
+    "topic_key": "intimacy-with-god",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Intimité avec Dieu",
+    "label_es": "Intimidad con Dios",
+    "label_el": "Οικειότητα με τον Θεό",
+    "summary_fr": "Ce thème exprime la communion profonde avec Dieu et le désir ardent de l'âme qui le cherche, comparable au sarment qui demeure attaché au cep."
+  },
+  {
+    "topic_key": "lordship",
+    "exclude": false,
+    "domain_id": "christ_messiah",
+    "label_fr": "Seigneurie de Christ",
+    "label_es": "Señorío de Cristo",
+    "label_el": "Κυριότητα του Χριστού",
+    "summary_fr": "Ce thème affirme la seigneurie de Jésus-Christ sur le croyant, qui, crucifié avec lui, vit par la foi et le prêche comme Seigneur."
+  },
+  {
+    "topic_key": "jesus-the-christ",
+    "exclude": false,
+    "domain_id": "christ_messiah",
+    "label_fr": "Jésus le Christ",
+    "label_es": "Jesús el Cristo",
+    "label_el": "Ιησούς ο Χριστός",
+    "summary_fr": "Ce thème couvre l'histoire et la personne de Jésus le Christ, depuis ses origines et sa généalogie jusqu'à l'annonce de sa naissance à Marie et à Joseph."
+  },
+  {
+    "topic_key": "minister-christian",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Ministre chrétien",
+    "label_es": "Ministro cristiano",
+    "label_el": "Χριστιανός λειτουργός",
+    "summary_fr": "Ce thème porte sur l'appel, les titres et le service des ministres et sacrificateurs institués par Dieu pour enseigner sa parole et agir comme ambassadeurs pour Christ."
+  },
+  {
+    "topic_key": "paul",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Paul",
+    "label_es": "Pablo",
+    "label_el": "Παύλος",
+    "summary_fr": "Ce thème retrace la vie et le ministère de Paul, d'abord appelé Saul de Tarse et persécuteur de l'Église, devenu apôtre des Gentils après sa rencontre sur le chemin de Damas."
+  },
+  {
+    "topic_key": "peter",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Pierre",
+    "label_es": "Pedro",
+    "label_el": "Πέτρος",
+    "summary_fr": "Ce thème présente Simon Pierre, pêcheur de Galilée appelé avec son frère André à suivre Jésus pour devenir pêcheur d'hommes et apôtre de l'Église."
+  },
+  {
+    "topic_key": "john",
+    "exclude": false,
+    "domain_id": "christ_messiah",
+    "label_fr": "Jean",
+    "label_es": "Juan",
+    "label_el": "Ιωάννης",
+    "summary_fr": "Ce thème se rapporte principalement à Jean-Baptiste, la voix qui crie dans le désert pour préparer le chemin de l'Éternel, baptiser d'eau et rendre témoignage au Christ."
+  },
+  {
+    "topic_key": "genealogy",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Généalogie",
+    "label_es": "Genealogía",
+    "label_el": "Γενεαλογία",
+    "summary_fr": "Ce thème rassemble les lignées bibliques remontant aux patriarches tels que Nachor et Tharé, tout en rappelant la mise en garde néotestamentaire contre les vaines disputes généalogiques."
+  },
+  {
+    "topic_key": "elijah",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Élie",
+    "label_es": "Elías",
+    "label_el": "Ηλίας",
+    "summary_fr": "Ce thème retrace le ministère du prophète Élie le Thisbite, persécuté par le roi Achab et aidé par Abdias, dans le contexte de l'histoire d'Israël."
+  },
+  {
+    "topic_key": "blood",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Sang",
+    "label_es": "Sangre",
+    "label_el": "Αίμα",
+    "summary_fr": "Ce thème présente la valeur biblique du sang comme siège de l'âme, interdit comme nourriture mais institué sur l'autel pour l'aspersion et l'expiation."
+  },
+  {
+    "topic_key": "agriculture",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Agriculture",
+    "label_es": "Agricultura",
+    "label_el": "Γεωργία",
+    "summary_fr": "Ce thème aborde la culture de la terre instituée dès la création en Éden, entre semailles, moisson, travail de la vigne et labeur au milieu des épines."
+  },
+  {
+    "topic_key": "judaism",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Judaïsme",
+    "label_es": "Judaísmo",
+    "label_el": "Ιουδαϊσμός",
+    "summary_fr": "Ce thème examine la religion juive face à la venue de l'Évangile, depuis l'appel à la repentance plutôt qu'à se prévaloir d'Abraham jusqu'aux enseignements de Jésus sur la loi et aux débats avec les judaïsants."
+  },
+  {
+    "topic_key": "mary",
+    "exclude": false,
+    "domain_id": "christ_messiah",
+    "label_fr": "Marie",
+    "label_es": "María",
+    "label_el": "Μαρία",
+    "summary_fr": "Ce thème rassemble les mentions des femmes nommées Marie dans l'Écriture, au premier rang desquelles Marie, mère de Jésus, ainsi que Marie de Magdala et la sœur de Marthe."
+  },
+  {
+    "topic_key": "galilee",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Galilée",
+    "label_es": "Galilea",
+    "label_el": "Γαλιλαία",
+    "summary_fr": "Ce thème décrit la Galilée et sa mer, appelée Kinnéreth dans l'Ancien Testament, région septentrionale d'Israël marquée par l'histoire des tribus comme par le ministère de Jésus."
+  },
+  {
+    "topic_key": "jonathan",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Jonathan",
+    "label_es": "Jonathán",
+    "label_el": "Ιωνάθαν",
+    "summary_fr": "Ce thème présente les personnages bibliques nommés Jonathan, notamment le Lévite de Bethléhem à l'époque des Juges et le fils de Saül, célèbre pour ses exploits contre les Philistins."
+  },
+  {
+    "topic_key": "shepherd",
+    "exclude": false,
+    "domain_id": "christ_messiah",
+    "label_fr": "Berger",
+    "label_es": "Pastor",
+    "label_el": "Ποιμένας",
+    "summary_fr": "Ce thème décrit la fonction de berger veillant sur le troupeau de brebis, illustrée dès Abel et les patriarches, ainsi que la figure spirituelle des pasteurs guidant le peuple."
+  },
+  {
+    "topic_key": "bread",
+    "exclude": false,
+    "domain_id": "christ_messiah",
+    "label_fr": "Pain",
+    "label_es": "Pan",
+    "label_el": "Άρτος",
+    "summary_fr": "Ce thème rassemble les mentions bibliques du pain, aliment fondamental préparé avec ou sans levain dès les patriarches, ainsi que sa portée spirituelle de pain de vie."
+  },
+  {
+    "topic_key": "pentecost",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Pentecôte",
+    "label_es": "Pentecostés",
+    "label_el": "Πεντηκοστή",
+    "summary_fr": "Ce thème retrace l'institution de la Pentecôte, appelée fête des semaines et des prémices de la moisson dans la loi de Moïse, et son accomplissement dans les Actes des apôtres."
+  },
+  {
+    "topic_key": "the-holy-spirit",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Le Saint-Esprit",
+    "label_es": "El Espíritu Santo",
+    "label_el": "Το Άγιο Πνεύμα",
+    "summary_fr": "Ce thème présente la personne et l'œuvre du Saint-Esprit, le Consolateur envoyé par le Père qui enseigne les croyants, dispense la diversité des dons et les scelle."
+  },
+  {
+    "topic_key": "ahijah",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Achija",
+    "label_es": "Ahías",
+    "label_el": "Αχιά",
+    "summary_fr": "Ce thème recense les personnages bibliques nommés Achija, en particulier le sacrificateur de l'Éternel portant l'éphod à Silo au temps de Saül et le prophète lié aux rois d'Israël."
+  },
+  {
+    "topic_key": "the-day-of-pentecost",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Le jour de la Pentecôte",
+    "label_es": "El día de Pentecostés",
+    "label_el": "Η ημέρα της Πεντηκοστής",
+    "summary_fr": "Ce thème relate le jour de la Pentecôte à Jérusalem, lorsque le Saint-Esprit fut répandu sur les disciples assemblés d'un commun accord et qu'ils parlèrent en diverses langues."
+  },
+  {
+    "topic_key": "tongues-the-gift",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Langues (don spirituel)",
+    "label_es": "Lenguas (el don)",
+    "label_el": "Γλώσσες (το χάρισμα)",
+    "summary_fr": "Ce thème examine le don miraculeux des langues accordé dans l'Église primitive selon la première épître aux Corinthiens, ainsi que la nécessité d'un interprète pour l'édification."
+  },
+  {
+    "topic_key": "temple-of-the-holy-spirit",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Temple du Saint-Esprit",
+    "label_es": "Templo del Espíritu Santo",
+    "label_el": "Ναός του Αγίου Πνεύματος",
+    "summary_fr": "Ce thème enseigne que le corps du croyant et l'assemblée édifiée en Christ constituent le temple du Saint-Esprit, appelant à glorifier Dieu en son corps et en son esprit."
+  },
+  {
+    "topic_key": "the-gift-of-tongues",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Le don des langues",
+    "label_es": "El don de lenguas",
+    "label_el": "Το χάρισμα των γλωσσών",
+    "summary_fr": "Ce thème traite du don de parler une langue inconnue devant Dieu et de la règle apostolique prescrivant un interprète afin de rendre le message intelligible aux croyants."
+  },
+  {
+    "topic_key": "speaking-in-tongues",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Parler en langues",
+    "label_es": "Hablar en lenguas",
+    "label_el": "Ομιλία σε γλώσσες",
+    "summary_fr": "Ce thème précise l'exercice du parler en langues dans l'Église, soumis à la présence d'un interprète et à son discernement devant les incrédules."
+  },
+  {
+    "topic_key": "anointing-your-home",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Onction de sa maison",
+    "label_es": "Ungir el hogar",
+    "label_el": "Χρίση της οικίας",
+    "summary_fr": "Ce thème associe la consécration par l'huile d'onction sainte, illustrée par Jacob versant de l'huile sur la pierre, à la prière fervente et à la protection spirituelle."
+  },
+  {
+    "topic_key": "the-anointing",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "L'onction",
+    "label_es": "La unción",
+    "label_el": "Το χρίσμα",
+    "summary_fr": "Ce thème développe le sens spirituel de l'onction de l'Esprit du Seigneur, qui consacre pour annoncer l'Évangile aux pauvres, guérir les cœurs brisés et enseigner les croyants."
+  },
+  {
+    "topic_key": "anointing-oil",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Huile d'onction",
+    "label_es": "Aceite de la unción",
+    "label_el": "Έλαιο του χρίσματος",
+    "summary_fr": "Ce thème décrit la composition de l'huile d'onction sainte prescrite à Moïse dans l'Exode à partir d'aromates exquis, ainsi que sa portée symbolique dans l'Écriture."
+  },
+  {
+    "topic_key": "walking-in-your-anointing",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Marcher dans l'onction",
+    "label_es": "Andar en la unción",
+    "label_el": "Πορεία στο χρίσμα",
+    "summary_fr": "Ce thème met en lumière la vie chrétienne affermie par Dieu qui oint les croyants et par la diversité des dons et des opérations de l'Esprit."
+  },
+  {
+    "topic_key": "blaspheming-the-holy-spirit",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Blasphème contre le Saint-Esprit",
+    "label_es": "Blasfemia contra el Espíritu Santo",
+    "label_el": "Βλασφημία κατά του Αγίου Πνεύματος",
+    "summary_fr": "Ce thème porte sur l'avertissement solennel des Évangiles selon lequel tout péché et blasphème sera pardonné aux hommes, à l'exception du blasphème contre le Saint-Esprit."
+  },
+  {
+    "topic_key": "the-comforter",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Le Consolateur",
+    "label_es": "El Consolador",
+    "label_el": "Ο Παράκλητος",
+    "summary_fr": "Ce thème désigne le Saint-Esprit comme le Consolateur promis par Jésus, Esprit de vérité qui enseigne toutes choses et révèle les profondeurs de Dieu."
+  },
+  {
+    "topic_key": "ahimelech",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Achimélec",
+    "label_es": "Ahimelech",
+    "label_el": "Αχιμέλεχ",
+    "summary_fr": "Ce thème rapporte l'histoire d'Achimélec, grand sacrificateur à Nob, qui secourut David en lui donnant des vivres et l'épée de Goliath avant d'être dénoncé par Doëg l'Iduméen."
+  },
+  {
+    "topic_key": "readings-select",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Lectures choisies",
+    "label_es": "Lecturas selectas",
+    "label_el": "Επιλεγμένα αναγνώσματα",
+    "summary_fr": "Ce thème réunit des récits bibliques marquants tirés de l'Ancien Testament, tels que le plaidoyer de Juda devant Joseph, la délivrance à la mer Rouge et l'histoire de Naomi."
+  },
+  {
+    "topic_key": "unbelief",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "Incrédulité",
+    "label_es": "Incredulidad",
+    "label_el": "Απιστία",
+    "summary_fr": "Ce thème traite de l'incrédulité envers la parole et les promesses de Dieu, depuis la séduction d'Ève en Éden jusqu'aux appels répétés de l'Écriture à croire."
+  },
+  {
+    "topic_key": "philosophy",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Philosophie",
+    "label_es": "Filosofía",
+    "label_el": "Φιλοσοφία",
+    "summary_fr": "Ce thème confronte la sagesse humaine et les vaines tromperies de la philosophie, dénoncées dans l'épître aux Colossiens, à la sagesse divine méditée dans Job et l'Ecclésiaste."
+  },
+  {
+    "topic_key": "grace-of-god",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "Grâce de Dieu",
+    "label_es": "Gracia de Dios",
+    "label_el": "Χάρη του Θεού",
+    "summary_fr": "Ce thème présente la grâce de Dieu qui préserve du péché, impute la foi à justice comme pour Abram et se manifeste pleinement par le don de Jésus-Christ."
+  },
+  {
+    "topic_key": "converts",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "Convertis",
+    "label_es": "Convertidos",
+    "label_el": "Επιστραφέντες στην πίστη",
+    "summary_fr": "Ce thème rassemble des figures de conversion, telles que Ruth, Saul avec Ananias et les récits liés à Philippe, ainsi que la parabole du semeur sur les différentes réceptions de la parole."
+  },
+  {
+    "topic_key": "ministering-to-unsaved",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Témoigner aux incroyants",
+    "label_es": "Ministrar a los incrédulos",
+    "label_el": "Διακονία προς τους απίστους",
+    "summary_fr": "Ce thème souligne l'importance d'une conduite droite, conforme à la saine doctrine et empreinte de charité et de vérité, pour édifier et gagner ceux qui ne croient pas."
+  },
+  {
+    "topic_key": "faithfulness",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "Fidélité",
+    "label_es": "Fidelidad",
+    "label_el": "Πιστότητα",
+    "summary_fr": "Ce thème exhorte à garder fidèlement les voies et les ordonnances de Dieu, comme l'illustrent la déclaration de David et les paraboles des talents et des mines."
+  },
+  {
+    "topic_key": "catholicity",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "Universalité de la foi",
+    "label_es": "Universalidad de la fe",
+    "label_el": "Καθολικότητα της πίστης",
+    "summary_fr": "Ce thème met en valeur l'ouverture universelle de l'œuvre de Dieu, qui accueille l'étranger, reconnaît ceux qui agissent au nom de Christ et justifie par la foi circoncis et incirconcis."
+  },
+  {
+    "topic_key": "unfaithfulness",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Infidélité",
+    "label_es": "Infidelidad",
+    "label_el": "Έλλειψη πιστότητας",
+    "summary_fr": "Ce thème met en garde contre l'infidélité et la négligence devant Dieu, illustrées par l'adultère, la parabole des vignerons, les mines non fructifiées et l'indifférence envers ceux qui périssent."
+  },
+  {
+    "topic_key": "indonesia",
+    "exclude": true,
+    "domain_id": "israel_history",
+    "label_fr": "Indonésie",
+    "label_es": "Indonesia",
+    "label_el": "Ινδονησία",
+    "summary_fr": "Cette entrée anachronique relie le nom d'un pays moderne à des promesses bibliques générales sur toutes les nations de la terre, ainsi qu'à des mots-clés du livre d'Esther."
+  },
+  {
+    "topic_key": "the-lack-of-faith",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "Le manque de foi",
+    "label_es": "La falta de fe",
+    "label_el": "Η έλλειψη πίστης",
+    "summary_fr": "Ce thème rappelle qu'il est impossible d'être agréable à Dieu sans la foi, soulignant la béatitude de ceux qui croient sans avoir vu et l'union de la foi et des œuvres."
+  },
+  {
+    "topic_key": "marrying-an-unsaved-person",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Mariage avec une personne incrédule",
+    "label_es": "Casarse con una persona incrédula",
+    "label_el": "Γάμος με άπιστο σύντροφο",
+    "summary_fr": "Ce thème aborde l'union avec un conjoint incrédule à la lumière de la loi et des instructions de la première épître aux Corinthiens sur la fidélité et le maintien du mariage."
+  },
+  {
+    "topic_key": "come-just-as-you-are",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "Venir tel que l'on est",
+    "label_es": "Venir tal como uno es",
+    "label_el": "Να έρχεσαι όπως είσαι",
+    "summary_fr": "Ce thème exprime l'accueil assuré par Jésus à quiconque vient à lui sans acception de personne, tout en appelant à quitter l'esclavage du péché par la foi."
+  },
+  {
+    "topic_key": "faith-without-deeds",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "La foi sans les œuvres",
+    "label_es": "La fe sin obras",
+    "label_el": "Η πίστη χωρίς έργα",
+    "summary_fr": "Ce thème reprend l'enseignement de l'épître de Jacques selon lequel une foi qui demeure sans œuvres de miséricorde est morte et ne peut sauver."
+  },
+  {
+    "topic_key": "trustees",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Dépositaires",
+    "label_es": "Depositarios",
+    "label_el": "Θεματοφύλακες",
+    "summary_fr": "Ce thème traite de la responsabilité de ceux à qui des biens ou des talents ont été confiés, illustrée par la parabole des serviteurs de Matthieu 25 et l'exhortation à remettre ses affaires à l'Éternel."
+  },
+  {
+    "topic_key": "offerings",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Offrandes et sacrifices",
+    "label_es": "Ofrendas y sacrificios",
+    "label_el": "Προσφορές και θυσίες",
+    "summary_fr": "Thème présentant les prescriptions rituelles d'offrandes, d'holocaustes et de sacrifices expiatoires au tabernacle et au temple, illustré dès les récits d'alliance et d'épreuve avec Abraham."
+  },
+  {
+    "topic_key": "blasphemy",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Blasphème",
+    "label_es": "Blasfemia",
+    "label_el": "Βλασφημία",
+    "summary_fr": "Thème condamnant tout outrage contre le nom de Dieu selon la loi de Moïse et avertissant dans les Évangiles que le blasphème contre le Saint-Esprit ne sera point pardonné."
+  },
+  {
+    "topic_key": "diplomacy",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Diplomatie",
+    "label_es": "Diplomacia",
+    "label_el": "Διπλωματία",
+    "summary_fr": "Thème regroupant les ambassades, traités et démarches diplomatiques avec les nations ou souverains — tels Abimélec, Hiram ou les conseillers d'Absalom — ainsi que l'adaptation prudente évoquée par Paul."
+  },
+  {
+    "topic_key": "types",
+    "exclude": false,
+    "domain_id": "christ_messiah",
+    "label_fr": "Types et figures bibliques",
+    "label_es": "Tipos y figuras bíblicas",
+    "label_el": "Βιβλικοί τύποι και προεικονίσεις",
+    "summary_fr": "Thème consacré aux figures prophétiques de l'Ancien Testament — comme le tabernacle, le propitiatoire, le sang des sacrifices, l'arbre de vie ou Abel — qui préfigurent l'œuvre rédemptrice du Christ."
+  },
+  {
+    "topic_key": "vows",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Vœux",
+    "label_es": "Votos",
+    "label_el": "Ευχές και τάματα",
+    "summary_fr": "Thème traitant des vœux volontaires et des obligations sacrées contractées devant l'Éternel, encadrés par les prescriptions de la loi mosaïque et illustrés par le vœu de Jacob."
+  },
+  {
+    "topic_key": "oath",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Serment",
+    "label_es": "Juramento",
+    "label_el": "Όρκος",
+    "summary_fr": "Thème relatif aux serments solennels prononcés au nom de l'Éternel pour sceller une alliance ou attester une parole, à l'image d'Abraham devant le roi de Sodome et Abimélec."
+  },
+  {
+    "topic_key": "contracts",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Contrats",
+    "label_es": "Contratos",
+    "label_el": "Συμβόλαια και συμφωνίες",
+    "summary_fr": "Thème illustrant les accords, ventes et engagements mutuels entre hommes — tels ceux d'Abraham avec Abimélec ou de Jacob avec Laban — garantis par le serment et l'équité."
+  },
+  {
+    "topic_key": "doctrines",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Doctrines",
+    "label_es": "Doctrinas",
+    "label_el": "Διδασκαλίες",
+    "summary_fr": "Thème opposant la saine doctrine du Christ et de ses apôtres aux vaines disputes, fables profanes et traditions humaines contraires à la Parole de Dieu."
+  },
+  {
+    "topic_key": "disobedience-to-god",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Désobéissance à Dieu",
+    "label_es": "Desobediencia a Dios",
+    "label_el": "Ανυπακοή στον Θεό",
+    "summary_fr": "Thème décrivant la rébellion et le refus d'écouter la voix de l'Éternel — de la chute en Éden à l'endurcissement de Pharaon et à la faute d'Acan — ainsi que les châtiments qui s'ensuivent."
+  },
+  {
+    "topic_key": "defiance",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Insoumission et opposition",
+    "label_es": "Insumisión y desafío",
+    "label_el": "Ανυποταξία και αντίδραση",
+    "summary_fr": "Thème abordant la résistance aux puissances établies par Dieu et les exhortations apostoliques à la soumission, à l'obéissance dans l'Église et le foyer, ainsi qu'à la persévérance dans le bien."
+  },
+  {
+    "topic_key": "beth-el",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Béthel",
+    "label_es": "Beth-el",
+    "label_el": "Βαιθήλ",
+    "summary_fr": "Lieu sacré d'Israël, anciennement nommé Luz, où Abraham bâtit un autel, où Jacob érigea un monument à l'Éternel, et qui devint plus tard un haut lieu majeur."
+  },
+  {
+    "topic_key": "gilgal",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Guilgal",
+    "label_es": "Gilgal",
+    "label_el": "Γάλγαλα",
+    "summary_fr": "Premier campement d'Israël à l'ouest du Jourdain, marqué par le monument des douze pierres dressées par Josué et théâtre d'épisodes importants sous Éhud, Samuel et Saül."
+  },
+  {
+    "topic_key": "in-laws",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Belle-famille",
+    "label_es": "Familia política",
+    "label_el": "Συγγενείς εξ αγχιστείας",
+    "summary_fr": "Thème évoquant les liens avec la belle-famille dans l'Écriture, illustrés par la fidélité de Ruth envers Naomi et par le principe du mariage où l'homme quitte son père et sa mère pour s'attacher à sa femme."
+  },
+  {
+    "topic_key": "civil-disobedience",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Désobéissance civile",
+    "label_es": "Desobediencia civil",
+    "label_el": "Πολιτική ανυπακοή",
+    "summary_fr": "Thème examinant la tension entre la soumission aux autorités civiles et le devoir d'obéir à Dieu plutôt qu'aux hommes, illustré par les sages-femmes hébreues, Daniel dans la fosse aux lions et les apôtres."
+  },
+  {
+    "topic_key": "idol",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Idole",
+    "label_es": "Ídolo",
+    "label_el": "Είδωλο",
+    "summary_fr": "Thème interdisant la fabrication et l'adoration d'images taillées ou d'idoles d'or et d'autres matières, conformément au commandement de l'Éternel et face à l'épisode du veau d'or."
+  },
+  {
+    "topic_key": "wicked-people",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Les méchants",
+    "label_es": "Los impíos",
+    "label_el": "Οι ασεβείς",
+    "summary_fr": "Thème décrivant la condition, les œuvres et le sort des méchants, souvent comparés dans l'Écriture à de la balle, à des scories ou à de l'herbe emportée par le tourbillon."
+  },
+  {
+    "topic_key": "rulers",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Chefs et gouvernants",
+    "label_es": "Gobernantes",
+    "label_el": "Άρχοντες",
+    "summary_fr": "Thème traitant de l'exercice de l'autorité par les rois, chefs et puissances — soumis à la souveraineté de Dieu — ainsi que de la justice attendue d'eux et de l'obéissance ou de la prière qui leur sont dues."
+  },
+  {
+    "topic_key": "backsliders",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Rétrogrades",
+    "label_es": "Apóstatas y rebeldes",
+    "label_el": "Αποστάτες",
+    "summary_fr": "Thème mettant en garde contre l'oubli de l'Éternel, l'infidélité et le retour vers les idoles ou le péché, illustré par les murmures d'Israël au désert et la comparaison avec le sel qui perd sa saveur."
+  },
+  {
+    "topic_key": "falsehood",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Mensonge et fausseté",
+    "label_es": "Mentira y falsedad",
+    "label_el": "Ψεύδος",
+    "summary_fr": "Thème dénonçant le mensonge, la fraude et la langue trompeuse dans la loi et les Psaumes, depuis la première parole mensongère du serpent en Éden."
+  },
+  {
+    "topic_key": "malice",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Méchanceté et malice",
+    "label_es": "Malicia",
+    "label_el": "Κακία και πονηρία",
+    "summary_fr": "Thème condamnant les desseins pervers, la haine et la méchanceté préméditée contre le prochain, auxquels l'épître aux Éphésiens oppose la bonté, la compassion et le pardon."
+  },
+  {
+    "topic_key": "covetousness",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Convoitise et avarice",
+    "label_es": "Codicia y avaricia",
+    "label_el": "Πλεονεξία και επιθυμία",
+    "summary_fr": "Thème condamnant la convoitise, l'avarice et la recherche d'un gain déshonnête, illustrés par le regard d'Ève en Éden et le choix intéressé de Lot."
+  },
+  {
+    "topic_key": "joseph",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Joseph",
+    "label_es": "José",
+    "label_el": "Ιωσήφ",
+    "summary_fr": "Récit de Joseph, fils de Jacob et de Rachel, vendu par jalousie en Égypte où il interpréta les songes et devint gouverneur auprès de Pharaon."
+  },
+  {
+    "topic_key": "impenitence",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Impénitence",
+    "label_es": "Impenitencia",
+    "label_el": "Αμετανοησία",
+    "summary_fr": "Thème décrivant le cœur endurci qui refuse d'écouter les appels et conseils de Dieu et persiste dans le péché, à l'image de Pharaon face aux plaies d'Égypte."
+  },
+  {
+    "topic_key": "presumption",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Présomption",
+    "label_es": "Presunción",
+    "label_el": "Προπέτεια και αυθάδεια",
+    "summary_fr": "Thème avertissant contre l'orgueil et l'audace téméraire qui consistent à outrepasser les commandements divins, à s'élever soi-même ou à tenter Dieu."
+  },
+  {
+    "topic_key": "pharisees",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Pharisiens",
+    "label_es": "Fariseos",
+    "label_el": "Φαρισαίοι",
+    "summary_fr": "Thème consacré à la secte juive des pharisiens, à leur attachement aux traditions des anciens et aux reproches d'hypocrisie et de justice propre illustrés dans les Évangiles."
+  },
+  {
+    "topic_key": "depravity-of-man",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Dépravation de l'homme",
+    "label_es": "Depravación del hombre",
+    "label_el": "Διαφθορά του ανθρώπου",
+    "summary_fr": "Thème enseignant la corruption universelle du cœur humain et l'inclination au péché depuis la chute, attestées dès la Genèse et développées dans les Psaumes et les épîtres."
+  },
+  {
+    "topic_key": "conspiracy",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Conspiration et complot",
+    "label_es": "Conspiración",
+    "label_el": "Συνωμοσία",
+    "summary_fr": "Thème condamnant les complots et ententes secrètes pour nuire, illustré dans l'histoire biblique par la conjuration des frères de Joseph et les intrigues d'Abimélec, de Sichem ou de Jéhu."
+  },
+  {
+    "topic_key": "lasciviousness",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Dissolution et impureté",
+    "label_es": "Lascivia y disolución",
+    "label_el": "Ασέλγεια και ακαθαρσία",
+    "summary_fr": "Thème mettant en garde contre la dissolution, la fornication et les passions impures de la chair, condamnées dans les œuvres de la chair et illustrées par des récits comme Sodome ou l'affaire d'Urie."
+  },
+  {
+    "topic_key": "strife",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Querelles et disputes",
+    "label_es": "Contiendas y disensiones",
+    "label_el": "Έριδες και διχόνοιες",
+    "summary_fr": "Thème dénonçant les querelles, contestations et divisions charnelles — depuis le différend entre les bergers d'Abram et de Lot jusqu'aux discordes ecclésiales — et appelant à les éviter."
+  },
+  {
+    "topic_key": "ignorance",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Ignorance",
+    "label_es": "Ignorancia",
+    "label_el": "Άγνοια",
+    "summary_fr": "Thème évoquant l'ignorance spirituelle, les fautes commises par erreur nécessitant un sacrifice d'expiation sous la loi, ainsi que la limite de l'entendement humain devant Dieu."
+  },
+  {
+    "topic_key": "zeal-religious",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Zèle religieux",
+    "label_es": "Celo religioso",
+    "label_el": "Θρησκευτικός ζήλος",
+    "summary_fr": "Thème exprimant l'ardeur et le zèle consacrés à servir l'Éternel, à lui plaire et à persévérer sans relâche dans les œuvres spirituelles."
+  },
+  {
+    "topic_key": "blessing",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Bénédiction",
+    "label_es": "Bendición",
+    "label_el": "Ευλογία",
+    "summary_fr": "Thème reliant les bénédictions promises par l'Éternel — notamment dans la loi du Deutéronome — à l'écoute attentive et à l'obéissance fidèle à ses commandements."
+  },
+  {
+    "topic_key": "thankfulness",
+    "exclude": false,
+    "domain_id": "prayer_worship",
+    "label_fr": "Reconnaissance et actions de grâces",
+    "label_es": "Gratitud y acción de gracias",
+    "label_el": "Ευγνωμοσύνη και ευχαριστία",
+    "summary_fr": "Thème appelant les croyants à rendre grâces à Dieu en toute circonstance par la prière et la louange, à l'exemple du Christ et de l'armée céleste."
+  },
+  {
+    "topic_key": "seekers",
+    "exclude": false,
+    "domain_id": "prayer_worship",
+    "label_fr": "Ceux qui cherchent Dieu",
+    "label_es": "Quienes buscan a Dios",
+    "label_el": "Όσοι εκζητούν τον Θεό",
+    "summary_fr": "Thème exhortant à chercher l'Éternel de tout son cœur et de toute son âme, avec la promesse qu'il se laisse trouver par ceux qui s'approchent de lui avec droiture."
+  },
+  {
+    "topic_key": "ingratitude",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Ingratitude",
+    "label_es": "Ingratitud",
+    "label_el": "Αχαριστία",
+    "summary_fr": "Thème illustrant l'ingratitude des hommes envers Dieu et leur prochain — de l'oubli de Joseph par l'échanson aux murmures d'Israël au désert et à l'épisode de Keïla — malgré les bienfaits reçus."
+  },
+  {
+    "topic_key": "psalms",
+    "exclude": false,
+    "domain_id": "prayer_worship",
+    "label_fr": "Psaumes et cantiques",
+    "label_es": "Salmos y cánticos",
+    "label_el": "Ψαλμοί και ύμνοι",
+    "summary_fr": "Thème regroupant les psaumes et cantiques de louange et de délivrance — tels le chant de Moïse après la mer Rouge et les hymnes d'action de grâces — exaltant la force et la miséricorde divines."
+  },
+  {
+    "topic_key": "daniel",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Daniel",
+    "label_es": "Daniel",
+    "label_el": "Δανιήλ",
+    "summary_fr": "Figure du prophète Daniel — captif juif élevé à la cour de Babylone, fidèle dans les épreuves et interprète des songes et visions prophétiques — ainsi que mention homonyme d'un fils de David."
+  },
+  {
+    "topic_key": "kissing-before-marriage",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Baisers avant le mariage",
+    "label_es": "Besos antes del matrimonio",
+    "label_el": "Φιλιά πριν από τον γάμο",
+    "summary_fr": "Question morale relative aux marques d'affection avant le mariage, abordée à la lumière des exhortations bibliques à la pureté du cœur, à la maîtrise de la chair et au refus de devenir une occasion de chute."
+  },
+  {
+    "topic_key": "art",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Arts et savoir-faire",
+    "label_es": "Arte y oficios",
+    "label_el": "Τέχνη και δεξιοτεχνία",
+    "summary_fr": "Thème consacré aux arts, métiers et ouvrages ingénieux — tissage, broderie, taille, musique ou bâtisse — exercés avec l'intelligence donnée par Dieu, à l'image du Créateur qui façonne son peuple."
+  },
+  {
+    "topic_key": "singing-new-songs",
+    "exclude": false,
+    "domain_id": "prayer_worship",
+    "label_fr": "Chanter un cantique nouveau",
+    "label_es": "Cantar cántico nuevo",
+    "label_el": "Νέο άσμα στον Κύριο",
+    "summary_fr": "Thème célébrant le chant de cantiques nouveaux, d'hymnes et de louanges spirituelles en l'honneur de l'Éternel pour ses délivrances et ses œuvres merveilleuses."
+  },
+  {
+    "topic_key": "psalm",
+    "exclude": false,
+    "domain_id": "prayer_worship",
+    "label_fr": "Psaume",
+    "label_es": "Salmo",
+    "label_el": "Ψαλμός",
+    "summary_fr": "Thème illustré par plusieurs psaumes emblématiques — méditation de la loi, prière de purification du péché, louange et confiance en la garde vigilante de l'Éternel."
+  },
+  {
+    "topic_key": "worship-in-church",
+    "exclude": false,
+    "domain_id": "prayer_worship",
+    "label_fr": "Culte dans l'Église",
+    "label_es": "Adoración en la iglesia",
+    "label_el": "Λατρεία στην εκκλησία",
+    "summary_fr": "Thème consacré au culte rendu à Dieu en assemblée par la louange, les hymnes spirituels, le service mutuel et une adoration qui lui soit agréable."
+  },
+  {
+    "topic_key": "gaza",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Gaza",
+    "label_es": "Gaza",
+    "label_el": "Γάζα",
+    "summary_fr": "Ancienne cité philistine mentionnée dès les frontières cananéennes, associée aux récits de Samson ainsi qu'à la route où Philippe baptisa l'eunuque éthiopien."
+  },
+  {
+    "topic_key": "raising-the-dead",
+    "exclude": false,
+    "domain_id": "spiritual_warfare",
+    "label_fr": "Résurrection des morts",
+    "label_es": "Resurrección de los muertos",
+    "label_el": "Ανάσταση νεκρών",
+    "summary_fr": "Thème relatant les miracles de résurrection opérés par la puissance de Dieu — tels l'enfant ressuscité par Élie, la fille du chef de la synagogue ou Tabitha à Joppé — ainsi que la vision des ossements secs."
+  },
+  {
+    "topic_key": "the-food-we-eat",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Nourriture et alimentation",
+    "label_es": "Alimentos y comida",
+    "label_el": "Τροφή και διατροφή",
+    "summary_fr": "Thème abordant la nourriture donnée par Dieu dès la création, la question de la pureté des aliments selon Jésus et la liberté de conscience entre frères à propos du manger et du boire."
+  },
+  {
+    "topic_key": "servant",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Serviteurs et esclaves",
+    "label_es": "Siervos y esclavos",
+    "label_el": "Δούλοι και υπηρέτες",
+    "summary_fr": "Thème traitant de la condition des serviteurs, servantes et esclaves dans l'Écriture, encadrée par les lois mosaïques de rachat et de libération ainsi que par les relations domestiques."
+  },
+  {
+    "topic_key": "religion",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "Religion",
+    "label_es": "Religión",
+    "label_el": "Θρησκεία",
+    "summary_fr": "Thème distinguant la vraie piété — fondée sur l'accès au Père par le Christ, la vie selon l'Esprit et l'offrande agréée de Dieu — des cultes idolâtres et des pratiques charnelles."
+  },
+  {
+    "topic_key": "beneficence",
+    "exclude": false,
+    "domain_id": "love_charity",
+    "label_fr": "Bienfaisance et libéralité",
+    "label_es": "Beneficencia",
+    "label_el": "Ευποιία και ελεημοσύνη",
+    "summary_fr": "Thème exhortant à soutenir les pauvres, à nourrir l'affamé et à exercer la libéralité envers son prochain, depuis les lois de solidarité du Lévitique jusqu'aux enseignements de Jésus."
+  },
+  {
+    "topic_key": "patriotism",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Patriotisme",
+    "label_es": "Patriotismo",
+    "label_el": "Πατριωτισμός",
+    "summary_fr": "Thème illustrant l'attachement au pays donné par Dieu et au peuple d'Israël — des récits des Juges et de l'offrande des prémices jusqu'au choix de Moïse de partager l'opprobre de son peuple."
+  },
+  {
+    "topic_key": "chanting",
+    "exclude": false,
+    "domain_id": "prayer_worship",
+    "label_fr": "Psalmodie et vaines redites",
+    "label_es": "Salmodia y vanas repeticiones",
+    "label_el": "Ψαλμωδία και βαττολογία",
+    "summary_fr": "Thème abordant les récitations rituelles et les prières répétitives — mises en garde par Jésus contre les vaines redites et par Paul contre les vains discours — face à l'exhortation à bénir Dieu avec amour."
+  },
+  {
+    "topic_key": "betrayal",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Trahison",
+    "label_es": "Traición",
+    "label_el": "Προδοσία",
+    "summary_fr": "Thème traitant de la trahison et du faux témoignage — incarnés au premier chef par Judas Iscariote livrant Jésus — ainsi que des appels à pardonner les offenses et à demeurer fort dans le Seigneur."
+  },
+  {
+    "topic_key": "fraternity",
+    "exclude": false,
+    "domain_id": "love_charity",
+    "label_fr": "Fraternité",
+    "label_es": "Fraternidad",
+    "label_el": "Αδελφοσύνη",
+    "summary_fr": "Thème exaltant l'amour fraternel entre croyants et au sein du peuple de Dieu — comme l'appel d'Abram à éviter la discorde avec Lot — tout en incluant des prescriptions de consécration tirées des Nombres."
+  },
+  {
+    "topic_key": "opportunity",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Occasion favorable et responsabilité",
+    "label_es": "Oportunidad y responsabilidad",
+    "label_el": "Ευκαιρία και ευθύνη",
+    "summary_fr": "Thème soulignant la responsabilité de répondre à l'appel de la sagesse et de faire fructifier les dons reçus, comme dans la parabole des marcs et les avertissements de la sentinelle."
+  },
+  {
+    "topic_key": "charitableness",
+    "exclude": false,
+    "domain_id": "love_charity",
+    "label_fr": "Charité et indulgence",
+    "label_es": "Caridad y clemencia",
+    "label_el": "Αγάπη και επιείκεια",
+    "summary_fr": "Thème appelant à l'indulgence, au pardon et à la charité qui couvre les fautes du prochain, plutôt qu'au jugement sévère figuré par la paille et la poutre dans l'œil."
+  },
+  {
+    "topic_key": "perfection",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Perfection",
+    "label_es": "Perfección",
+    "label_el": "Τελειότητα",
+    "summary_fr": "Thème explorant la perfection morale et spirituelle à laquelle Dieu appelle ses fidèles malgré l'imperfection humaine, à l'image de l'intégrité des justes et de la perfection du Père céleste."
+  },
+  {
+    "topic_key": "civil-service",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Charges publiques",
+    "label_es": "Cargos públicos",
+    "label_el": "Δημόσια αξιώματα",
+    "summary_fr": "Thème illustrant l'exercice fidèle et compétent des charges publiques au service des souverains — comme Joseph en Égypte ou Daniel à Babylone — ainsi que la parabole des serviteurs administrant les biens de leur maître."
+  },
+  {
+    "topic_key": "uncharitableness",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Manque de charité",
+    "label_es": "Falta de caridad",
+    "label_el": "Έλλειψη αγάπης",
+    "summary_fr": "Thème blâmant le manque de charité, l'esprit critique et le jugement sévère envers autrui — symbolisé par la poutre et la paille ou illustré par les reproches adressés à Moïse."
+  },
+  {
+    "topic_key": "alliances",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Alliances",
+    "label_es": "Alianzas",
+    "label_el": "Συμμαχίες και συνθήκες",
+    "summary_fr": "Thème traitant des alliances politiques et pactes entre peuples ou dirigeants — tels Abram avec Mamré et Abimélec ou le roi Achaz — ainsi que de l'interdiction de s'associer aux idolâtres et aux infidèles."
+  },
+  {
+    "topic_key": "alchemy",
+    "exclude": true,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Alchimie",
+    "label_es": "Alquimia",
+    "label_el": "Αλχημεία",
+    "summary_fr": "Requête anachronique et ésotérique sans véritable thème biblique correspondant, rattachée dans les extraits aux images du creuset qui affine les métaux ainsi qu'à des mots-clés disparates sur le diable et l'amour fraternel."
+  },
+  {
+    "topic_key": "neighbor",
+    "exclude": false,
+    "domain_id": "love_charity",
+    "label_fr": "Le prochain",
+    "label_es": "El prójimo",
+    "label_el": "Ο πλησίον",
+    "summary_fr": "Thème regroupant les commandements d'équité, d'entraide et d'amour envers le prochain, depuis la défense du faux témoignage et la restitution des biens égarés jusqu'à l'appel à l'aimer comme soi-même."
+  },
+  {
+    "topic_key": "reproof",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Répréhension",
+    "label_es": "Reprensión",
+    "label_el": "Έλεγχος",
+    "summary_fr": "La Bible exhorte à reprendre son prochain avec droiture et à accueillir la répréhension avec sagesse, contrairement au moqueur et au rebelle qui s'endurcissent devant l'avertissement."
+  },
+  {
+    "topic_key": "sanitation",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Pureté et salubrité",
+    "label_es": "Pureza y salubridad",
+    "label_el": "Καθαριότητα και υγιεινή",
+    "summary_fr": "La loi mosaïque prescrit des règles précises d'isolement, de lavage et de purification face aux souillures, aux plaies et à tout contact impur."
+  },
+  {
+    "topic_key": "decision",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "Décision et fermeté",
+    "label_es": "Decisión y firmeza",
+    "label_el": "Απόφαση και σταθερότητα",
+    "summary_fr": "Les Écritures appellent à un choix résolu pour Dieu, en demandant la sagesse avec foi sans douter et en demeurant fermes jusqu'à la fin pour vaincre."
+  },
+  {
+    "topic_key": "prudence",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Prudence",
+    "label_es": "Prudencia",
+    "label_el": "Φρόνηση",
+    "summary_fr": "Les Proverbes louent l'homme avisé et intelligent qui prévoit le mal avec discernement et agit selon une bonne conscience, à l'opposé de l'insensé."
+  },
+  {
+    "topic_key": "quotations-and-allusions",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Citations et allusions bibliques",
+    "label_es": "Citas y alusiones bíblicas",
+    "label_el": "Βιβλικές παραθέσεις και αναφορές",
+    "summary_fr": "Le Nouveau Testament cite et reprend constamment les textes de l'Ancien Testament — depuis la Création et les commandements jusqu'aux prophéties — pour en manifester l'unité et l'accomplissement."
+  },
+  {
+    "topic_key": "instruction",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Instruction et enseignement",
+    "label_es": "Instrucción y enseñanza",
+    "label_el": "Διδασκαλία και νουθεσία",
+    "summary_fr": "L'Écriture transmet l'instruction par le récit fidèle aux enfants, l'observation de la nature et les signes concrets donnés aux prophètes."
+  },
+  {
+    "topic_key": "judgments",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Jugements de Dieu",
+    "label_es": "Juicios de Dios",
+    "label_el": "Κρίσεις του Θεού",
+    "summary_fr": "La Bible rapporte les jugements solennels prononcés par Dieu contre le péché et la désobéissance, dès le serpent, Ève, Adam et Caïn dans la Genèse."
+  },
+  {
+    "topic_key": "punishment",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Châtiments et peines",
+    "label_es": "Castigos y penas",
+    "label_el": "Τιμωρίες και ποινές",
+    "summary_fr": "Les textes bibliques exposent les sanctions établies contre le meurtre et les transgressions graves, notamment la peine de mort dans la loi mosaïque et les supplices rapportés dans les Évangiles."
+  },
+  {
+    "topic_key": "regeneration",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "Régénération et nouvelle naissance",
+    "label_es": "Regeneración y nuevo nacimiento",
+    "label_el": "Αναγέννηση",
+    "summary_fr": "L'Écriture présente la régénération comme l'œuvre souveraine par laquelle Dieu accorde un cœur nouveau et son Esprit, opérant une nouvelle naissance en vérité."
+  },
+  {
+    "topic_key": "heart",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Le cœur",
+    "label_es": "El corazón",
+    "label_el": "Η καρδιά",
+    "summary_fr": "Dans la Bible, le cœur désigne le centre des pensées et des affections humaines, incliné au mal depuis la chute mais que Dieu sonde, éprouve et renouvelle dans la simplicité."
+  },
+  {
+    "topic_key": "character",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Caractère moral",
+    "label_es": "Carácter moral",
+    "label_el": "Ήθος και χαρακτήρας",
+    "summary_fr": "Les textes bibliques décrivent les traits du caractère pieux — tels l'intégrité de Noé, l'humilité et la débonnaireté — en contraste avec les incrédules et les opposants."
+  },
+  {
+    "topic_key": "meteorology-and-celestial-phenomena",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Météorologie et phénomènes célestes",
+    "label_es": "Meteorología y fenómenos celestes",
+    "label_el": "Μετεωρολογία και ουράνια φαινόμενα",
+    "summary_fr": "L'Écriture évoque les vents, les nuées, la pluie et les éclairs comme des manifestations de la création gouvernées par la puissance de Dieu."
+  },
+  {
+    "topic_key": "parents",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Parents",
+    "label_es": "Padres",
+    "label_el": "Γονείς",
+    "summary_fr": "La Bible aborde la transmission de l'alliance ou des conséquences aux générations suivantes ainsi que les joies et drames familiaux vécus par des parents tels que Noé, Éli ou David."
+  },
+  {
+    "topic_key": "jeremiah",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Jérémie",
+    "label_es": "Jeremías",
+    "label_el": "Ιερεμίας",
+    "summary_fr": "Ce thème retrace l'appel du prophète Jérémie dès avant sa naissance, sa détention dans la citerne et son ministère auprès des rois de Juda porteur de promesses de paix et d'espérance."
+  },
+  {
+    "topic_key": "prisoners",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Prisonniers",
+    "label_es": "Prisioneros",
+    "label_el": "Φυλακισμένοι",
+    "summary_fr": "L'Écriture relate la captivité de serviteurs fidèles comme Joseph, Jérémie ou Pierre, tout en soulignant la bonté de l'Éternel envers eux et le devoir de visiter les détenus."
+  },
+  {
+    "topic_key": "righteous",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Les justes",
+    "label_es": "Los justos",
+    "label_el": "Οι δίκαιοι",
+    "summary_fr": "La Bible compare les justes aux bonnes figues, aux sarments féconds et aux astres qui resplendiront, célébrant leur fidélité et la récompense que Dieu leur réserve."
+  },
+  {
+    "topic_key": "self-righteousness",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Propre justice",
+    "label_es": "Justicia propia",
+    "label_el": "Αυτοδικαίωση",
+    "summary_fr": "L'Évangile dénonce l'illusion de ceux qui se croient justes en eux-mêmes et méprisent les autres, à l'image du pharisien opposé à l'humble péager."
+  },
+  {
+    "topic_key": "dishonesty",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Malhonnêteté",
+    "label_es": "Deshonestidad",
+    "label_el": "Ανεντιμότητα",
+    "summary_fr": "Les Écritures réprouvent la langue fausse, les balances trompeuses et la ruse, tout en rapportant des récits d'imposture ou de gestion infidèle comme ceux de Jacob ou de l'économe."
+  },
+  {
+    "topic_key": "rich-the",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Les riches",
+    "label_es": "Los ricos",
+    "label_el": "Οι πλούσιοι",
+    "summary_fr": "Tout en mentionnant la prospérité matérielle accordée à Abram, la Bible avertit sévèrement les riches contre l'orgueil et montre combien il est difficile d'entrer dans le royaume de Dieu."
+  },
+  {
+    "topic_key": "meekness",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Douceur et mansuétude",
+    "label_es": "Mansedumbre",
+    "label_el": "Πραότητα",
+    "summary_fr": "L'Écriture exalte la douceur et l'humilité pacifiques — illustrées par Abram devant Lot et par Isaac — et exhorte les croyants à la patience et à la charité mutuelle."
+  },
+  {
+    "topic_key": "riches",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Les richesses",
+    "label_es": "Las riquezas",
+    "label_el": "Ο πλούτος",
+    "summary_fr": "La Bible reconnaît les biens terrestres comme des dons reçus de l'Éternel, tout en rappelant leur caractère périssable face au trésor céleste et au danger de s'y confier."
+  },
+  {
+    "topic_key": "jericho",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Jérico",
+    "label_es": "Jericó",
+    "label_el": "Ιεριχώ",
+    "summary_fr": "Située près du Jourdain, la ville de Jérico occupe une place marquante depuis l'entrée d'Israël en Canaan avec Josué et Rahab jusqu'aux récits évangéliques concernant Zachée et l'aveugle."
+  },
+  {
+    "topic_key": "loaning-money-to-people",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Prêter de l'argent",
+    "label_es": "Prestar dinero",
+    "label_el": "Δανεισμός χρημάτων",
+    "summary_fr": "La loi mosaïque défend d'exiger un intérêt d'un frère pauvre et encourage plutôt la générosité, l'aumône et la relâche en faveur de celui qui est dans le besoin."
+  },
+  {
+    "topic_key": "getting-out-of-debt",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Sortir des dettes",
+    "label_es": "Salir de las deudas",
+    "label_el": "Απαλλαγή από τα χρέη",
+    "summary_fr": "L'Écriture exhorte à la sagesse dans la gestion des engagements financiers et rapporte comment l'Éternel pourvut par Élisée au remboursement des dettes d'une veuve accablée."
+  },
+  {
+    "topic_key": "debtor",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Débiteur",
+    "label_es": "Deudor",
+    "label_el": "Οφειλέτης",
+    "summary_fr": "La loi d'Israël protège le débiteur appauvri par le droit au rachat, l'affranchissement après six ans et le jubilé, tandis que l'Évangile enseigne la patience et la grâce envers qui doit."
+  },
+  {
+    "topic_key": "injustice",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Injustice",
+    "label_es": "Injusticia",
+    "label_el": "Αδικία",
+    "summary_fr": "Les commandements bibliques condamnent formellement la perversion du droit, les faux poids et l'oppression de l'étranger, de la veuve et de l'orphelin."
+  },
+  {
+    "topic_key": "steward",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Économe et intendant",
+    "label_es": "Mayordomo",
+    "label_el": "Οικονόμος",
+    "summary_fr": "Des maisons des patriarches aux paraboles des talents et des marcs, la Bible montre que l'économe doit se montrer fidèle dans l'administration des biens confiés par son maître."
+  },
+  {
+    "topic_key": "walls-of-jericho",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Murailles de Jérico",
+    "label_es": "Muros de Jericó",
+    "label_el": "Τείχη της Ιεριχώ",
+    "summary_fr": "Le livre de Josué relate comment les murailles de la ville fermée de Jérico s'effondrèrent au son des cors devant Israël, manifestant la foi et la promesse de l'Éternel."
+  },
+  {
+    "topic_key": "labor",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Travail",
+    "label_es": "Trabajo",
+    "label_el": "Εργασία",
+    "summary_fr": "La Bible inscrit le travail dans l'ordre humain dès la Genèse et les six jours de la semaine, tout en prescrivant le repos hebdomadaire et le juste salaire dû aux ouvriers."
+  },
+  {
+    "topic_key": "debt",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Dettes",
+    "label_es": "Deudas",
+    "label_el": "Χρέη",
+    "summary_fr": "Les textes bibliques avertissent que celui qui emprunte devient serviteur du prêteur, encadrent la prise de gages et exhortent à s'acquitter de toute dette envers le prochain."
+  },
+  {
+    "topic_key": "afflictions-and-adversities",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Afflictions et adversités",
+    "label_es": "Aflicciones y adversidades",
+    "label_el": "Θλίψεις και δοκιμασίες",
+    "summary_fr": "L'Écriture relie l'apparition de la peine et de la douleur à la chute humaine et montre que Dieu règle la mesure des afflictions passagères pour châtier et instruire les siens."
+  },
+  {
+    "topic_key": "isaiah",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Ésaïe",
+    "label_es": "Isaías",
+    "label_el": "Ησαΐας",
+    "summary_fr": "Fils d'Amots, le prophète Ésaïe exerça son ministère en Juda sous les rois Ozias, Jotham, Achaz et Ézéchias, intervenant notamment lors de la maladie du roi et des crises politiques du royaume."
+  },
+  {
+    "topic_key": "homicide",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Homicide",
+    "label_es": "Homicidio",
+    "label_el": "Ανθρωποκτονία",
+    "summary_fr": "La Bible condamne l'effusion de sang dès le meurtre d'Abel par Caïn et distingue dans la loi mosaïque l'homicide par mégarde, protégé par les villes de refuge, du meurtre volontaire."
+  },
+  {
+    "topic_key": "blindness",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Cécité et aveuglement",
+    "label_es": "Ceguera",
+    "label_el": "Τυφλότητα",
+    "summary_fr": "Les Écritures mentionnent la cécité physique due à la vieillesse ou à un châtiment miraculeux, les guérisons d'aveugles par compassion, ainsi que l'aveuglement spirituel."
+  },
+  {
+    "topic_key": "confidence",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Confiance",
+    "label_es": "Confianza",
+    "label_el": "Εμπιστοσύνη",
+    "summary_fr": "La Bible appelle à fonder son espérance sur l'Éternel qui fortifie et soutient sans crainte, tout en illustrant les périls de la présomption et de la confiance trahie dans les récits historiques."
+  },
+  {
+    "topic_key": "joshua",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Josué",
+    "label_es": "Josué",
+    "label_el": "Ιησούς του Ναυή",
+    "summary_fr": "Fils de Nun et serviteur de Moïse, Josué est appelé par l'Éternel à se fortifier pour introduire Israël en Canaan, ce nom désignant aussi le sacrificateur compagnon de Zorobabel."
+  },
+  {
+    "topic_key": "doubting",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Doute",
+    "label_es": "Duda",
+    "label_el": "Αμφιβολία",
+    "summary_fr": "Les récits et psaumes bibliques dépeignent avec réalisme les moments de doute, de crainte ou de faiblesse traversés par Abraham, Sara, Élie ou les disciples dans la tempête."
+  },
+  {
+    "topic_key": "trouble",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Trouble et inquiétude",
+    "label_es": "Turbación y afán",
+    "label_el": "Ταραχή και μέριμνα",
+    "summary_fr": "Face aux périls qui suscitent frayeur et murmures — comme à la mer Rouge ou dans la barque agitée — l'Écriture invite à ne pas s'inquiéter mais à recevoir la paix du Seigneur."
+  },
+  {
+    "topic_key": "mourning",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Deuil",
+    "label_es": "Luto",
+    "label_el": "Πένθος",
+    "summary_fr": "La Bible rapporte les expressions du deuil, telles que les pleurs et les vêtements déchirés devant la mort, tout en annonçant la consolation divine qui essuiera toute larme."
+  },
+  {
+    "topic_key": "oppression",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Oppression",
+    "label_es": "Opresión",
+    "label_el": "Καταπίεση",
+    "summary_fr": "L'Écriture dénonce l'oppression exercée sur les pauvres, les orphelins ou les Hébreux en Égypte, et proclame que Dieu se fait le refuge et le libérateur des opprimés."
+  },
+  {
+    "topic_key": "despondency",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Découragement et abattement",
+    "label_es": "Desaliento",
+    "label_el": "Αθυμία και αποθάρρυνση",
+    "summary_fr": "Les textes bibliques expriment l'abattement profond, la lassitude et le désespoir devant le fardeau de la faute ou de l'épreuve, à l'image du cri de Caïn et des lamentations."
+  },
+  {
+    "topic_key": "happiness",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Bonheur et béatitude",
+    "label_es": "Felicidad y bienaventuranza",
+    "label_el": "Ευτυχία και μακαριότητα",
+    "summary_fr": "La Bible oppose la joie illusoire et passagère des convoitises terrestres au bonheur véritable et à la béatitude de ceux qui prennent leur plaisir en l'Éternel."
+  },
+  {
+    "topic_key": "worrying-about-end-times",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Inquiétude face à la fin des temps",
+    "label_es": "Inquietud por el fin de los tiempos",
+    "label_el": "Ανησυχία για τους έσχατους καιρούς",
+    "summary_fr": "Devant l'angoisse suscitée par l'avenir et les temps derniers, l'Évangile recommande de ne pas se tourmenter pour sa vie et de se reposer sur le Père céleste et l'espérance de l'Agneau."
+  },
+  {
+    "topic_key": "sorrow",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Tristesse et chagrin",
+    "label_es": "Tristeza y dolor",
+    "label_el": "Λύπη",
+    "summary_fr": "L'Écriture témoigne de l'attention de Dieu envers les pleurs des affligés comme Agar et Marthe, tout en distinguant ce chagrin des pleurs et grincements de dents du jugement."
+  },
+  {
+    "topic_key": "relaxing",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Repos et sérénité",
+    "label_es": "Descanso y sosiego",
+    "label_el": "Ανάπαυση και γαλήνη",
+    "summary_fr": "La Bible rattache la sérénité et le repos intérieur à l'abandon des inquiétudes dans la prière, à la charité fraternelle et aux bonnes paroles qui réjouissent le cœur."
+  },
+  {
+    "topic_key": "symbols-and-similitudes",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Symboles et similitudes",
+    "label_es": "Símbolos y similitudes",
+    "label_el": "Σύμβολα και παρομοιώσεις",
+    "summary_fr": "Les Écritures emploient de nombreuses figures symboliques — telles les arbres d'Éden, l'arc-en-ciel, le sang de la Pâque, le levain ou la coupe de l'alliance — pour signifier les réalités spirituelles."
+  },
+  {
+    "topic_key": "worldliness",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Mondanité",
+    "label_es": "Mundanidad",
+    "label_el": "Κοσμικότητα",
+    "summary_fr": "La Bible avertit contre l'attachement au monde, les plaisirs insouciants, la convoitise de la chair et des yeux et l'orgueil de la vie, incompatibles avec l'amour du Père."
+  },
+  {
+    "topic_key": "colors",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Couleurs",
+    "label_es": "Colores",
+    "label_el": "Χρώματα",
+    "summary_fr": "L'Écriture mentionne diverses couleurs — notamment le pourpre, l'écarlate, le cramoisi, le bleu et l'aspect de saphir — dans l'ornementation du sanctuaire et dans la symbolique biblique."
+  },
+  {
+    "topic_key": "gold",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "L'or",
+    "label_es": "Oro",
+    "label_el": "Χρυσός",
+    "summary_fr": "Évoqué dès la Genèse au pays de Havila, l'or sert à la fabrication du chandelier et des objets sacrés du sanctuaire et figure parmi les offrandes précieuses mentionnées dans la Bible."
+  },
+  {
+    "topic_key": "famine",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Famine",
+    "label_es": "Hambruna",
+    "label_el": "Λιμός και πείνα",
+    "summary_fr": "Les textes bibliques relatent les grandes famines qui poussèrent les patriarches vers d'autres terres et présentent la disette de pain comme un fléau ou un signe des derniers temps."
+  },
+  {
+    "topic_key": "the-tsunami",
+    "exclude": true,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Raz-de-marée",
+    "label_es": "Maremoto",
+    "label_el": "Παλιρροϊκό κύμα",
+    "summary_fr": "Requête moderne liée aux raz-de-marée, associée dans les votes à des versets sur les vagues soulevées par la tempête, la repentance d'un peuple et diverses figures prophétiques comme Gog ou le dragon."
+  },
+  {
+    "topic_key": "when-the-world-will-end",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Quand le monde prendra fin",
+    "label_es": "Cuándo acabará el mundo",
+    "label_el": "Πότε θα έρθει το τέλος του κόσμου",
+    "summary_fr": "L'Évangile enseigne que personne ne connaît le jour ni l'heure de la fin, hormis le Père seul, tout en appelant à la vigilance au milieu des signes et visions annoncés."
+  },
+  {
+    "topic_key": "sun",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Le soleil",
+    "label_es": "El sol",
+    "label_el": "Ο ήλιος",
+    "summary_fr": "Créé au quatrième jour avec la lune et les étoiles pour éclairer la terre et régler les temps, le soleil loue son Créateur dans les Écritures qui en interdisent formellement l'adoration."
+  },
+  {
+    "topic_key": "birds",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Oiseaux",
+    "label_es": "Aves",
+    "label_el": "Πτηνά",
+    "summary_fr": "Créés au cinquième jour selon leurs espèces et placés sous la domination de l'homme, les oiseaux illustrent dans l'Évangile la sollicitude du Père céleste qui les nourrit."
+  },
+  {
+    "topic_key": "unclean-food",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Aliments impurs",
+    "label_es": "Alimentos inmundos",
+    "label_el": "Ακάθαρτες τροφές",
+    "summary_fr": "La loi de Moïse distingue les animaux purs des espèces impures impropres à la consommation, tandis que le Nouveau Testament précise ce qui souille réellement l'homme."
+  },
+  {
+    "topic_key": "recession",
+    "exclude": true,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Récession économique",
+    "label_es": "Recesión económica",
+    "label_el": "Οικονομική ύφεση",
+    "summary_fr": "Requête économique moderne anachronique associée de façon disparate dans les votes aux récits de la création et d'Adam dans la Genèse ainsi qu'aux visions apocalyptiques de la bête."
+  },
+  {
+    "topic_key": "rain",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Pluie",
+    "label_es": "Lluvia",
+    "label_el": "Βροχή",
+    "summary_fr": "La Bible présente la pluie tantôt comme une bénédiction saisonnière envoyée sur les justes et les injustes, tantôt comme un jugement lors du déluge ou des plaies, ou encore comme une réponse à la prière."
+  },
+  {
+    "topic_key": "the-end-of-days",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "La fin des jours",
+    "label_es": "El fin de los días",
+    "label_el": "Το τέλος των ημερών",
+    "summary_fr": "Les Écritures décrivent les derniers jours comme des temps difficiles marqués par la corruption morale, l'appel à la repentance et l'accomplissement des visions prophétiques."
+  },
+  {
+    "topic_key": "the-year-2012",
+    "exclude": true,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "L'an 2012",
+    "label_es": "El año 2012",
+    "label_el": "Το έτος 2012",
+    "summary_fr": "Requête populaire anachronique sur l'année 2012, reliée à l'enseignement évangélique affirmant que nul ne sait le jour ni l'heure et à des motifs apocalyptiques comme les sept chandeliers et la bête."
+  },
+  {
+    "topic_key": "end-of-the-world",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "La fin du monde",
+    "label_es": "El fin del mundo",
+    "label_el": "Η συντέλεια του κόσμου",
+    "summary_fr": "Les prophéties eschatologiques mettent en garde contre ceux qui séduiront beaucoup de gens, évoquent le règne de mille ans et le jugement final, et rappellent que seul le Père connaît l'heure."
+  },
+  {
+    "topic_key": "israel-prophecies-concerning",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Prophéties concernant Israël",
+    "label_es": "Profecías acerca de Israel",
+    "label_el": "Προφητείες περί του Ισραήλ",
+    "summary_fr": "Ce thème rassemble les oracles annonçant les jugements, la captivité et la restauration future d'Israël et d'Éphraïm, notamment face aux nations étrangères."
+  },
+  {
+    "topic_key": "priest",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Sacrificateur",
+    "label_es": "Sacerdote",
+    "label_el": "Ιερέας",
+    "summary_fr": "Ce thème décrit l'institution des sacrificateurs, depuis Melchisédec et les temps antérieurs à la loi jusqu'à la sacrificature lévitique d'Aaron et ses vêtements sacrés."
+  },
+  {
+    "topic_key": "david",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "David",
+    "label_es": "David",
+    "label_el": "Δαβίδ",
+    "summary_fr": "Ce thème retrace la figure de David, fils d'Isaï et roi d'Israël, sa généalogie, ses épreuves face à Saül et les promesses royales attachées à sa maison."
+  },
+  {
+    "topic_key": "armies",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Armées",
+    "label_es": "Ejércitos",
+    "label_el": "Στρατεύματα",
+    "summary_fr": "Ce thème traite de l'organisation militaire, du dénombrement et des divisions des armées d'Israël et des patriarches, notamment sous le commandement de chefs tels que Joab."
+  },
+  {
+    "topic_key": "liberality",
+    "exclude": false,
+    "domain_id": "love_charity",
+    "label_fr": "Libéralité",
+    "label_es": "Liberalidad",
+    "label_el": "Γενναιοδωρία",
+    "summary_fr": "Ce thème rassemble les prescriptions et exemples de générosité dans les dons, les offrandes volontaires pour le sanctuaire, la dîme et le soutien aux lévites."
+  },
+  {
+    "topic_key": "levites",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Lévites",
+    "label_es": "Levitas",
+    "label_el": "Λευίτες",
+    "summary_fr": "Ce thème concerne les descendants de Lévi, mis à part pour le service du tabernacle d'assignation et la sacrificature en Israël."
+  },
+  {
+    "topic_key": "jacob",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Jacob",
+    "label_es": "Jacob",
+    "label_el": "Ιακώβ",
+    "summary_fr": "Ce thème retrace l'histoire du patriarche Jacob, fils d'Isaac et frère jumeau d'Ésaü, ainsi que ses relations avec Laban et Rachel."
+  },
+  {
+    "topic_key": "king",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Roi",
+    "label_es": "Rey",
+    "label_el": "Βασιλιάς",
+    "summary_fr": "Ce thème aborde l'institution de la royauté en Israël et parmi les nations, l'élection divine du souverain et l'autorité attachée au trône."
+  },
+  {
+    "topic_key": "babylon",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Babylone",
+    "label_es": "Babilonia",
+    "label_el": "Βαβυλώνα",
+    "summary_fr": "Ce thème couvre l'histoire et la portée biblique de Babel et de Babylone, de la confusion des langues au royaume de Nébucadnetsar et à la captivité."
+  },
+  {
+    "topic_key": "moses",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Moïse",
+    "label_es": "Moisés",
+    "label_el": "Μωυσής",
+    "summary_fr": "Ce thème retrace la vie et le ministère de Moïse, Lévite élevé en Égypte et appelé au buisson ardent pour délivrer Israël de Pharaon."
+  },
+  {
+    "topic_key": "abraham",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Abraham",
+    "label_es": "Abraham",
+    "label_el": "Αβραάμ",
+    "summary_fr": "Ce thème présente le parcours d'Abram, devenu Abraham, parti de Haran avec Saraï, ainsi que l'alliance et le signe de la circoncision établis avec Dieu."
+  },
+  {
+    "topic_key": "solomon",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Salomon",
+    "label_es": "Salomón",
+    "label_el": "Σολομών",
+    "summary_fr": "Ce thème évoque Salomon, fils et successeur de David sur le trône d'Israël, sa sagesse, la construction de la maison de l'Éternel et l'éclat de son règne."
+  },
+  {
+    "topic_key": "citizens",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Citoyens",
+    "label_es": "Ciudadanos",
+    "label_el": "Πολίτες",
+    "summary_fr": "Ce thème traite des devoirs civiques envers les dirigeants et les souverains, notamment le respect dû aux princes et le paiement du tribut à César."
+  },
+  {
+    "topic_key": "speaking",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Usage de la parole",
+    "label_es": "Uso de la palabra",
+    "label_el": "Ομιλία",
+    "summary_fr": "Ce thème examine l'usage de la langue, des lèvres et de la bouche, mettant en garde contre les mauvaises paroles et les querelles tout en valorisant le silence sage."
+  },
+  {
+    "topic_key": "nation",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Nation",
+    "label_es": "Nación",
+    "label_el": "Έθνος",
+    "summary_fr": "Ce thème considère la conduite des nations et des royaumes devant Dieu, leur justice ou leurs fautes, ainsi que les châtiments encourus par les peuples."
+  },
+  {
+    "topic_key": "testimony",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Témoignage",
+    "label_es": "Testimonio",
+    "label_el": "Μαρτυρία",
+    "summary_fr": "Ce thème porte sur le témoignage rendu à Christ et aux hauts faits de Dieu, la confession de la foi et l'annonce de ce qui a été vu et entendu."
+  },
+  {
+    "topic_key": "church-and-state",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Église et État",
+    "label_es": "Iglesia y Estado",
+    "label_el": "Εκκλησία και Κράτος",
+    "summary_fr": "Ce thème aborde les rapports entre l'autorité spirituelle et le pouvoir civil, illustrés dans l'Écriture par le ministère des prophètes comme Samuel auprès des rois d'Israël."
+  },
+  {
+    "topic_key": "stones",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Pierres",
+    "label_es": "Piedras",
+    "label_el": "Λίθοι",
+    "summary_fr": "Ce thème recouvre les usages bibliques des pierres, des tables de la loi aux monuments comme à Béthel, aux pierres de taille du temple et à la pierre angulaire rejetée."
+  },
+  {
+    "topic_key": "chain-letters",
+    "exclude": true,
+    "domain_id": "spiritual_warfare",
+    "label_fr": "Chaînes de lettres",
+    "label_es": "Cadenas de cartas",
+    "label_el": "Αλυσιδωτές επιστολές",
+    "summary_fr": "Requête moderne anachronique sans fondement biblique direct, rattachée dans le corpus à des versets sur l'offrande pour le délit, l'épreuve des esprits et la confiance en l'Éternel."
+  },
+  {
+    "topic_key": "ecclesiasticism",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Formalisme religieux",
+    "label_es": "Formalismo religioso",
+    "label_el": "Θρησκευτική τυπολατρία",
+    "summary_fr": "Ce thème met en lumière les réprimandes de Jésus contre l'hypocrisie des scribes et des pharisiens qui faisaient prévaloir les traditions humaines sur l'esprit de la loi."
+  },
+  {
+    "topic_key": "elders-and-deacons",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Anciens et diacres",
+    "label_es": "Ancianos y diáconos",
+    "label_el": "Πρεσβύτεροι και διάκονοι",
+    "summary_fr": "Ce thème expose les qualités morales et spirituelles requises des anciens, des évêques et des diacres appelés à servir l'Église, notamment selon la première épître à Timothée."
+  },
+  {
+    "topic_key": "jehu",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Jéhu",
+    "label_es": "Jehú",
+    "label_el": "Ιηού",
+    "summary_fr": "Ce thème présente les figures bibliques de Jéhu, tant le prophète qui annonça le jugement contre Baesha que le roi d'Israël engagé contre le culte de Baal à Jizréel."
+  },
+  {
+    "topic_key": "teachers",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Maîtres et docteurs",
+    "label_es": "Maestros y doctores",
+    "label_el": "Διδάσκαλοι",
+    "summary_fr": "Ce thème aborde le rôle et la responsabilité des maîtres, prophètes et docteurs chargés d'enseigner la saine doctrine, ainsi que le discernement face aux traditions erronées."
+  },
+  {
+    "topic_key": "gatekeepers",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Portiers",
+    "label_es": "Porteros",
+    "label_el": "Πυλωροί",
+    "summary_fr": "Ce thème évoque l'office des portiers, notamment les classes lévitiques de Meshélémia et de Talmon chargées de garder les seuils et les portes de la maison de Dieu."
+  },
+  {
+    "topic_key": "parachurch",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Ministères para-ecclésiaux",
+    "label_es": "Ministerios paraeclesiásticos",
+    "label_el": "Παραεκκλησιαστικές διακονίες",
+    "summary_fr": "Ce thème rassemble des textes sur l'unité du corps de Christ et de ses membres, la communion fraternelle et l'action apostolique pour gagner des âmes."
+  },
+  {
+    "topic_key": "false-teachers",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Faux docteurs",
+    "label_es": "Falsos doctores",
+    "label_el": "Ψευδοδιδάσκαλοι",
+    "summary_fr": "Ce thème met en garde contre les faux docteurs et les faux témoins qui propagent l'erreur, enfreignent la vérité et vont jusqu'à renier le Seigneur."
+  },
+  {
+    "topic_key": "ethiopia",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Éthiopie",
+    "label_es": "Etiopía",
+    "label_el": "Αιθιοπία",
+    "summary_fr": "Ce thème évoque l'Éthiopie ou pays de Cush dans les Écritures, depuis les descendants de Cham et les prophéties de l'Ancien Testament jusqu'à l'eunuque éthiopien instruit par Philippe."
+  },
+  {
+    "topic_key": "cultural-diversity",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Diversité culturelle",
+    "label_es": "Diversidad cultural",
+    "label_el": "Πολιτισμική ποικιλομορφία",
+    "summary_fr": "Ce thème exprime l'unité spirituelle de peuples et d'origines divers en Jésus-Christ, comparés aux nombreux membres d'un même corps sans distinction entre Juif et Grec."
+  },
+  {
+    "topic_key": "intolerance-religious",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Intolérance religieuse",
+    "label_es": "Intolerancia religiosa",
+    "label_el": "Θρησκευτική μισαλλοδοξία",
+    "summary_fr": "Ce thème illustre les épisodes d'intolérance et de persécution religieuse relatés dans la Bible, du meurtre d'Abel aux reproches contre des disciples d'autres groupes et à la lapidation d'Étienne."
+  },
+  {
+    "topic_key": "timothy",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Timothée",
+    "label_es": "Timoteo",
+    "label_el": "Τιμόθεος",
+    "summary_fr": "Ce thème retrace le parcours et le ministère de Timothée, fidèle collaborateur de l'apôtre Paul et modèle des fidèles en parole, en conduite, en charité et en foi."
+  },
+  {
+    "topic_key": "judge",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Juge",
+    "label_es": "Juez",
+    "label_el": "Κριτής",
+    "summary_fr": "Ce thème traite de la charge des juges et des gouverneurs, de la droiture exigée pour rendre la justice en Israël comme du jugement civil exercé devant Pilate."
+  },
+  {
+    "topic_key": "immortality",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Immortalité",
+    "label_es": "Inmortalidad",
+    "label_el": "Αθανασία",
+    "summary_fr": "Ce thème réunit les enseignements bibliques sur l'immortalité, la vie éternelle promise à celui qui croit et l'espérance de la résurrection au dernier jour."
+  },
+  {
+    "topic_key": "elisha",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Élisée",
+    "label_es": "Eliseo",
+    "label_el": "Ελισσαίος",
+    "summary_fr": "Ce thème retrace le ministère du prophète Élisée, successeur d'Élie en Israël, marqué par les récits de Naaman, de Guéhazi et la prédiction des maux qu'infligerait la Syrie."
+  },
+  {
+    "topic_key": "the-illuminati-conspiracy",
+    "exclude": true,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Complot des Illuminés",
+    "label_es": "Conspiración de los Iluminados",
+    "label_el": "Συνωμοσία των Πεφωτισμένων",
+    "summary_fr": "Requête moderne anachronique portant sur une théorie du complot, associée dans le corpus à des versets sur les conjurations humaines et aux images apocalyptiques de la bête."
+  },
+  {
+    "topic_key": "revelations",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Révélations",
+    "label_es": "Revelaciones",
+    "label_el": "Αποκαλύψεις",
+    "summary_fr": "Ce thème rassemble des passages apocalyptiques consacrés à l'Agneau, aux sceaux, à la bête et à l'avènement d'un ciel nouveau et de la nouvelle Jérusalem."
+  },
+  {
+    "topic_key": "revelation",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Révélation",
+    "label_es": "Revelación",
+    "label_el": "Αποκάλυψη",
+    "summary_fr": "Ce thème porte sur la révélation de Dieu à Moïse au buisson ardent et dans la loi, ainsi que sur les visions prophétiques des chandeliers, du petit livre et de la bête."
+  },
+  {
+    "topic_key": "the-book-of-revelation",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Le livre de l'Apocalypse",
+    "label_es": "El libro del Apocalipsis",
+    "label_el": "Το βιβλίο της Αποκάλυψης",
+    "summary_fr": "Ce thème présente le livre de l'Apocalypse, révélation de Jésus-Christ transmise à Jean, à travers les visions des douze tribus marquées du sceau, du chiffre sept et de la bête."
+  },
+  {
+    "topic_key": "the-twin-towers",
+    "exclude": true,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Les tours jumelles",
+    "label_es": "Las torres gemelas",
+    "label_el": "Οι δίδυμοι πύργοι",
+    "summary_fr": "Requête moderne anachronique relative aux tours jumelles, associée dans le corpus à des prophéties bibliques évoquant l'écroulement des tours et la ruine des cités marchandes."
+  },
+  {
+    "topic_key": "modern-day-prophets",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Prophètes contemporains",
+    "label_es": "Profetas contemporáneos",
+    "label_el": "Σύγχρονοι προφήτες",
+    "summary_fr": "Ce thème éclaire la question du ministère prophétique après Jean-Baptiste à l'aide des textes sur la loi et les prophètes, la révélation divine, l'édification et l'épreuve des faux prophètes."
+  },
+  {
+    "topic_key": "heavenly-realms",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Lieux célestes",
+    "label_es": "Lugares celestiales",
+    "label_el": "Τα επουράνια",
+    "summary_fr": "Ce thème évoque les lieux célestes et les réalités d'en haut, reliant les puissances spirituelles mentionnées aux Éphésiens aux visions de la cité sainte aux douze portes de jaspe."
+  },
+  {
+    "topic_key": "the-apocalypse",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "L'Apocalypse",
+    "label_es": "El Apocalipsis",
+    "label_el": "Η Αποκάλυψη",
+    "summary_fr": "Ce thème réunit les annonces eschatologiques sur le jour et l'heure inconnus, les anges retenant les vents, le dragon, l'Agneau et les serviteurs marqués du sceau."
+  },
+  {
+    "topic_key": "faces-in-the-last-days",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Visages des derniers jours",
+    "label_es": "Rostros de los últimos días",
+    "label_el": "Όψεις των εσχάτων ημερών",
+    "summary_fr": "Ce thème rassemble les traits caractéristiques des derniers jours, annonçant l'effusion de l'Esprit, l'appel à la vigilance et la corruption morale décrite dans l'Écriture."
+  },
+  {
+    "topic_key": "666",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Le nombre 666",
+    "label_es": "El número 666",
+    "label_el": "Ο αριθμός 666",
+    "summary_fr": "Ce thème porte sur le nombre six cent soixante-six attribué à la bête, ainsi que sur sa marque, le dragon et la moisson décrits au chapitre 13 et suivants de l'Apocalypse."
+  },
+  {
+    "topic_key": "first-heaven",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Le premier ciel",
+    "label_es": "El primer cielo",
+    "label_el": "Ο πρώτος ουρανός",
+    "summary_fr": "Ce thème traite de la disparition du premier ciel et de la première terre dans l'attente des nouveaux cieux, de la nouvelle terre et de la Jérusalem céleste."
+  },
+  {
+    "topic_key": "thunder",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Tonnerre",
+    "label_es": "Trueno",
+    "label_el": "Βροντή",
+    "summary_fr": "Ce thème présente le tonnerre et la grêle comme une manifestation de la voix de Dieu dans la création et comme un signe de jugement, des plaies d'Égypte aux sept tonnerres de l'Apocalypse."
+  },
+  {
+    "topic_key": "vision",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Vision",
+    "label_es": "Visión",
+    "label_el": "Όραμα",
+    "summary_fr": "Ce thème présente la vision comme un mode de révélation divine aux patriarches et aux prophètes tels qu'Abram, Habacuc et Ézéchiel, jusqu'aux visions promises dans les derniers jours."
+  },
+  {
+    "topic_key": "angel-a-spirit",
+    "exclude": false,
+    "domain_id": "spiritual_warfare",
+    "label_fr": "Ange, esprit céleste",
+    "label_es": "Ángel, espíritu celestial",
+    "label_el": "Άγγελος, ουράνιο πνεύμα",
+    "summary_fr": "Ce thème décrit les anges comme des esprits célestes composant l'armée des cieux, chérubins gardiens et messagers de l'Éternel de la Genèse à l'Apocalypse."
+  },
+  {
+    "topic_key": "merkaba",
+    "exclude": false,
+    "domain_id": "spiritual_warfare",
+    "label_fr": "Char céleste (Merkaba)",
+    "label_es": "Carro celestial (Mercabá)",
+    "label_el": "Ουράνιο άρμα (Μερκαβά)",
+    "summary_fr": "Ce thème renvoie au terme hébreu désignant le char, depuis le char de Joseph en Égypte ou celui de Naaman jusqu'aux visions prophétiques des animaux et des roues qui s'élèvent."
+  },
+  {
+    "topic_key": "ezekiel",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Ézéchiel",
+    "label_es": "Ezequiel",
+    "label_el": "Ιεζεκιήλ",
+    "summary_fr": "Ce thème présente le sacrificateur et prophète Ézéchiel parmi les captifs près du fleuve du Kébar, ainsi que ses visions de la gloire de Dieu, des chérubins, des ailes et des roues."
+  },
+  {
+    "topic_key": "watcher",
+    "exclude": false,
+    "domain_id": "spiritual_warfare",
+    "label_fr": "Veillant",
+    "label_es": "Vigilante",
+    "label_el": "Εγρήγορος",
+    "summary_fr": "Ce thème évoque les saints qui veillent mentionnés dans les visions de Daniel, messagers célestes chargés de proclamer et d'exécuter les décrets du Souverain."
+  },
+  {
+    "topic_key": "dream",
+    "exclude": false,
+    "domain_id": "spiritual_warfare",
+    "label_fr": "Songe",
+    "label_es": "Sueño",
+    "label_el": "Όνειρο",
+    "summary_fr": "Ce thème aborde les songes dans l'Écriture, tant dans leur caractère passager que comme moyen de révélation divine auprès d'Abimélec, de Jacob, de Pharaon et de Joseph."
+  },
+  {
+    "topic_key": "significance",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Sens et valeur",
+    "label_es": "Valor y significado",
+    "label_el": "Αξία και νόημα",
+    "summary_fr": "Ce thème regroupe des passages affirmant la valeur de la créature humaine aux yeux de Dieu, illustrée par la brebis égarée recherchée, la sollicitude divine et l'ordre de la création."
+  },
+  {
+    "topic_key": "sorcery",
+    "exclude": false,
+    "domain_id": "spiritual_warfare",
+    "label_fr": "Sorcellerie",
+    "label_es": "Hechicería",
+    "label_el": "Μαγεία",
+    "summary_fr": "Ce thème traite de la sorcellerie, de la magie, des devins et des enchantements, pratiques condamnées dans la loi de Moïse comme dans l'enseignement apostolique."
+  },
+  {
+    "topic_key": "russia",
+    "exclude": true,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Russie",
+    "label_es": "Rusia",
+    "label_el": "Ρωσία",
+    "summary_fr": "Requête géopolitique moderne et anachronique absente du texte biblique, rattachée dans le corpus aux visions des cornes, de la bête et du règne de mille ans."
+  },
+  {
+    "topic_key": "gideon",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Gédéon",
+    "label_es": "Gedeón",
+    "label_el": "Γεδεών",
+    "summary_fr": "Ce thème retrace l'appel et les combats de Gédéon, juge suscité par l'Éternel pour renverser l'autel de Baal et délivrer Israël du camp des Madianites et des rois Zébach et Tsalmuna."
+  },
+  {
+    "topic_key": "nimrod",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Nimrod",
+    "label_es": "Nimrod",
+    "label_el": "Νεβρώδ",
+    "summary_fr": "Ce thème présente Nimrod, fils de Cush et puissant chasseur devant l'Éternel, fondateur de Babel et figure des puissances terrestres."
+  },
+  {
+    "topic_key": "joram",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Joram",
+    "label_es": "Joram",
+    "label_el": "Ιωράμ",
+    "summary_fr": "Ce thème évoque Joram, nom du fils du roi de Hamath envoyé auprès de David ainsi que du roi d'Israël contemporain d'Élisée, de Naaman et de Jéhu."
+  },
+  {
+    "topic_key": "auras",
+    "exclude": true,
+    "domain_id": "spiritual_warfare",
+    "label_fr": "Auras",
+    "label_es": "Auras",
+    "label_el": "Αύρες",
+    "summary_fr": "Requête ésotérique moderne absente du texte biblique, associée dans le corpus aux visions d'Ézéchiel décrivant le mouvement des quatre animaux ailés et des roues."
+  },
+  {
+    "topic_key": "unclean-spirits",
+    "exclude": false,
+    "domain_id": "spiritual_warfare",
+    "label_fr": "Esprits immondes",
+    "label_es": "Espíritus inmundos",
+    "label_el": "Ακάθαρτα πνεύματα",
+    "summary_fr": "Ce thème traite des esprits immondes et des possessions démoniaques décrits dans les Évangiles, ainsi que de l'autorité de Jésus pour en délivrer les hommes."
+  },
+  {
+    "topic_key": "superstition",
+    "exclude": false,
+    "domain_id": "spiritual_warfare",
+    "label_fr": "Superstition",
+    "label_es": "Superstición",
+    "label_el": "Δεισιδαιμονία",
+    "summary_fr": "Ce thème met en garde contre la superstition, les fables profanes, les pratiques divinatoires et la crainte des rudiments du monde."
+  },
+  {
+    "topic_key": "responsibility",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Responsabilité",
+    "label_es": "Responsabilidad",
+    "label_el": "Ευθύνη",
+    "summary_fr": "Dans les Écritures, la responsabilité morale de l'homme devant Dieu s'illustre tant par les tentatives d'Adam et d'Ève pour rejeter leur faute dans Genèse 3 que par la parabole des talents et des mines confiés aux serviteurs."
+  },
+  {
+    "topic_key": "probation",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Mise à l'épreuve",
+    "label_es": "Tiempo de prueba",
+    "label_el": "Δοκιμασία",
+    "summary_fr": "Ce thème traite de la mise à l'épreuve de la fidélité humaine devant Dieu, depuis le commandement donné à Adam dans le jardin d'Éden jusqu'aux paraboles de l'économe fidèle et des talents."
+  },
+  {
+    "topic_key": "watchfulness",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Vigilance",
+    "label_es": "Vigilancia",
+    "label_el": "Αγρύπνια",
+    "summary_fr": "La vigilance désigne l'attention constante que le croyant doit porter aux commandements de Dieu et à l'heure de son avènement, en se gardant des pièges de l'idolâtrie."
+  },
+  {
+    "topic_key": "self-denial",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "Renoncement à soi-même",
+    "label_es": "Abnegación",
+    "label_el": "Αυταπάρνηση",
+    "summary_fr": "Selon l'enseignement de Jésus-Christ dans Luc 9, le renoncement à soi-même consiste à porter sa croix chaque jour et à accepter de perdre sa vie pour l'amour de lui afin de la sauver."
+  },
+  {
+    "topic_key": "reward",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Récompense",
+    "label_es": "Recompensa",
+    "label_el": "Ανταμοιβή",
+    "summary_fr": "La récompense divine est présentée comme un motif de fidélité aux commandements de l'Éternel, incluant sa miséricorde envers ceux qui l'aiment et le salaire promis aux ouvriers du royaume."
+  },
+  {
+    "topic_key": "isaac",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Isaac",
+    "label_es": "Isaac",
+    "label_el": "Ισαάκ",
+    "summary_fr": "Fils miraculeux promis à Abraham et à Sara dans la Genèse, Isaac est le patriarche de l'alliance par lequel la postérité d'Israël et la lignée du Messie ont été transmises."
+  },
+  {
+    "topic_key": "defilement",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Souillure",
+    "label_es": "Inmundicia",
+    "label_el": "Ακαθαρσία",
+    "summary_fr": "La souillure désigne dans la loi mosaïque, notamment dans le Lévitique, l'état d'impureté rituelle ou morale contracté par le contact d'objets impurs et nécessitant des ablutions jusqu'au soir."
+  },
+  {
+    "topic_key": "aaron",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Aaron",
+    "label_es": "Aarón",
+    "label_el": "Ααρών",
+    "summary_fr": "Frère de Moïse et premier souverain sacrificateur d'Israël appelé de Dieu, Aaron fonde la lignée sacerdotale lévitique à laquelle l'épître aux Hébreux compare le sacerdoce de Christ."
+  },
+  {
+    "topic_key": "altar",
+    "exclude": false,
+    "domain_id": "prayer_worship",
+    "label_fr": "Autel",
+    "label_es": "Altar",
+    "label_el": "Θυσιαστήριο",
+    "summary_fr": "Lieu consacré aux holocaustes et à l'adoration de l'Éternel, l'autel fut dressé par les patriarches puis façonné en airain pour le culte du sanctuaire."
+  },
+  {
+    "topic_key": "plague",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Plaies et fléaux",
+    "label_es": "Plagas",
+    "label_el": "Πληγές",
+    "summary_fr": "Ce sujet rassemble les récits des dix plaies envoyées par l'Éternel sur l'Égypte, telles que les grenouilles et la grêle, pour juger l'endurcissement de Pharaon et délivrer Israël."
+  },
+  {
+    "topic_key": "judah",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Juda",
+    "label_es": "Judá",
+    "label_el": "Ιούδας",
+    "summary_fr": "Quatrième fils de Jacob et de Léa, Juda intervient en faveur de Joseph auprès de ses frères dans la Genèse et devient l'ancêtre de la tribu royale d'Israël."
+  },
+  {
+    "topic_key": "revel",
+    "exclude": true,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Révélation",
+    "label_es": "Revelación",
+    "label_el": "Αποκάλυψη",
+    "summary_fr": "Issue d'une requête tronquée ou ambiguë, cette entrée regroupe des visions de l'Apocalypse décrivant le temple de Dieu, les chandeliers, le dragon et la bête."
+  },
+  {
+    "topic_key": "israel-in-the-last-days",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Israël dans les derniers jours",
+    "label_es": "Israel en los postreros días",
+    "label_el": "Ο Ισραήλ στις έσχατες ημέρες",
+    "summary_fr": "Ce thème prophétique porte sur le sort d'Israël et de Jérusalem aux derniers temps, tels que décrits dans Zacharie 14 et dans les visions apocalyptiques de la bête et du dragon."
+  },
+  {
+    "topic_key": "streets-of-gold",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Rues d'or",
+    "label_es": "Calles de oro",
+    "label_el": "Χρυσοί δρόμοι",
+    "summary_fr": "Tirée de la vision de la Nouvelle Jérusalem dans Apocalypse 21, l'image des rues d'or pur évoque la gloire, la pureté et les douze portes de perle de la cité éternelle de l'Agneau."
+  },
+  {
+    "topic_key": "journaling",
+    "exclude": false,
+    "domain_id": "prayer_worship",
+    "label_fr": "Tenue d'un journal spirituel",
+    "label_es": "Diario espiritual",
+    "label_el": "Τήρηση πνευματικού ημερολογίου",
+    "summary_fr": "Ce thème rapproche la tenue d'un journal spirituel de l'ordre donné au prophète dans Habacuc 2 d'écrire et de graver la vision sur des tablettes, ainsi que des visions consignées dans l'Apocalypse."
+  },
+  {
+    "topic_key": "court",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Tribunaux",
+    "label_es": "Tribunales",
+    "label_el": "Δικαστήρια",
+    "summary_fr": "La Bible décrit l'organisation des tribunaux civils et religieux, depuis l'établissement de juges intègres conseillé à Moïse dans Exode 18 jusqu'aux comparutions devant le sanhédrin."
+  },
+  {
+    "topic_key": "defense",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Défense et apologie",
+    "label_es": "Defensa y apología",
+    "label_el": "Απολογία και υπεράσπιση",
+    "summary_fr": "Ce sujet porte sur les plaidoyers prononcés devant des juges ou des assemblées pour défendre sa foi et son ministère, à l'image de Jérémie devant les chefs de Juda et de Paul devant le roi Agrippa."
+  },
+  {
+    "topic_key": "bigotry",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Intolérance et sectarisme",
+    "label_es": "Intolerancia y sectarismo",
+    "label_el": "Μισαλλοδοξία και φατριασμός",
+    "summary_fr": "La Bible met en garde contre l'intolérance religieuse et l'esprit sectaire, illustrés par la réaction de Josué envers Eldad et Médad ou par l'orgueil légaliste des pharisiens envers les Gentils."
+  },
+  {
+    "topic_key": "silas",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Silas",
+    "label_es": "Silas",
+    "label_el": "Σίλας",
+    "summary_fr": "Compagnon de mission de l'apôtre Paul également nommé Silvain, Silas fut envoyé par l'Église de Jérusalem à Antioche et partagea les épreuves et l'évangélisation apostoliques."
+  },
+  {
+    "topic_key": "being-vain",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Vanité",
+    "label_es": "Vanidad",
+    "label_el": "Ματαιοδοξία",
+    "summary_fr": "Ce thème oppose la vanité et l'ostentation extérieure à la conduite chaste, humble et respectueuse recommandée aux croyants, notamment dans la première épître de Pierre."
+  },
+  {
+    "topic_key": "simon-peter",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Simon Pierre",
+    "label_es": "Simón Pedro",
+    "label_el": "Σίμων Πέτρος",
+    "summary_fr": "Apôtre de Jésus-Christ appelé Simon fils de Jonas puis surnommé Pierre, il confesse la messianité du Seigneur dans Matthieu 16 et reçoit la charge pastorale après la résurrection."
+  },
+  {
+    "topic_key": "meddling",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Ingérence indiscrète",
+    "label_es": "Intromisión",
+    "label_el": "Πολυπραγμοσύνη",
+    "summary_fr": "Les Proverbes et les épîtres condamnent l'ingérence indiscrète dans les querelles et les affaires d'autrui, exhortant chacun à veiller sur sa propre conduite plutôt qu'à médire ou juger son prochain."
+  },
+  {
+    "topic_key": "precious",
+    "exclude": false,
+    "domain_id": "love_charity",
+    "label_fr": "Précieux aux yeux de Dieu",
+    "label_es": "Precioso a los ojos de Dios",
+    "label_el": "Πολύτιμος ενώπιον του Θεού",
+    "summary_fr": "Dans l'Écriture, ce qui est précieux aux yeux de l'Éternel désigne la valeur de son peuple bien-aimé, la mort de ses fidèles dans le Psaume 116 et la pierre angulaire choisie de Dieu."
+  },
+  {
+    "topic_key": "lipstick",
+    "exclude": true,
+    "domain_id": "family_humanity",
+    "label_fr": "Rouge à lèvres",
+    "label_es": "Lápiz labial",
+    "label_el": "Βαφή χειλιών",
+    "summary_fr": "Requête moderne sans équivalent biblique direct, associée par rapprochement aux textes sur la parure, le fard des yeux de Jésabel dans 2 Rois 9 et la distinction des vêtements."
+  },
+  {
+    "topic_key": "hindering",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Entraves et obstacles",
+    "label_es": "Estorbos y obstáculos",
+    "label_el": "Παρεμπόδιση",
+    "summary_fr": "Ce thème aborde les obstacles spirituels et moraux qui entravent l'obéissance à la vérité, tels que les séductions dénoncées dans Galates 5 ou la malice et la dissimulation mentionnées dans 1 Pierre 2."
+  },
+  {
+    "topic_key": "people-who-are-trouble-makers",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Fauteurs de troubles",
+    "label_es": "Promotores de contiendas",
+    "label_el": "Ταραχοποιοί",
+    "summary_fr": "Les Proverbes décrivent les fauteurs de troubles et les hommes pervers qui sèment les querelles par leurs paroles trompeuses et leurs manœuvres sournoises."
+  },
+  {
+    "topic_key": "all-authority-has-been-given-to-me-in-heaven-and-on-earth",
+    "exclude": false,
+    "domain_id": "christ_messiah",
+    "label_fr": "Toute puissance dans le ciel et sur la terre",
+    "label_es": "Toda potestad en el cielo y en la tierra",
+    "label_el": "Κάθε εξουσία στον ουρανό και στη γη",
+    "summary_fr": "Dans Matthieu 28, Jésus-Christ ressuscité proclame que toute puissance lui a été donnée dans le ciel et sur la terre, fondant ainsi l'envoi des disciples auprès de toutes les nations et l'appel à la piété chrétienne."
+  },
+  {
+    "topic_key": "transforming-your-heart",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Renouvellement du cœur",
+    "label_es": "Renovación del corazón",
+    "label_el": "Ανακαίνιση της καρδιάς",
+    "summary_fr": "La transformation du cœur est l'œuvre par laquelle Dieu ôte le cœur de pierre pour donner un cœur nouveau et un esprit nouveau, appelant les croyants à s'offrir en sacrifice vivant et agréable."
+  },
+  {
+    "topic_key": "the-consequences-of-sin",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Conséquences du péché",
+    "label_es": "Consecuencias del pecado",
+    "label_el": "Συνέπειες της αμαρτίας",
+    "summary_fr": "Depuis la chute d'Adam dans le jardin d'Éden, l'Écriture enseigne que le péché entraîne la mort comme salaire et que chacun moissonne ce qu'il a semé."
+  },
+  {
+    "topic_key": "injury",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Blessure et infirmité",
+    "label_es": "Herida y dolencia",
+    "label_el": "Τραύμα και ασθένεια",
+    "summary_fr": "Face aux blessures, aux souffrances et aux infirmités du corps, les Écritures invitent à la patience dans l'épreuve tout en rappelant que l'Éternel est celui qui guérit toutes les maladies."
+  },
+  {
+    "topic_key": "personal-growth-amidst-difficulty",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Croissance spirituelle dans l'épreuve",
+    "label_es": "Crecimiento espiritual en la prueba",
+    "label_el": "Πνευματική αύξηση στη δοκιμασία",
+    "summary_fr": "En s'appuyant sur 1 Pierre 2, ce thème montre comment l'épreuve endurée avec patience favorise la croissance spirituelle du croyant qui renonce au mal et recherche la parole pure de Dieu."
+  },
+  {
+    "topic_key": "awesome-god",
+    "exclude": false,
+    "domain_id": "god_trinity",
+    "label_fr": "Grandeur redoutable de Dieu",
+    "label_es": "Majestad temible de Dios",
+    "label_el": "Φοβερό μεγαλείο του Θεού",
+    "summary_fr": "Les Écritures célèbrent la majesté souveraine et redoutable de l'Éternel, le Dieu des dieux tout-puissant qui crée la lumière et gouverne toute la création sans acception de personnes."
+  },
+  {
+    "topic_key": "revealing-secrets",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Révélation des secrets",
+    "label_es": "Revelación de los secretos",
+    "label_el": "Αποκάλυψη των κρυφών",
+    "summary_fr": "Ce thème rappelle que Dieu se réserve le secret de ses desseins tout en les révélant à ses prophètes, et que tout ce qui est caché finira par être mis en évidence."
+  },
+  {
+    "topic_key": "spiteful-people",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Personnes malveillantes",
+    "label_es": "Personas maliciosas",
+    "label_el": "Κακόβουλοι άνθρωποι",
+    "summary_fr": "À partir de 1 Pierre 2 et de l'épître de Jacques, ce thème exhorte les croyants à rejeter toute malice, envie et médisance afin de rechercher la pureté de la vie spirituelle."
+  },
+  {
+    "topic_key": "leading-children-astray",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Égarer les enfants",
+    "label_es": "Extraviar a los niños",
+    "label_el": "Παραπλάνηση των παιδιών",
+    "summary_fr": "Dans Matthieu 18, Jésus prononce un sévère avertissement contre quiconque scandalise ou égare un des petits enfants qui croient en lui, appelant plutôt à les accueillir en son nom."
+  },
+  {
+    "topic_key": "pyramids",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Pyramides",
+    "label_es": "Pirámides",
+    "label_el": "Πυραμίδες",
+    "summary_fr": "Ce sujet renvoie aux monuments anciens d'Égypte, rapprochés de la prophétie d'Ésaïe 19 annonçant un autel et une stèle dressés pour l'Éternel au milieu du pays d'Égypte."
+  },
+  {
+    "topic_key": "knowing-your-destiny",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Connaître sa destinée",
+    "label_es": "Conocer su destino",
+    "label_el": "Γνώση του προορισμού",
+    "summary_fr": "À la lumière de Jérémie 29 et de Romains 8, la destinée du croyant repose sur les pensées de paix et d'espérance de Dieu, qui fait concourir toutes choses au bien de ceux qu'il appelle selon son dessein."
+  },
+  {
+    "topic_key": "conscientious-objectors",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Objecteurs de conscience",
+    "label_es": "Objetores de conciencia",
+    "label_el": "Αντιρρησίες συνείδησης",
+    "summary_fr": "Ce thème examine le refus de recourir à la violence ou aux armes par fidélité morale, en référence à l'exhortation de Jésus à tendre l'autre joue dans Matthieu 5 et à la nature spirituelle de son royaume dans Jean 18."
+  },
+  {
+    "topic_key": "clubbing",
+    "exclude": true,
+    "domain_id": "sin_repentance",
+    "label_fr": "Sorties en boîte de nuit",
+    "label_es": "Salidas nocturnas y discotecas",
+    "label_el": "Νυχτερινή διασκέδαση σε κέντρα",
+    "summary_fr": "Requête contemporaine liée à la vie nocturne sans équivalent biblique direct, rapprochée par analogie des exhortations de 1 Pierre 4 à abandonner les convoitises et les dérèglements du monde."
+  },
+  {
+    "topic_key": "evil",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Le mal",
+    "label_es": "El mal",
+    "label_el": "Το κακό",
+    "summary_fr": "Dans cette entrée centrée sur le fait d'éviter le mal et même toute apparence de mal, Romains 14 et les épîtres appellent à ménager la conscience des frères faibles dans la foi."
+  },
+  {
+    "topic_key": "marijuana",
+    "exclude": true,
+    "domain_id": "sin_repentance",
+    "label_fr": "Chanvre psychotrope",
+    "label_es": "Marihuana",
+    "label_el": "Κάνναβη",
+    "summary_fr": "Requête moderne sans mention directe dans le corpus biblique, souvent rapprochée de la création des plantes dans Genèse 1 et des exhortations néotestamentaires à la sobriété et à la vigilance."
+  },
+  {
+    "topic_key": "controlling-your-thoughts",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Maîtrise de ses pensées",
+    "label_es": "Dominio de los pensamientos",
+    "label_el": "Έλεγχος των λογισμών",
+    "summary_fr": "L'Écriture exhorte les croyants à maîtriser leurs pensées en les orientant vers tout ce qui est véritable, juste et pur selon Philippiens 4, par le renouvellement de leur esprit."
+  },
+  {
+    "topic_key": "conscience",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Conscience morale",
+    "label_es": "Conciencia",
+    "label_el": "Συνείδηση",
+    "summary_fr": "La conscience morale se manifeste dès la honte d'Adam et d'Ève dans Genèse 3 et occupe une place centrale dans les épîtres pauliniennes qui appellent à garder une conscience pure et à respecter celle des faibles."
+  },
+  {
+    "topic_key": "dividing-a-church",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Divisions dans l'Église",
+    "label_es": "Divisiones en la Iglesia",
+    "label_el": "Διαιρέσεις στην Εκκλησία",
+    "summary_fr": "Les épîtres mettent en garde contre les fauteurs de division et d'hérésie qui brisent l'unité de l'Église, comme les partis dénoncés dans 1 Corinthiens ou l'homme factieux signalé dans Tite 3."
+  },
+  {
+    "topic_key": "order-in-the-church",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Ordre dans l'Église",
+    "label_es": "Orden en la Iglesia",
+    "label_el": "Τάξη στην Εκκλησία",
+    "summary_fr": "Selon 1 Corinthiens 14 et les épîtres pastorales, la vie et les assemblées de l'Église doivent s'exercer avec bienséance, ordre et soumission afin d'assurer l'édification commune."
+  },
+  {
+    "topic_key": "david-and-nathan",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "David et Nathan",
+    "label_es": "David y Natán",
+    "label_el": "Δαβίδ και Νάθαν",
+    "summary_fr": "La relation entre le roi David et le prophète Nathan illustre à la fois la promesse dynastique de 2 Samuel 7 et le reproche courageux adressé au roi après son péché envers Urie le Héthien."
+  },
+  {
+    "topic_key": "closure",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Apaisement après l'épreuve",
+    "label_es": "Cierre del duelo",
+    "label_el": "Υπέρβαση του πένθους",
+    "summary_fr": "Dans le récit de 2 Samuel 12, David montre comment accepter la volonté divine et sortir du deuil après la mort de son enfant en se relevant pour adorer l'Éternel et reprendre sa vie."
+  },
+  {
+    "topic_key": "tact",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Tact et délicatesse",
+    "label_es": "Tacto y prudencia",
+    "label_el": "Διακριτικότητα",
+    "summary_fr": "Le tact et la douceur dans les relations humaines se reflètent dans la réponse apaisante de Gédéon aux hommes d'Éphraïm dans Juges 8, la sagesse d'Abigaïl et l'adaptation de Paul pour gagner les âmes."
+  },
+  {
+    "topic_key": "david-and-jonathan",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "David et Jonathan",
+    "label_es": "David y Jonathán",
+    "label_el": "Δαβίδ και Ιωνάθαν",
+    "summary_fr": "L'amitié fidèle entre David et Jonathan est scellée par une alliance fraternelle dans 1 Samuel 18 et évoquée lors de l'annonce de la mort de Saül et Jonathan dans 2 Samuel 1."
+  },
+  {
+    "topic_key": "jonathan-and-david",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Jonathan et David",
+    "label_es": "Jonathán y David",
+    "label_el": "Ιωνάθαν και Δαβίδ",
+    "summary_fr": "Dès 1 Samuel 18, l'âme de Jonathan s'attache profondément à celle de David par une amitié loyale qui perdure malgré l'hostilité de Saül et jusqu'à leur séparation par la mort."
+  },
+  {
+    "topic_key": "philistines",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Philistins",
+    "label_es": "Filisteos",
+    "label_el": "Φιλισταίοι",
+    "summary_fr": "Peuple établi sur la côte de Canaan autour de Gaza et d'Askélon, les Philistins furent des adversaires majeurs d'Israël sous les Juges, Saül et David."
+  },
+  {
+    "topic_key": "loyalty",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Loyauté et fidélité",
+    "label_es": "Lealtad",
+    "label_el": "Αφοσίωση και πιστότητα",
+    "summary_fr": "La loyauté envers l'autorité établie et envers l'oint de l'Éternel est illustrée par le respect prescrit à l'égard des chefs du peuple dans la Loi ainsi que par l'attitude de David épargnant Saül."
+  },
+  {
+    "topic_key": "poetry",
+    "exclude": false,
+    "domain_id": "prayer_worship",
+    "label_fr": "Poésie",
+    "label_es": "Poesía",
+    "label_el": "Ποίηση",
+    "summary_fr": "La poésie biblique s'exprime dans les psaumes acrostiches, les livres sapientiaux et les cantiques de louange tels que le chant de Moïse dans Exode 15 célébrant la délivrance de l'Éternel."
+  },
+  {
+    "topic_key": "elegy",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Complainte et élégie",
+    "label_es": "Endecha y elegía",
+    "label_el": "Θρήνος και ελεγεία",
+    "summary_fr": "La complainte funèbre ou élégie est illustrée par le chant de deuil composé par David sur la chute de Saül et de Jonathan dans 2 Samuel 1, ainsi que par les Lamentations."
+  },
+  {
+    "topic_key": "giving-thanks",
+    "exclude": false,
+    "domain_id": "prayer_worship",
+    "label_fr": "Actions de grâces",
+    "label_es": "Acción de gracias",
+    "label_el": "Ευχαριστία",
+    "summary_fr": "Les Écritures appellent les croyants à rendre grâces à Dieu le Père en toutes choses au nom du Seigneur Jésus, en célébrant continuellement sa bonté et sa miséricorde."
+  },
+  {
+    "topic_key": "property",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Biens et propriété",
+    "label_es": "Propiedad y bienes",
+    "label_el": "Περιουσία και ιδιοκτησία",
+    "summary_fr": "Le droit de propriété et la gestion des biens couvrent l'acquisition légitime de terres par les patriarches dans la Genèse ainsi que les lois du Lévitique sur l'estimation, la consécration et le jubilé."
+  },
+  {
+    "topic_key": "young-men",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Jeunes gens",
+    "label_es": "Jóvenes",
+    "label_el": "Νέοι",
+    "summary_fr": "Ce thème regroupe les enseignements adressés aux jeunes gens sur la prudence et la sagesse dans les Proverbes, ainsi que les récits comparant leurs conseils à ceux des vieillards."
+  },
+  {
+    "topic_key": "infidelity",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Infidélité",
+    "label_es": "Infidelidad",
+    "label_el": "Απιστία",
+    "summary_fr": "Ce thème réunit deux aspects de l'infidélité dans les Écritures : l'adultère et la souillure du lit conjugal condamnés dans Hébreux 13, ainsi que l'incrédulité des moqueurs qui doutent de la parole de Dieu dès Genèse 3."
+  },
+  {
+    "topic_key": "power",
+    "exclude": false,
+    "domain_id": "god_trinity",
+    "label_fr": "Puissance",
+    "label_es": "Poder",
+    "label_el": "Δύναμη",
+    "summary_fr": "La puissance souveraine de Dieu et de Christ se manifeste dans l'action créatrice de l'Esprit dès la Genèse, l'accomplissement de ce qui paraît impossible et la suprématie sur toutes les principautés."
+  },
+  {
+    "topic_key": "samuel",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Samuel",
+    "label_es": "Samuel",
+    "label_el": "Σαμουήλ",
+    "summary_fr": "Consacré à l'Éternel avant même sa naissance par le vœu d'Anne sa mère, Samuel grandit auprès d'Héli au sanctuaire et exerça le ministère de prophète et de juge en Israël."
+  },
+  {
+    "topic_key": "wife",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Épouse",
+    "label_es": "Esposa",
+    "label_el": "Η σύζυγος",
+    "summary_fr": "Ce thème rassemble les enseignements bibliques sur la création de la femme comme aide semblable à l'homme, les devoirs conjugaux et la place des épouses dans l'Écriture."
+  },
+  {
+    "topic_key": "month",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Mois",
+    "label_es": "Mes",
+    "label_el": "Μήνας",
+    "summary_fr": "Ce sujet regroupe les mentions bibliques des mois, du calendrier d'Israël institué lors de la Pâque et de la division annuelle du temps dans les récits anciens."
+  },
+  {
+    "topic_key": "ark",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Arche",
+    "label_es": "Arca",
+    "label_el": "Κιβωτός",
+    "summary_fr": "Ce thème rassemble les récits et prescriptions bibliques relatifs à l'arche de Noé, à la corbeille de Moïse et à l'arche de l'alliance munie du propitiatoire dans le sanctuaire."
+  },
+  {
+    "topic_key": "feasts",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Festins et fêtes",
+    "label_es": "Banquetes y fiestas",
+    "label_el": "Συμπόσια και εορτές",
+    "summary_fr": "Ce sujet décrit les usages anciens des festins et noces ainsi que les célébrations et fêtes solennelles d'Israël, telle la fête des tabernacles."
+  },
+  {
+    "topic_key": "assyria",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Assyrie",
+    "label_es": "Asiria",
+    "label_el": "Ασσυρία",
+    "summary_fr": "Ce thème retrace l'histoire biblique de l'empire d'Assyrie, depuis sa fondation par Nimrod jusqu'à ses campagnes contre Israël et Juda au temps d'Ézéchias."
+  },
+  {
+    "topic_key": "land",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Terre et possession",
+    "label_es": "Tierra y posesión",
+    "label_el": "Γη και κτήματα",
+    "summary_fr": "Ce thème aborde la souveraineté de Dieu sur la terre, la promesse faite à Abraham et les lois d'achat, de rachat et de jubilé régissant la possession des champs."
+  },
+  {
+    "topic_key": "canaan",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Canaan",
+    "label_es": "Canaán",
+    "label_el": "Χαναάν",
+    "summary_fr": "Ce sujet présente Canaan, fils de Cham et ancêtre des Cananéens, ainsi que le pays de Canaan promis à Abram et délimité comme héritage des tribus d'Israël."
+  },
+  {
+    "topic_key": "man",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Homme",
+    "label_es": "Hombre",
+    "label_el": "Άνθρωπος",
+    "summary_fr": "Ce thème traite de la création de l'homme à l'image et selon la ressemblance de Dieu, mâle et femelle, ainsi que de sa nature spirituelle et de son rôle sur la terre."
+  },
+  {
+    "topic_key": "zedekiah",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Sédécias",
+    "label_es": "Sedequías",
+    "label_el": "Σεδεκίας",
+    "summary_fr": "Ce sujet relate le règne de Sédécias, roi de Juda établi par le roi de Babylone, sa rébellion malgré les avertissements de Jérémie et la prise de Jérusalem par les Caldéens."
+  },
+  {
+    "topic_key": "seven",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Le nombre sept",
+    "label_es": "El número siete",
+    "label_el": "Ο αριθμός επτά",
+    "summary_fr": "Ce thème examine la portée symbolique et chronologique du nombre sept dans l'Écriture, depuis le septième jour béni par Dieu jusqu'aux cycles d'années et aux visions prophétiques."
+  },
+  {
+    "topic_key": "conviction",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Conviction de péché",
+    "label_es": "Convicción de pecado",
+    "label_el": "Έλεγχος αμαρτίας",
+    "summary_fr": "Ce thème traite de la conviction de péché et de la tristesse selon Dieu qui conduisent l'homme troublé à reconnaître ses fautes et à entrer dans une repentance à salut."
+  },
+  {
+    "topic_key": "persia",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Perse",
+    "label_es": "Persia",
+    "label_el": "Περσία",
+    "summary_fr": "Ce sujet présente le royaume de Perse mentionné dans l'Écriture, notamment sous Cyrus dont l'esprit fut réveillé par l'Éternel, ainsi que dans les livres d'Esther et de Daniel."
+  },
+  {
+    "topic_key": "joab",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Joab",
+    "label_es": "Joab",
+    "label_el": "Ιωάβ",
+    "summary_fr": "Ce thème retrace la carrière de Joab, fils de Tséruja et chef de l'armée de David, marquée par ses victoires militaires et ses démêlés avec Abner, Amasa et Asaël."
+  },
+  {
+    "topic_key": "edomites",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Édomites",
+    "label_es": "Edomitas",
+    "label_el": "Εδωμίτες",
+    "summary_fr": "Ce sujet regroupe les passages relatifs à Édom et aux Édomites, descendants d'Ésaü établis au pays de Séir, à leurs rois et à leurs rivalités avec Israël."
+  },
+  {
+    "topic_key": "wine",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Vin",
+    "label_es": "Vino",
+    "label_el": "Οίνος",
+    "summary_fr": "Ce thème couvre la préparation du vin et du moût, sa conservation dans des outres ou des vases, ses usages d'hospitalité ou rituels ainsi que les avertissements contre l'ivresse."
+  },
+  {
+    "topic_key": "murmuring",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Murmures",
+    "label_es": "Murmuraciones",
+    "label_el": "Γογγυσμοί",
+    "summary_fr": "Ce thème rassemble les récits des murmures d'Israël dans le désert contre Moïse et contre l'Éternel, ainsi que l'exhortation apostolique à agir sans murmures ni disputes."
+  },
+  {
+    "topic_key": "amorites",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Amoréens",
+    "label_es": "Amorreos",
+    "label_el": "Αμορραίοι",
+    "summary_fr": "Ce sujet retrace l'histoire des Amoréens, peuple descendant de Canaan et gouverné notamment par Sihon à Hesbon, dont le territoire s'étendait jusqu'à l'Arnon."
+  },
+  {
+    "topic_key": "politics",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Politique et gouvernement",
+    "label_es": "Política y gobierno",
+    "label_el": "Πολιτική και διακυβέρνηση",
+    "summary_fr": "Ce thème aborde l'exercice de l'autorité civile, les manœuvres et la corruption dans les cours royales ou devant les gouverneurs tels qu'Hérode et Pilate."
+  },
+  {
+    "topic_key": "egypt",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Égypte",
+    "label_es": "Egipto",
+    "label_el": "Αίγυπτος",
+    "summary_fr": "Ce sujet regroupe les mentions bibliques du pays d'Égypte gouverné par Pharaon, terre de séjour en temps de famine, de servitude puis d'exode et de refuge."
+  },
+  {
+    "topic_key": "trumpet",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Trompette",
+    "label_es": "Trompeta",
+    "label_el": "Σάλπιγγα",
+    "summary_fr": "Ce thème porte sur l'usage des trompettes d'argent et des cors de bélier pour convoquer le camp d'Israël, sonner l'alarme au combat et accompagner les manifestations divines."
+  },
+  {
+    "topic_key": "hezekiah",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Ézéchias",
+    "label_es": "Ezequías",
+    "label_el": "Εζεκίας",
+    "summary_fr": "Ce sujet retrace le règne d'Ézéchias, roi de Juda et fils d'Achaz, son zèle à abolir l'idolâtrie et restaurer le culte véritable ainsi que le rôle du prophète Ésaïe à ses côtés."
+  },
+  {
+    "topic_key": "house",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Maison",
+    "label_es": "Casa",
+    "label_el": "Οικία",
+    "summary_fr": "Ce thème rassemble les références bibliques aux matériaux et éléments de la maison, tels que les fondements et les toits en terrasse, ainsi qu'à la demeure bâtie par la sagesse."
+  },
+  {
+    "topic_key": "company",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Fréquentations",
+    "label_es": "Compañías",
+    "label_el": "Συναναστροφές",
+    "summary_fr": "Ce thème réunit les avertissements bibliques appelant à s'éloigner des méchants et de leurs pièges afin de préserver son âme des fréquentations corruptrices."
+  },
+  {
+    "topic_key": "influence",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Influence",
+    "label_es": "Influencia",
+    "label_el": "Επιρροή",
+    "summary_fr": "Ce thème illustre le pouvoir de l'influence morale et spirituelle dans l'Écriture, depuis l'entraînement des rois infidèles et des mauvaises compagnies jusqu'aux images du levain et de la lumière."
+  },
+  {
+    "topic_key": "apostasy",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Apostasie",
+    "label_es": "Apostasía",
+    "label_el": "Αποστασία",
+    "summary_fr": "Ce sujet décrit l'apostasie comme l'abandon de Dieu et de sa parole, illustré par la trahison de Judas, l'absence de racine dans les endroits pierreux ou le retour vers d'autres dieux."
+  },
+  {
+    "topic_key": "cowardice",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Lâcheté",
+    "label_es": "Cobardía",
+    "label_el": "Δειλία",
+    "summary_fr": "Ce thème aborde la lâcheté et la crainte des hommes dans la Bible, illustrées notamment par le reniement de Pierre et opposées à l'assurance du juste."
+  },
+  {
+    "topic_key": "ephraim",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Éphraïm",
+    "label_es": "Efraín",
+    "label_el": "Εφραΐμ",
+    "summary_fr": "Ce sujet présente Éphraïm, second fils de Joseph adopté et béni par Jacob avant Manassé, ainsi que la tribu d'Israël issue de lui et son histoire dans l'Écriture."
+  },
+  {
+    "topic_key": "call",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Appel divin",
+    "label_es": "Llamamiento divino",
+    "label_el": "Θεία κλήση",
+    "summary_fr": "Ce thème retrace l'appel adressé par Dieu à ses serviteurs et témoins, d'Abram et Moïse au buisson ardent jusqu'à Samuel et aux apôtres appelés selon sa volonté."
+  },
+  {
+    "topic_key": "usurpation",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Usurpation",
+    "label_es": "Usurpación",
+    "label_el": "Σφετερισμός",
+    "summary_fr": "Ce sujet regroupe les récits bibliques d'usurpation du pouvoir royal ou de spoliation, notamment les révoltes contre le trône en Israël et la prise du bien de Naboth."
+  },
+  {
+    "topic_key": "example",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Exemple et modèle",
+    "label_es": "Ejemplo y modelo",
+    "label_el": "Παράδειγμα και πρότυπο",
+    "summary_fr": "Ce thème rassemble les exhortations bibliques à marcher selon le modèle du Christ et des apôtres par une conduite pure, tout en évitant d'imiter les mauvais exemples."
+  },
+  {
+    "topic_key": "accusation-false",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Fausse accusation",
+    "label_es": "Falsa acusación",
+    "label_el": "Ψευδής κατηγορία",
+    "summary_fr": "Ce thème traite des fausses accusations et des témoignages mensongers interdits par la loi et illustrés dans les épreuves subies par Joseph, par les Juifs sous Artaxerxès et par Jésus."
+  },
+  {
+    "topic_key": "heathen",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Nations païennes",
+    "label_es": "Naciones gentiles",
+    "label_el": "Εθνικοί",
+    "summary_fr": "Ce sujet désigne les nations étrangères à l'alliance abrahamique dans l'Ancien Testament ainsi que les figures non israélites évoquées dans les récits bibliques."
+  },
+  {
+    "topic_key": "polygamy",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Polygamie",
+    "label_es": "Poligamia",
+    "label_el": "Πολυγαμία",
+    "summary_fr": "Ce thème réunit les récits bibliques mentionnant la polygamie, depuis Lémec jusqu'à Jacob avec Léa et Rachel, en regard des textes rappelant l'union d'un seul homme et d'une seule femme."
+  },
+  {
+    "topic_key": "samaria",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Samarie",
+    "label_es": "Samaria",
+    "label_el": "Σαμάρεια",
+    "summary_fr": "Ce sujet retrace l'histoire de Samarie, ville fondée par Omri et capitale du royaume des dix tribus, ainsi que des Samaritains mentionnés dans l'Ancien et le Nouveau Testament."
+  },
+  {
+    "topic_key": "slander",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Calomnie",
+    "label_es": "Calumnia",
+    "label_el": "Συκοφαντία",
+    "summary_fr": "Ce thème aborde la calomnie et la médisance issues d'un cœur mauvais, condamnées par l'Écriture et illustrées notamment par les fausses paroles portées contre Joseph ou Naboth."
+  },
+  {
+    "topic_key": "measure",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Mesures bibliques",
+    "label_es": "Medidas bíblicas",
+    "label_el": "Βιβλικά μέτρα",
+    "summary_fr": "Ce sujet répertorie les anciennes unités de mesure employées dans la Bible, telles que l'épha, le hin, l'homer ou la brasse, notamment pour la farine, l'huile et les offrandes."
+  },
+  {
+    "topic_key": "ammonites",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Ammonites",
+    "label_es": "Amonitas",
+    "label_el": "Αμμωνίτες",
+    "summary_fr": "Ce sujet présente les Ammonites, descendants de Ben-Ammi fils de Lot établis près du Jabbok autour de Rabba, ainsi que leurs conflits répétés avec Israël."
+  },
+  {
+    "topic_key": "egyptians",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Égyptiens",
+    "label_es": "Egipcios",
+    "label_el": "Αιγύπτιοι",
+    "summary_fr": "Ce thème rassemble les mentions bibliques des Égyptiens, descendants de Mitsraïm, de leurs coutumes et de leurs rapports avec Abraham, Israël et les rois tels que Néco et Shishak."
+  },
+  {
+    "topic_key": "reprobacy",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Réprobation",
+    "label_es": "Reprobación",
+    "label_el": "Αποδοκιμασία",
+    "summary_fr": "Ce thème traite de l'endurcissement prolongé et de l'état des hommes réprouvés face à l'appel divin, depuis la corruption précédant le déluge jusqu'aux avertissements des épîtres."
+  },
+  {
+    "topic_key": "desire",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Désir spirituel",
+    "label_es": "Deseo espiritual",
+    "label_el": "Πνευματικός πόθος",
+    "summary_fr": "Ce thème exprime le désir spirituel et l'attente de l'âme qui cherche l'Éternel de tout son cœur, aspire à revivre par sa grâce et trouve son plaisir en lui."
+  },
+  {
+    "topic_key": "purification",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Purification",
+    "label_es": "Purificación",
+    "label_el": "Καθαρισμός",
+    "summary_fr": "Ce sujet décrit les rites de purification par l'eau, le lavage des vêtements ou l'aspersion prescrits face à la souillure dans la loi mosaïque et commentés dans le Nouveau Testament."
+  },
+  {
+    "topic_key": "battlefield-of-the-mind",
+    "exclude": false,
+    "domain_id": "spiritual_warfare",
+    "label_fr": "Combat de la pensée",
+    "label_es": "Combate de la mente",
+    "label_el": "Μάχη του νου",
+    "summary_fr": "Ce thème rassemble les enseignements bibliques sur le combat spirituel intérieur qui appelle au renouvellement de l'esprit, à la résistance contre le diable et à la charité de Dieu."
+  },
+  {
+    "topic_key": "manasseh",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Manassé",
+    "label_es": "Manasés",
+    "label_el": "Μανασσής",
+    "summary_fr": "Ce sujet présente Manassé, premier-né de Joseph adopté par Jacob, ainsi que la tribu issue de lui dont le territoire fut réparti sur les deux rives du Jourdain."
+  },
+  {
+    "topic_key": "diversity",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Diversité",
+    "label_es": "Diversidad",
+    "label_el": "Ποικιλομορφία",
+    "summary_fr": "Ce thème illustre la diversité voulue de Dieu au sein de l'unité, tant entre les membres complémentaires d'un même corps que parmi la multitude de toute nation, tribu et langue."
+  },
+  {
+    "topic_key": "hating",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Haine",
+    "label_es": "Odio",
+    "label_el": "Μίσος",
+    "summary_fr": "Ce sujet aborde la haine et la violence meurtrière réprouvées par l'Écriture, depuis Caïn et Abel ou la vengeance de Lémec jusqu'à la parole du Christ ordonnant de remettre l'épée."
+  },
+  {
+    "topic_key": "ambition",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Ambition",
+    "label_es": "Ambición",
+    "label_el": "Φιλοδοξία",
+    "summary_fr": "Ce thème examine l'ambition orgueilleuse et la soif d'honneurs humains, illustrées par Absalom ou Haman, face à l'avertissement du Christ sur celui qui gagne le monde en perdant son âme."
+  },
+  {
+    "topic_key": "honoring-the-parents",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Honorer ses parents",
+    "label_es": "Honrar a los padres",
+    "label_el": "Τιμή προς τους γονείς",
+    "summary_fr": "Ce thème regroupe le commandement d'honorer son père et sa mère avec promesse de bénédiction ainsi que les enseignements apostoliques sur l'obéissance des enfants."
+  },
+  {
+    "topic_key": "sarah",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Sara",
+    "label_es": "Sara",
+    "label_el": "Σάρρα",
+    "summary_fr": "Ce sujet retrace la vie de Sara, d'abord appelée Saraï, épouse d'Abraham qui demeura longtemps stérile avant d'enfanter l'héritier de la promesse."
+  },
+  {
+    "topic_key": "revivals",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Réveil spirituel",
+    "label_es": "Avivamiento espiritual",
+    "label_el": "Πνευματική αναζωπύρωση",
+    "summary_fr": "Ce thème rassemble les récits et prophéties de réveil religieux et de retour vers l'Éternel, depuis Josué et Élie jusqu'au renouvellement de l'esprit et à la conversion des cœurs."
+  },
+  {
+    "topic_key": "tyre",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Tyr",
+    "label_es": "Tiro",
+    "label_el": "Τύρος",
+    "summary_fr": "Ce sujet présente la cité de Tyr et son roi Hiram, qui fournit du bois à David et à Salomon pour bâtir le temple, ainsi que les mentions prophétiques et évangéliques de la région de Tyr et Sidon."
+  },
+  {
+    "topic_key": "josiah",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Josias",
+    "label_es": "Josías",
+    "label_el": "Ιωσίας",
+    "summary_fr": "Ce thème retrace le règne de Josias, roi de Juda, la découverte du livre de la loi par Hilkija et Shaphan, sa réforme cultuelle marquée par la Pâque et sa mort au combat."
+  },
+  {
+    "topic_key": "resignation",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Résignation à la volonté de Dieu",
+    "label_es": "Resignación ante la voluntad de Dios",
+    "label_el": "Υποταγή στο θέλημα του Θεού",
+    "summary_fr": "Ce thème rassemble les exhortations à la constance, à la patience et à l'acceptation humble du châtiment et de la volonté de Dieu au milieu des afflictions."
+  },
+  {
+    "topic_key": "benedictions",
+    "exclude": false,
+    "domain_id": "prayer_worship",
+    "label_fr": "Bénédictions",
+    "label_es": "Bendiciones",
+    "label_el": "Ευλογίες",
+    "summary_fr": "Ce sujet réunit les bénédictions prononcées par Dieu dès la création, la bénédiction sacerdotale prescrite en Israël et les vœux apostoliques de grâce et de paix en Jésus-Christ."
+  },
+  {
+    "topic_key": "gad",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Gad",
+    "label_es": "Gad",
+    "label_el": "Γαδ",
+    "summary_fr": "Ce thème présente Gad, septième fils de Jacob né de Zilpa, ainsi que la tribu des Gadites établie à l'orient du Jourdain aux côtés des Rubénites."
+  },
+  {
+    "topic_key": "penitent",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Pénitent",
+    "label_es": "Arrepentido",
+    "label_el": "Μετανοών",
+    "summary_fr": "Ce thème réunit les promesses de miséricorde, de pardon et de vie adressées par Dieu à celui qui confesse son iniquité, s'humilie et se convertit de tout son cœur."
+  },
+  {
+    "topic_key": "enthusiasm",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Ferveur et zèle",
+    "label_es": "Fervor y celo",
+    "label_el": "Ζήλος και θέρμη",
+    "summary_fr": "Ce thème porte sur le zèle et la ferveur au service de Dieu, illustrés dans l'Ancien Testament par Gédéon ou Jéhu et opposés à la tiédeur dans les exhortations du Nouveau Testament."
+  },
+  {
+    "topic_key": "vanity",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Vanité",
+    "label_es": "Vanidad",
+    "label_el": "Ματαιότητα",
+    "summary_fr": "Ce thème rassemble les textes sur la vanité de l'existence humaine, la futilité des idoles et des vains discours ainsi que l'assujettissement de la création à la vanité."
+  },
+  {
+    "topic_key": "inheritance",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Héritage",
+    "label_es": "Herencia",
+    "label_el": "Κληρονομιά",
+    "summary_fr": "Ce sujet expose les règles bibliques d'héritage familial, de succession et de rachat illustrées par Abraham, les lois mosaïques et l'histoire de Naomi et Booz, ainsi que la condition d'héritiers."
+  },
+  {
+    "topic_key": "sorority",
+    "exclude": true,
+    "domain_id": "family_humanity",
+    "label_fr": "Sororité",
+    "label_es": "Sororidad",
+    "label_el": "Γυναικεία αδελφότητα",
+    "summary_fr": "Ce thème issu d'une requête moderne anachronique agrège de manière disparate des passages sur l'égalité en Christ, l'affection fraternelle, les serments légers et les règles du nazaréat."
+  },
+  {
+    "topic_key": "fool",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Insensé",
+    "label_es": "Necio",
+    "label_el": "Άφρων",
+    "summary_fr": "Ce thème regroupe les enseignements des Psaumes, des Proverbes et des paraboles évangéliques sur l'insensé et la folie, toujours mis en contraste avec la prudence du sage."
+  },
+  {
+    "topic_key": "ablution",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Ablutions",
+    "label_es": "Abluciones",
+    "label_el": "Νίψεις και καθαρισμοί",
+    "summary_fr": "L'ablution désigne dans l'Écriture tant le lavement des pieds en signe d'hospitalité que les purifications rituelles par l'eau prescrites aux prêtres et au peuple, parfois opposées aux traditions humaines."
+  },
+  {
+    "topic_key": "adoption",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "Adoption",
+    "label_es": "Adopción",
+    "label_el": "Υιοθεσία",
+    "summary_fr": "L'adoption recouvre l'accueil filial dans une lignée terrestre, comme pour Éphraïm, Moïse ou Esther, ainsi que l'adoption spirituelle faisant des croyants des enfants et héritiers de Dieu."
+  },
+  {
+    "topic_key": "food",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Nourriture",
+    "label_es": "Alimentos",
+    "label_el": "Τροφή",
+    "summary_fr": "La nourriture comprend les aliments donnés par Dieu dès la création pour la subsistance des hommes et des animaux, tels que les fruits, le pain, le lait ou le vin, reçus avec action de grâces."
+  },
+  {
+    "topic_key": "enemy",
+    "exclude": false,
+    "domain_id": "love_charity",
+    "label_fr": "Ennemis",
+    "label_es": "Enemigos",
+    "label_el": "Εχθροί",
+    "summary_fr": "Face à la haine et aux outrages des ennemis décrits dans les Psaumes, l'Écriture prescrit de ne pas se réjouir de leur chute mais de les aimer, de les bénir et de leur faire du bien."
+  },
+  {
+    "topic_key": "iran",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Perse et Élam (Iran)",
+    "label_es": "Persia y Elam (Irán)",
+    "label_el": "Περσία και Ελάμ (Ιράν)",
+    "summary_fr": "Les régions correspondant à l'actuel Iran apparaissent dans la Bible sous les noms d'Élam et de Perse, notamment parmi les soldats évoqués par Ézéchiel et dans la vision prophétique des rois des Mèdes et des Perses en Daniel."
+  },
+  {
+    "topic_key": "contingencies",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Obéissance conditionnelle",
+    "label_es": "Obediencia condicional",
+    "label_el": "Όροι υπακοής",
+    "summary_fr": "Ce thème rassemble les passages où les bénédictions ou les jugements de Dieu dépendent de l'obéissance de l'homme à ses commandements, depuis le jardin d'Éden jusqu'aux clauses de l'alliance."
+  },
+  {
+    "topic_key": "judas-jude",
+    "exclude": false,
+    "domain_id": "christ_messiah",
+    "label_fr": "Judas (Iscariote et Jude)",
+    "label_es": "Judas (Iscariote)",
+    "label_el": "Ιούδας (ο Ισκαριώτης)",
+    "summary_fr": "Ce thème porte principalement sur Judas Iscariote, l'apôtre cupide ayant trahi Jésus pour trente pièces d'argent selon l'accomplissement des Psaumes, ainsi que sur les autres personnages bibliques nommés Judas ou Jude."
+  },
+  {
+    "topic_key": "loving-your-husband",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Aimer son mari",
+    "label_es": "Amar al marido",
+    "label_el": "Αγάπη προς τον σύζυγο",
+    "summary_fr": "L'Écriture exhorte les femmes à aimer et à respecter leur mari par une conduite chaste, paisible et empreinte de charité."
+  },
+  {
+    "topic_key": "sheep",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Brebis",
+    "label_es": "Ovejas",
+    "label_el": "Πρόβατα",
+    "summary_fr": "Les brebis tiennent une place centrale dans la Bible, tant comme troupeaux et offrandes agréées depuis Abel et Noé que comme figure du peuple conduit par le berger."
+  },
+  {
+    "topic_key": "revenge",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Vengeance",
+    "label_es": "Venganza",
+    "label_el": "Εκδίκηση",
+    "summary_fr": "L'Écriture réprouve la vengeance personnelle, illustrée par Absalom envers Amnon, et commande aux croyants de ne pas rendre le mal pour le mal en laissant la rétribution à Dieu."
+  },
+  {
+    "topic_key": "every-good-and-perfect-gift",
+    "exclude": false,
+    "domain_id": "god_trinity",
+    "label_fr": "Toute grâce et tout don parfait",
+    "label_es": "Toda buena dádiva y don perfecto",
+    "label_el": "Κάθε αγαθή δόση και τέλειο δώρο",
+    "summary_fr": "L'Écriture enseigne que toute grâce excellente et tout don parfait descendent d'en haut, du Père des lumières qui ne change point, et appellent une foi vivante unie aux œuvres."
+  },
+  {
+    "topic_key": "saul",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Saül",
+    "label_es": "Saúl",
+    "label_el": "Σαούλ",
+    "summary_fr": "Ce nom désigne principalement Saül, fils de Kis et premier roi d'Israël en lutte contre les Philistins puis rejeté par l'Éternel, ainsi qu'un roi d'Édom et Saul de Tarse avant sa conversion."
+  },
+  {
+    "topic_key": "economics",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Économie et intendance",
+    "label_es": "Economía y administración",
+    "label_el": "Οικονομία και διαχείριση",
+    "summary_fr": "La Bible aborde l'économie à travers la prévoyante administration des vivres par Joseph en Égypte, la gestion avisée de la maison dans les Proverbes, le refus de l'intérêt abusif et le paiement des tributs."
+  },
+  {
+    "topic_key": "capernaum",
+    "exclude": false,
+    "domain_id": "christ_messiah",
+    "label_fr": "Capernaüm",
+    "label_es": "Capernaum",
+    "label_el": "Καπερναούμ",
+    "summary_fr": "Capernaüm, ville située au bord de la mer de Galilée, fut le lieu de résidence de Jésus durant son ministère galiléen et le théâtre de nombreux miracles et enseignements dans sa synagogue."
+  },
+  {
+    "topic_key": "syria",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Syrie",
+    "label_es": "Siria",
+    "label_el": "Συρία",
+    "summary_fr": "La Syrie, appelée Aram dans l'Ancien Testament, désigne le pays issu d'Aram autour de Damas et de Tsoba, impliqué dans de nombreux conflits avec Israël puis évangélisé à l'époque apostolique."
+  },
+  {
+    "topic_key": "cruelty",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Cruauté",
+    "label_es": "Crueldad",
+    "label_el": "Ωμότητα",
+    "summary_fr": "La cruauté envers le prochain, illustrée par la dureté des exacteurs d'Égypte ou l'indifférence au cri du misérable, est condamnée par les Proverbes comme une faute qui nuit à celui qui la commet."
+  },
+  {
+    "topic_key": "handicaps",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Infirmités physiques",
+    "label_es": "Impedimentos físicos",
+    "label_el": "Σωματικές αναπηρίες",
+    "summary_fr": "La Bible protège les personnes atteintes de cécité, de surdité ou de paralysie contre toute malédiction, relate les égards envers Méphibosheth et montre Jésus guérissant les paralytiques et les aveugles."
+  },
+  {
+    "topic_key": "womens-dress",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Vêtement de la femme",
+    "label_es": "Vestimenta de la mujer",
+    "label_el": "Ενδυμασία των γυναικών",
+    "summary_fr": "L'Écriture encadre la tenue de la femme en proscrivant la confusion vestimentaire entre les sexes, en rappelant que le corps est le temple du Saint-Esprit et en valorisant une conduite modeste et chaste."
+  },
+  {
+    "topic_key": "dead-people",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Les morts",
+    "label_es": "Los muertos",
+    "label_el": "Οι νεκροί",
+    "summary_fr": "Ce thème rassemble les récits de morts ressuscités par les prophètes ou par Jésus, tels que Lazare et le fils de la veuve de Sarepta, ainsi que les enseignements sur l'au-delà et la résurrection."
+  },
+  {
+    "topic_key": "army",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Armée",
+    "label_es": "Ejército",
+    "label_el": "Στρατός",
+    "summary_fr": "L'Écriture évoque les armées d'Israël dressées au combat avec le secours de l'Éternel, comme sous David et Josaphat, tout en enseignant que l'ultime lutte du croyant est d'ordre spirituel."
+  },
+  {
+    "topic_key": "captive",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Captifs",
+    "label_es": "Cautivos",
+    "label_el": "Αιχμάλωτοι",
+    "summary_fr": "La Bible rapporte le sort des captifs et prisonniers de guerre depuis l'enlèvement de Lot jusqu'aux victoires de Josué à Makkéda et de Gédéon, ainsi que les lois régissant leur traitement."
+  },
+  {
+    "topic_key": "husband",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Mari",
+    "label_es": "Marido",
+    "label_el": "Ο σύζυγος",
+    "summary_fr": "L'Écriture définit le rôle du mari dans l'union d'une seule chair instituée dès la Genèse, en prescrivant l'amour, la fidélité et la sagesse dans la vie conjugale."
+  },
+  {
+    "topic_key": "soldiers",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Soldats",
+    "label_es": "Soldados",
+    "label_el": "Στρατιώτες",
+    "summary_fr": "Les soldats figurent dans les enrôlements et dispenses militaires d'Israël en Deutéronome, puis à travers les centeniers, tribuns et cohortes romaines intervenant lors de la Passion et du ministère de Paul."
+  },
+  {
+    "topic_key": "homecoming",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "Retour au foyer",
+    "label_es": "Regreso al hogar",
+    "label_el": "Επιστροφή στο σπίτι",
+    "summary_fr": "Le retour au foyer s'exprime dans la promesse divine faite à Jacob, le retour joyeux du fils prodigue auprès de son père et l'espérance du croyant d'habiter avec le Seigneur."
+  },
+  {
+    "topic_key": "instability",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Inconstance",
+    "label_es": "Inconstancia",
+    "label_el": "Αστάθεια",
+    "summary_fr": "L'Écriture met en garde contre l'inconstance et l'instabilité spirituelle, illustrées par l'impétuosité de Ruben, les revirements de Pharaon, l'hésitation à suivre Jésus ou la tiédeur condamnée dans l'Apocalypse."
+  },
+  {
+    "topic_key": "rehoboam",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Roboam",
+    "label_es": "Roboam",
+    "label_el": "Ροβοάμ",
+    "summary_fr": "Roboam, fils et successeur de Salomon, provoqua le soulèvement de dix tribus sous Jéroboam en refusant d'alléger le joug du peuple, avant de subir l'invasion de Sisak contre Juda."
+  },
+  {
+    "topic_key": "widow",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Veuve",
+    "label_es": "Viuda",
+    "label_el": "Χήρα",
+    "summary_fr": "La Loi protège la veuve contre toute oppression et encadre ses vœux et droits familiaux, tandis que les Prophètes et les Épîtres rappellent le devoir de lui venir en aide."
+  },
+  {
+    "topic_key": "flattery",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Flatterie",
+    "label_es": "Lisonja",
+    "label_el": "Κολακεία",
+    "summary_fr": "La flatterie est dénoncée par les Psaumes et les Proverbes comme un langage trompeur et un filet tendu sous les pas du prochain, incompatible avec la vérité de l'Évangile."
+  },
+  {
+    "topic_key": "developing-christian-character",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Formation du caractère chrétien",
+    "label_es": "Formación del carácter cristiano",
+    "label_el": "Διαμόρφωση του χριστιανικού χαρακτήρα",
+    "summary_fr": "L'Écriture décrit le progrès du caractère spirituel par la lumière de la Parole, la patience dans l'épreuve, la vertu éprouvée et la tempérance."
+  },
+  {
+    "topic_key": "ishtar",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Ashtharoth et la reine des cieux",
+    "label_es": "Astaroth y la reina del cielo",
+    "label_el": "Ασταρώθ και η βασίλισσα του ουρανού",
+    "summary_fr": "Les prophètes et les livres historiques condamnent le culte idolâtre rendu à Ashtharoth et à la reine des cieux, divinité proche-orientale correspondant à Ishtar honorée par des gâteaux et des libations."
+  },
+  {
+    "topic_key": "vaccinations",
+    "exclude": true,
+    "domain_id": "suffering_hope",
+    "label_fr": "Vaccinations",
+    "label_es": "Vacunaciones",
+    "label_el": "Εμβολιασμοί",
+    "summary_fr": "Cette requête anachronique sur les vaccinations modernes est absente du corpus biblique et associe artificiellement le corps comme temple du Saint-Esprit, le livre d'Esther et la bête de l'Apocalypse."
+  },
+  {
+    "topic_key": "refuge",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Refuge",
+    "label_es": "Refugio",
+    "label_el": "Καταφύγιο",
+    "summary_fr": "Le thème du refuge englobe les villes de refuge établies par la Loi pour soustraire le meurtrier involontaire au vengeur du sang, ainsi que la protection assurée auprès de Dieu."
+  },
+  {
+    "topic_key": "ruth",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Ruth",
+    "label_es": "Ruth",
+    "label_el": "Ρουθ",
+    "summary_fr": "Le récit de Ruth retrace l'attachement de cette femme moabite à sa belle-mère Naomi et au Dieu d'Israël, puis son rachat et son mariage avec Booz à Bethléem."
+  },
+  {
+    "topic_key": "compromise",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Conciliation et compromis",
+    "label_es": "Conciliación y acuerdo",
+    "label_el": "Συμβιβασμός και συμφιλίωση",
+    "summary_fr": "L'Écriture exhorte à rechercher un arrangement paisible avec sa partie adverse avant tout procès, tout en appelant les croyants à la tolérance mutuelle sur les questions secondaires."
+  },
+  {
+    "topic_key": "genesis",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Genèse",
+    "label_es": "Génesis",
+    "label_el": "Γένεσις",
+    "summary_fr": "La Genèse rapporte la création du monde et de l'humanité à l'image de Dieu, le déluge traversé par Noé dans l'arche et l'histoire des patriarches jusqu'à Joseph."
+  },
+  {
+    "topic_key": "simeon",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Siméon",
+    "label_es": "Simeón",
+    "label_el": "Συμεών",
+    "summary_fr": "Siméon désigne le deuxième fils de Jacob et sa tribu alliée à Juda en Canaan, ainsi que le vieillard pieux attendant la consolation d'Israël qui reçut Jésus au temple."
+  },
+  {
+    "topic_key": "the-book-of-james",
+    "exclude": false,
+    "domain_id": "faith_salvation",
+    "label_fr": "Épître de Jacques",
+    "label_es": "Epístola de Santiago",
+    "label_el": "Επιστολή Ιακώβου",
+    "summary_fr": "L'épître de Jacques exhorte les douze tribus dispersées à considérer les épreuves comme une joie, à persévérer vers la perfection et à montrer une foi agissant par les œuvres."
+  },
+  {
+    "topic_key": "tradition",
+    "exclude": false,
+    "domain_id": "law_covenant",
+    "label_fr": "Tradition",
+    "label_es": "Tradición",
+    "label_el": "Παράδοση",
+    "summary_fr": "L'Écriture oppose les traditions humaines des pharisiens, parfois contraires au commandement de Dieu, à l'enseignement apostolique fidèlement transmis aux Églises."
+  },
+  {
+    "topic_key": "civilization",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Civilisation",
+    "label_es": "Civilización",
+    "label_el": "Πολιτισμός",
+    "summary_fr": "La Bible éclaire l'organisation des sociétés humaines voulue par Dieu créateur de la terre habitable, les devoirs envers les conducteurs et autorités, ainsi que l'attente du royaume inébranlable."
+  },
+  {
+    "topic_key": "samson-and-delilah",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Samson et Délila",
+    "label_es": "Samsón y Dalila",
+    "label_el": "Σαμψών και Δαλιδά",
+    "summary_fr": "L'épisode de Samson et Délila dans le livre des Juges relate comment les séductions de Délila, soudoyée par les Philistins, amenèrent le nazaréen à révéler le secret de sa force."
+  },
+  {
+    "topic_key": "easter-sunday",
+    "exclude": false,
+    "domain_id": "christ_messiah",
+    "label_fr": "Dimanche de Pâques (Résurrection)",
+    "label_es": "Domingo de Resurrección (Pascua)",
+    "label_el": "Κυριακή του Πάσχα (Ανάσταση)",
+    "summary_fr": "Ce thème rassemble les récits évangéliques du premier jour de la semaine, lorsque Marie de Magdala et les femmes découvrirent le sépulcre vide et l'annonce de la résurrection de Jésus."
+  },
+  {
+    "topic_key": "handicapped",
+    "exclude": false,
+    "domain_id": "suffering_hope",
+    "label_fr": "Personnes infirmes",
+    "label_es": "Inválidos y lisiados",
+    "label_el": "Ανάπηροι και ασθενείς",
+    "summary_fr": "L'Écriture mentionne diverses infirmités telles que la cécité, la claudication de Méphibosheth ou la paralysie, en réglant le service sacerdotal et en manifestant la bonté qui relève et guérit."
+  },
+  {
+    "topic_key": "lion",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Lion",
+    "label_es": "León",
+    "label_el": "Λέων",
+    "summary_fr": "Le lion incarne la puissance redoutable dans la création, de la fosse de Daniel aux images des Proverbes, tout en figurant tant l'ennemi qui rôde que le Lion vainqueur de la tribu de Juda."
+  },
+  {
+    "topic_key": "craftiness",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Ruse",
+    "label_es": "Astucia",
+    "label_el": "Πανουργία",
+    "summary_fr": "La ruse apparaît dès la séduction d'Ève par le serpent, dans les manœuvres de Jacob envers Ésaü et Laban, et dans les pièges tendus à Jésus par ses adversaires."
+  },
+  {
+    "topic_key": "theft-and-thieves",
+    "exclude": false,
+    "domain_id": "sin_repentance",
+    "label_fr": "Vol et larrons",
+    "label_es": "Hurto y ladrones",
+    "label_el": "Κλοπή και κλέπτες",
+    "summary_fr": "La Bible proscrit le vol par le huitième commandement, fixe les restitutions légales et rapporte divers larcins tels que le vol des théraphim de Laban par Rachel ou l'affaire de Mica."
+  },
+  {
+    "topic_key": "damascus",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Damas",
+    "label_es": "Damasco",
+    "label_el": "Δαμασκός",
+    "summary_fr": "Damas, ancienne capitale de la Syrie fréquemment citée dans les guerres et oracles prophétiques d'Israël, devint dans les Actes le lieu de la conversion de Saul et de l'intervention d'Ananias."
+  },
+  {
+    "topic_key": "spiritual-breakthrough",
+    "exclude": false,
+    "domain_id": "holy_spirit",
+    "label_fr": "Percée spirituelle",
+    "label_es": "Victoria y avance espiritual",
+    "label_el": "Πνευματική διέξοδος και νίκη",
+    "summary_fr": "Ce thème réunit les promesses de victoire et de renouvellement spirituels face aux tentations et aux armes de l'adversaire, assurant la fidélité de Dieu pour ouvrir une issue."
+  },
+  {
+    "topic_key": "silver",
+    "exclude": false,
+    "domain_id": "creation_cosmos",
+    "label_fr": "Argent (métal)",
+    "label_es": "Plata",
+    "label_el": "Άργυρος",
+    "summary_fr": "L'argent, métal précieux utilisé comme monnaie pesée en sicles dès les patriarches et façonné en bassins et plats pour le sanctuaire, sert aussi d'image à l'épreuve qui épure le cœur."
+  },
+  {
+    "topic_key": "language",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Langage et langues",
+    "label_es": "Lenguaje y lenguas",
+    "label_el": "Γλώσσα και γλώσσες",
+    "summary_fr": "La Bible relate l'unité originelle du langage humain et sa confusion à Babel, évoque la diversité des idiomes comme le syriaque et règle l'usage des langues pour l'édification de l'Église."
+  },
+  {
+    "topic_key": "james",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Jacques",
+    "label_es": "Jacobo",
+    "label_el": "Ιάκωβος",
+    "summary_fr": "Ce nom désigne plusieurs figures du Nouveau Testament, en particulier l'apôtre Jacques, fils de Zébédée et frère de Jean appelé par Jésus, ainsi que Jacques fils d'Alphée et le frère du Seigneur."
+  },
+  {
+    "topic_key": "jordan",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Jourdain",
+    "label_es": "Jordán",
+    "label_el": "Ιορδάνης",
+    "summary_fr": "Le Jourdain, fleuve principal de la terre promise se jetant dans la mer Morte, fut traversé à sec par Israël devant l'arche d'alliance sous Josué puis marqué par le baptême prêché par Jean."
+  },
+  {
+    "topic_key": "rebuilding-the-temple",
+    "exclude": false,
+    "domain_id": "prophecy_eschatology",
+    "label_fr": "Reconstruction du temple",
+    "label_es": "Reconstrucción del templo",
+    "label_el": "Ανοικοδόμηση του ναού",
+    "summary_fr": "La reconstruction du temple renvoie aux visions des semaines et des désolations de Daniel ou de la restauration prophétique autour de Gog, ainsi qu'à la parole de Jésus promettant de relever le temple de son corps en trois jours."
+  },
+  {
+    "topic_key": "exodus",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Exode",
+    "label_es": "Éxodo",
+    "label_el": "Έξοδος",
+    "summary_fr": "L'Exode retrace la délivrance d'Israël hors de la servitude d'Égypte face à Pharaon, depuis la fidélité des sages-femmes hébreues jusqu'à la marche du peuple guidé par Moïse."
+  },
+  {
+    "topic_key": "the-marriage-bed",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Lit conjugal",
+    "label_es": "Lecho conyugal",
+    "label_el": "Συζυγική κοίτη",
+    "summary_fr": "L'Écriture honore le lit conjugal comme un lien saint devant demeurer sans souillure ni adultère, en exhortant les époux à la fidélité et à la joie mutuelle."
+  },
+  {
+    "topic_key": "samson",
+    "exclude": false,
+    "domain_id": "israel_history",
+    "label_fr": "Samson",
+    "label_es": "Samsón",
+    "label_el": "Σαμψών",
+    "summary_fr": "Samson, Danite consacré nazaréen dès avant sa naissance selon l'annonce faite à Manoah, jugea Israël par sa force extraordinaire contre les Philistins depuis Léchi jusqu'à sa mort."
+  },
+  {
+    "topic_key": "orphan",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Orphelin",
+    "label_es": "Huérfano",
+    "label_el": "Ορφανός",
+    "summary_fr": "Dieu se présente comme le père et le défenseur de l'orphelin, ordonne à son peuple de secourir les orphelins et les veuves et assure aux disciples de ne pas les laisser orphelins."
+  },
+  {
+    "topic_key": "protecting-family",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Protection de la famille",
+    "label_es": "Protección de la familia",
+    "label_el": "Προστασία της οικογένειας",
+    "summary_fr": "L'Écriture commande de prendre soin des siens et de sa maison, tout en plaçant sa confiance en l'Éternel comme bouclier qui préserve les croyants de tout mal."
+  },
+  {
+    "topic_key": "women-as-pastors",
+    "exclude": false,
+    "domain_id": "church_mission",
+    "label_fr": "Femmes et ministère pastoral",
+    "label_es": "Mujeres y ministerio pastoral",
+    "label_el": "Γυναίκες και ποιμαντική διακονία",
+    "summary_fr": "Ce thème examine la place des femmes dans la direction de l'Église à partir de la création de l'homme et de la femme, du rôle de Débora et des qualifications des évêques et diacres dans les épîtres pastorales."
+  },
+  {
+    "topic_key": "weddings",
+    "exclude": false,
+    "domain_id": "family_humanity",
+    "label_fr": "Noces",
+    "label_es": "Bodas",
+    "label_el": "Γάμος",
+    "summary_fr": "Le thème des noces s'enracine dans l'institution du mariage dès la création d'Adam et d'Ève, et éclaire les enseignements sur l'amour conjugal et les réjouissances nuptiales."
+  },
+  {
+    "topic_key": "commerce",
+    "exclude": false,
+    "domain_id": "wisdom_ethics",
+    "label_fr": "Commerce",
+    "label_es": "Comercio",
+    "label_el": "Εμπόριο",
+    "summary_fr": "La Bible prescrit la justice et l'honnêteté dans les poids et transactions, et relate tant l'achat d'Abraham auprès d'Éphron que les échanges maritimes de Salomon et de Hiram vers Tarsis."
+  }
+]
