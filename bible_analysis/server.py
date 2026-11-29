@@ -1,0 +1,249 @@
+"""Serveur HTTP REST JSON et fichiers statiques SPA pour Bible Analysis."""
+
+from __future__ import annotations
+
+import json
+import mimetypes
+import time
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, urlparse
+
+from bible_analysis.config import DEFAULT_PORT, WEB_DIR
+from bible_analysis.repository import BibleRepository, FilterSpec
+
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("image/svg+xml", ".svg")
+
+
+def parse_filter_spec(qs: dict[str, list[str]]) -> FilterSpec:
+    """Extrait le FilterSpec commun depuis les paramètres query HTTP."""
+    testament = (qs.get("testament", ["all"])[0] or "all").upper()
+    if testament not in ("OT", "NT"):
+        testament = "all"
+
+    category = (qs.get("category", [""])[0] or "").strip() or None
+    book_raw = (qs.get("book_id", [""])[0] or "").strip()
+    book_id = int(book_raw) if book_raw.isdigit() else None
+    persona_id = (qs.get("persona_id", [""])[0] or "").strip() or None
+    persona_scope = (qs.get("persona_scope", ["propos"])[0] or "propos").strip().lower()
+    if persona_scope not in ("propos", "spoken", "authored", "mentioned"):
+        persona_scope = "propos"
+    domain_id = (qs.get("domain_id", [""])[0] or "").strip() or None
+
+    return FilterSpec(
+        testament=testament,
+        category=category,
+        book_id=book_id,
+        persona_id=persona_id,
+        persona_scope=persona_scope,
+        domain_id=domain_id,
+    )
+
+
+def parse_langs(qs: dict[str, list[str]]) -> list[str]:
+    """Extrait la liste ordonnée des langues parallèles demandées."""
+    raw = qs.get("langs", ["fr,es,el,grc"])[0]
+    langs = [part.strip() for part in raw.split(",") if part.strip()]
+    return langs or ["fr", "es", "el", "grc"]
+
+
+class BibleAnalysisHandler(BaseHTTPRequestHandler):
+    """Gestionnaire HTTP REST JSON + SPA statique."""
+
+    server: BibleAnalysisServer  # type: ignore[assignment]
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        return
+
+    def _send_json(self, payload: Any, status: HTTPStatus = HTTPStatus.OK) -> None:
+        raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _send_static(self, rel_path: str) -> None:
+        clean = "index.html" if rel_path in ("", "/") else rel_path.lstrip("/")
+        if ".." in clean:
+            self._send_json({"error": "Chemin invalide"}, HTTPStatus.BAD_REQUEST)
+            return
+        target = (self.server.web_dir / clean).resolve()
+        if not str(target).startswith(str(self.server.web_dir.resolve())) or not target.is_file():
+            self._send_json({"error": "Ressource introuvable"}, HTTPStatus.NOT_FOUND)
+            return
+        mime, _ = mimetypes.guess_type(str(target))
+        content = target.read_bytes()
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", f"{mime or 'application/octet-stream'}; charset=utf-8")
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
+
+    def do_GET(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path
+        qs = parse_qs(parsed.query)
+
+        if not path.startswith("/api/"):
+            self._send_static(path)
+            return
+
+        t0 = time.monotonic()
+        repo = self.server.repo
+        try:
+            flt = parse_filter_spec(qs)
+            langs = parse_langs(qs)
+
+            if path == "/api/health":
+                self._send_json({"status": "ok"})
+                return
+
+            if path == "/api/meta":
+                self._send_json(repo.get_meta())
+                return
+
+            if path == "/api/topics":
+                q = qs.get("q", [""])[0]
+                limit = int(qs.get("limit", ["80"])[0])
+                offset = int(qs.get("offset", ["0"])[0])
+                res = repo.get_topics(flt, query=q, limit=limit, offset=offset)
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/network":
+                max_nodes = int(qs.get("max_nodes", ["75"])[0])
+                min_shared = int(qs.get("min_edge_shared", ["2"])[0])
+                focus_raw = qs.get("focus_topic_id", [""])[0].strip()
+                focus_id = int(focus_raw) if focus_raw.isdigit() else None
+                res = repo.get_network(
+                    flt,
+                    max_nodes=max_nodes,
+                    min_edge_shared=min_shared,
+                    focus_topic_id=focus_id,
+                )
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path.startswith("/api/topic/"):
+                raw_id = path.removeprefix("/api/topic/").strip("/")
+                if not raw_id.isdigit():
+                    self._send_json({"error": "topic_id invalide"}, HTTPStatus.BAD_REQUEST)
+                    return
+                limit = int(qs.get("limit", ["35"])[0])
+                offset = int(qs.get("offset", ["0"])[0])
+                res = repo.get_topic_detail(int(raw_id), flt, langs=langs, limit=limit, offset=offset)
+                if res is None:
+                    self._send_json({"error": "Sujet introuvable"}, HTTPStatus.NOT_FOUND)
+                    return
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/cooccurrence":
+                ta_raw = qs.get("topic_a", [""])[0].strip()
+                tb_raw = qs.get("topic_b", [""])[0].strip()
+                if not (ta_raw.isdigit() and tb_raw.isdigit()):
+                    self._send_json({"error": "topic_a et topic_b requis"}, HTTPStatus.BAD_REQUEST)
+                    return
+                limit = int(qs.get("limit", ["40"])[0])
+                offset = int(qs.get("offset", ["0"])[0])
+                res = repo.get_cooccurrence(
+                    int(ta_raw), int(tb_raw), flt, langs=langs, limit=limit, offset=offset
+                )
+                if res is None:
+                    self._send_json({"error": "Sujet introuvable"}, HTTPStatus.NOT_FOUND)
+                    return
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/bible-map":
+                raw_ids = qs.get("topic_ids", [""])[0]
+                tids = [int(x) for x in raw_ids.split(",") if x.strip().isdigit()]
+                res = repo.get_bible_map(flt, tids)
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/passage":
+                book_raw = qs.get("book_id", [""])[0].strip()
+                chap_raw = qs.get("chapter", [""])[0].strip()
+                limit = int(qs.get("limit", ["80"])[0])
+                offset = int(qs.get("offset", ["0"])[0])
+                res = repo.get_passage(
+                    flt,
+                    langs=langs,
+                    book_id=int(book_raw) if book_raw.isdigit() else None,
+                    chapter=int(chap_raw) if chap_raw.isdigit() else None,
+                    limit=limit,
+                    offset=offset,
+                )
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/compare":
+                left_spec = qs.get("left", ["persona:moses"])[0]
+                right_spec = qs.get("right", ["persona:jesus"])[0]
+                res = repo.get_compare(left_spec, right_spec, persona_scope=flt.persona_scope)
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/search":
+                q = qs.get("q", [""])[0]
+                search_lang = qs.get("search_lang", ["fr"])[0].strip() or "fr"
+                limit = int(qs.get("limit", ["25"])[0])
+                res = repo.search_corpus(q, search_lang=search_lang, flt=flt, langs=langs, limit=limit)
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            self._send_json({"error": f"Endpoint inconnu: {path}"}, HTTPStatus.NOT_FOUND)
+        except Exception as exc:  # noqa: BLE001
+            self._send_json({"error": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
+
+
+class BibleAnalysisServer(ThreadingHTTPServer):
+    """Serveur HTTP multi-threadé pour Bible Analysis."""
+
+    allow_reuse_address = True
+    daemon_threads = True
+
+    def __init__(
+        self,
+        server_address: tuple[str, int],
+        db_path: Path,
+        web_dir: Path = WEB_DIR,
+    ) -> None:
+        self.repo = BibleRepository(db_path)
+        self.web_dir = web_dir
+        super().__init__(server_address, BibleAnalysisHandler)
+
+    def server_close(self) -> None:
+        self.repo.close_all()
+        super().server_close()
+
+
+def serve(
+    db_path: Path,
+    host: str = "0.0.0.0",
+    port: int = DEFAULT_PORT,
+) -> None:
+    """Démarre le serveur web local Bible Analysis."""
+    httpd = BibleAnalysisServer((host, port), db_path=db_path)
+    print(f"Bible Analysis actif sur http://{host}:{port} (base: {db_path})")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        httpd.server_close()

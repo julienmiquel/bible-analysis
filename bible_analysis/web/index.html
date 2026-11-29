@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bible Analysis — Atlas Thématique Multilingue (MT-TR-66)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-row">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">✦</span>
+        <div>
+          <h1 data-i18n="appTitle">Bible Analysis</h1>
+          <p class="subtitle" data-i18n="appSubtitle">Atlas thématique multilingue · Corpus homogène MT-TR-66</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="lang-ui-group" title="Langue de l'interface">
+          <button class="chip-btn active" data-ui-lang="fr">FR</button>
+          <button class="chip-btn" data-ui-lang="es">ES</button>
+          <button class="chip-btn" data-ui-lang="el">EL</button>
+          <button class="chip-btn" data-ui-lang="en">EN</button>
+        </div>
+        <button id="btnCorpusInfo" class="ghost-btn" type="button" data-i18n="corpusBtn">📜 Corpus MT-TR-66</button>
+        <button id="btnTheme" class="ghost-btn" type="button" title="Thème clair / sombre">◐</button>
+      </div>
+    </div>
+
+    <div class="filters-bar">
+      <div class="filter-group">
+        <label data-i18n="filterTestament">Testament</label>
+        <div class="segmented" id="testamentSwitch">
+          <button type="button" class="seg-btn active" data-testament="all" data-i18n="allBible">Toute la Bible</button>
+          <button type="button" class="seg-btn" data-testament="OT" data-i18n="oldTestament">Ancien (AT)</button>
+          <button type="button" class="seg-btn" data-testament="NT" data-i18n="newTestament">Nouveau (NT)</button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label for="bookSelect" data-i18n="filterBook">Livre (66)</label>
+        <select id="bookSelect">
+          <option value="">Tous les livres (66)</option>
+        </select>
+      </div>
+
+      <div class="filter-group filter-persona">
+        <label data-i18n="filterPersona">Personnage (Propos)</label>
+        <div class="persona-controls">
+          <div class="persona-chips" id="featuredPersonaChips"></div>
+          <select id="personaSelect">
+            <option value="">Tous les personnages</option>
+          </select>
+          <select id="personaScopeSelect" title="Portée des propos">
+            <option value="propos" data-i18n="scopePropos">Paroles + Écrits</option>
+            <option value="spoken" data-i18n="scopeSpoken">Paroles directes</option>
+            <option value="authored" data-i18n="scopeAuthored">Écrits rédigés</option>
+            <option value="mentioned" data-i18n="scopeMentioned">Mentions</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label for="domainSelect" data-i18n="filterDomain">Domaine</label>
+        <select id="domainSelect">
+          <option value="">Tous les domaines (16)</option>
+        </select>
+      </div>
+
+      <div class="filter-group filter-topic-search">
+        <label for="topicSearchInput" data-i18n="searchTopicLabel">Chercher un sujet</label>
+        <div class="search-box">
+          <input id="topicSearchInput" type="search" autocomplete="off" placeholder="Amour, Gracia, Αγάπη, Alliance..." />
+          <div id="topicSearchDropdown" class="search-dropdown hidden"></div>
+        </div>
+      </div>
+
+      <button id="btnResetFilters" class="ghost-btn reset-btn" type="button" data-i18n="resetFilters">↺ Réinitialiser</button>
+    </div>
+
+    <div class="langs-and-status">
+      <div class="parallel-langs-bar">
+        <span class="bar-label" data-i18n="parallelTexts">Textes parallèles :</span>
+        <div id="parallelLangChips" class="parallel-lang-chips"></div>
+      </div>
+      <div id="activeSummaryPill" class="status-pill">Chargement du corpus…</div>
+    </div>
+
+    <nav class="tabs-nav" aria-label="Vues principales">
+      <button type="button" class="tab-btn active" data-tab="network" data-i18n="tabNetwork">🕸️ Réseau des sujets</button>
+      <button type="button" class="tab-btn" data-tab="map" data-i18n="tabMap">🗺️ Fresque & Cartographie</button>
+      <button type="button" class="tab-btn" data-tab="reader" data-i18n="tabReader">📖 Lecteur parallèle</button>
+      <button type="button" class="tab-btn" data-tab="compare" data-i18n="tabCompare">⚖️ Comparateur</button>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    <!-- ONGLET 1 : RÉSEAU DES SUJETS -->
+    <section id="tab-network" class="tab-panel active">
+      <div class="network-layout">
+        <div class="graph-stage">
+          <div class="graph-toolbar">
+            <label class="inline-ctrl">
+              <span data-i18n="nodeLimit">Sujets :</span>
+              <input id="maxNodesSlider" type="range" min="25" max="120" step="5" value="75" />
+              <strong id="maxNodesVal">75</strong>
+            </label>
+            <label class="inline-ctrl">
+              <span data-i18n="minLink">Liens min :</span>
+              <input id="minEdgeSlider" type="range" min="1" max="15" step="1" value="2" />
+              <strong id="minEdgeVal">2</strong>
+            </label>
+            <button id="btnClearFocus" class="ghost-btn hidden" type="button" data-i18n="clearEgo">✕ Quitter l'ego-réseau</button>
+            <button id="btnResetZoom" class="ghost-btn" type="button" data-i18n="centerGraph">⌖ Centrer</button>
+            <span class="graph-hint" data-i18n="graphHint">Cliquez un nœud (sujet) ou un lien (co-occurrence exacte)</span>
+          </div>
+          <canvas id="networkCanvas"></canvas>
+          <div id="graphTooltip" class="canvas-tooltip hidden"></div>
+          <div id="domainLegend" class="domain-legend"></div>
+        </div>
+
+        <aside id="inspectorDrawer" class="inspector-drawer">
+          <div id="inspectorEmpty" class="inspector-empty">
+            <h3 data-i18n="inspectorEmptyTitle">Explorateur de liens thématiques</h3>
+            <p data-i18n="inspectorEmptyBody">Sélectionnez un sujet sur le graphe (ou via la barre de recherche) pour inspecter ses mots-clés en Français, Espagnol et Grec, sa répartition dans la Bible, ses thèmes associés et ses versets parallèles. Cliquez directement sur une arête entre deux nœuds pour afficher les versets où les deux thèmes s'appliquent ensemble.</p>
+            <div class="top-topics-quick">
+              <h4 data-i18n="topTopicsInScope">Sujets dominants dans ce périmètre</h4>
+              <div id="quickTopTopicsList" class="quick-topic-list"></div>
+            </div>
+          </div>
+          <div id="inspectorContent" class="inspector-content hidden"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ONGLET 2 : FRESQUE & CARTOGRAPHIE -->
+    <section id="tab-map" class="tab-panel">
+      <div class="map-container">
+        <div class="card map-pin-bar">
+          <div class="pin-header">
+            <div>
+              <h2 data-i18n="mapTitle">Représentation canonique : où chaque thème s'applique dans la Bible</h2>
+              <p class="muted" data-i18n="mapSubtitle">Épinglez jusqu'à 3 thèmes pour visualiser leur répartition sur les 66 livres, leurs zones de superposition (A ∩ B) et les ponts entre Ancien et Nouveau Testament.</p>
+            </div>
+            <div class="pin-presets">
+              <span class="muted" data-i18n="presetsLabel">Exemples :</span>
+              <button type="button" class="chip-btn preset-btn" data-preset="love,grace,law">Amour · Grâce · Loi</button>
+              <button type="button" class="chip-btn preset-btn" data-preset="covenant,salvation,faith">Alliance · Salut · Foi</button>
+              <button type="button" class="chip-btn preset-btn" data-preset="prayer,healing,peace">Prière · Guérison · Paix</button>
+            </div>
+          </div>
+          <div id="pinnedTopicsBar" class="pinned-topics-bar"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 data-i18n="arcDiagramTitle">Fresque des 66 livres & Arcs thématiques inter-testaments</h3>
+            <span class="muted" data-i18n="clickBookHint">Cliquez un livre pour l'ouvrir dans le lecteur parallèle</span>
+          </div>
+          <div id="bibleArcViz" class="bible-arc-viz"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 data-i18n="heatmapTitle">Matrice thématique : Top 16 sujets × 66 livres</h3>
+          </div>
+          <div id="bibleHeatmap" class="bible-heatmap-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 3 : LECTEUR PARALLÈLE -->
+    <section id="tab-reader" class="tab-panel">
+      <div class="reader-container">
+        <div class="card reader-toolbar">
+          <div class="reader-nav">
+            <select id="readerBookSelect"></select>
+            <button id="btnPrevChapter" class="ghost-btn" type="button">◀</button>
+            <select id="readerChapterSelect"></select>
+            <button id="btnNextChapter" class="ghost-btn" type="button">▶</button>
+            <button id="btnPersonaStream" class="ghost-btn" type="button" data-i18n="readPersonaStream">🗣️ Lire les versets du personnage filtré</button>
+          </div>
+          <form id="fullTextSearchForm" class="reader-search">
+            <select id="ftsLangSelect" title="Langue de recherche plein texte">
+              <option value="fr">FR</option>
+              <option value="es">ES</option>
+              <option value="el">EL</option>
+              <option value="grc">GRC</option>
+              <option value="en">EN</option>
+            </select>
+            <input id="ftsInput" type="search" placeholder="Recherche plein texte dans les versets (FTS5)..." />
+            <button type="submit" class="primary-btn" data-i18n="searchBtn">Rechercher</button>
+          </form>
+        </div>
+        <div id="readerStatus" class="reader-status muted"></div>
+        <div id="readerVersesList" class="verses-stream"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 4 : COMPARATEUR -->
+    <section id="tab-compare" class="tab-panel">
+      <div class="compare-container">
+        <div class="card compare-controls">
+          <div class="compare-selectors">
+            <div>
+              <label data-i18n="compareLeft">Profil A</label>
+              <select id="compareLeftSelect"></select>
+            </div>
+            <span class="vs-badge">VS</span>
+            <div>
+              <label data-i18n="compareRight">Profil B</label>
+              <select id="compareRightSelect"></select>
+            </div>
+            <button id="btnRunCompare" class="primary-btn" type="button" data-i18n="compareBtn">Comparer</button>
+          </div>
+          <div class="compare-presets">
+            <button type="button" class="chip-btn cmp-preset" data-left="persona:moses" data-right="persona:jesus">Moïse vs Jésus</button>
+            <button type="button" class="chip-btn cmp-preset" data-left="testament:OT" data-right="testament:NT">Ancien vs Nouveau Testament</button>
+            <button type="button" class="chip-btn cmp-preset" data-left="persona:peter" data-right="persona:paul">Pierre vs Paul</button>
+            <button type="button" class="chip-btn cmp-preset" data-left="persona:luke" data-right="persona:john_apostle">Luc vs Jean</button>
+          </div>
+        </div>
+        <div id="compareResult" class="compare-result"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL AUDIT CORPUS MT-TR-66 -->
+  <div id="corpusModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="corpusModalBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 data-i18n="corpusModalTitle">Homogénéité Textuelle MT-TR-66</h2>
+        <button id="btnCloseCorpusModal" class="ghost-btn" type="button">✕</button>
+      </div>
+      <p class="muted" data-i18n="corpusModalDesc">
+        Toutes les éditions ci-dessous suivent strictement le même socle textuel (Texte Massorétique pour les 39 livres de l'Ancien Testament et Textus Receptus pour les 27 livres du Nouveau Testament, alignés sur les 31 102 versets canoniques) afin d'éviter tout mélange d'interprétations ou de canons divergents.
+      </p>
+      <div id="corpusTableWrap" class="corpus-table-wrap"></div>
+    </div>
+  </div>
+
+  <script src="/i18n.js"></script>
+  <script src="/graph_canvas.js"></script>
+  <script src="/bible_map.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

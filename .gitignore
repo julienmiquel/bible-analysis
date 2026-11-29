@@ -1,0 +1,25 @@
+# Données volumineuses (stockées sur /mnt/usb_vfat/bible-analysis via symlink data/)
+data/
+data
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+
+# Logs et fichiers temporaires
+*.log
+.DS_Store
+.vscode/
+.idea/

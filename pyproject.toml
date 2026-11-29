@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bible-analysis"
+version = "0.1.0"
+description = "Modélisation topique multilingue et cartographie analytique de la Bible (corpus homogène MT-TR-66)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+bible-analysis = "bible_analysis.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["bible_analysis*"]
+
+[tool.setuptools.package-data]
+bible_analysis = ["web/*"]

@@ -1,0 +1,204 @@
+(function () {
+  const PIN_PALETTE = ["#2563eb", "#e11d48", "#059669"];
+
+  function renderBibleArcViz(containerEl, mapData, booksMeta, uiLang, onSelectBook) {
+    const books = mapData.books || [];
+    const pinned = mapData.pinned_topics || [];
+    const arcs = mapData.cross_book_arcs || [];
+    const bookById = new Map(booksMeta.map((b) => [b.book_id, b]));
+
+    const W = 1120;
+    const H = 310;
+    const marginX = 24;
+    const usableW = W - marginX * 2;
+    const slotW = usableW / 66;
+    const baselineY = 235;
+    const maxBarH = 125;
+
+    let maxVal = 1;
+    books.forEach((b) => {
+      if (pinned.length > 0) {
+        pinned.forEach((pt) => {
+          const c = b.pinned_counts[String(pt.topic_id)] || 0;
+          if (c > maxVal) maxVal = c;
+        });
+      } else if (b.active_verses > maxVal) {
+        maxVal = b.active_verses;
+      }
+    });
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+    // Séparateur AT | NT entre livre 39 et 40
+    const splitX = marginX + 39 * slotW;
+    const sep = document.createElementNS(svgNS, "line");
+    sep.setAttribute("x1", splitX);
+    sep.setAttribute("x2", splitX);
+    sep.setAttribute("y1", 12);
+    sep.setAttribute("y2", baselineY + 42);
+    sep.setAttribute("stroke", "#94a3b8");
+    sep.setAttribute("stroke-dasharray", "4 4");
+    svg.appendChild(sep);
+
+    // Arcs inter-livres en haut (au-dessus des barres ou inversés sous la ligne ? En haut pour lisibilité)
+    arcs.forEach((arc) => {
+      const x1 = marginX + (arc.book_a - 0.5) * slotW;
+      const x2 = marginX + (arc.book_b - 0.5) * slotW;
+      const span = Math.abs(x2 - x1);
+      const ctrlY = Math.max(14, baselineY - 40 - span * 0.21);
+      const path = document.createElementNS(svgNS, "path");
+      path.setAttribute("d", `M ${x1} ${baselineY - 4} Q ${(x1 + x2) / 2} ${ctrlY} ${x2} ${baselineY - 4}`);
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", arc.cross_testament ? "rgba(217, 119, 6, 0.42)" : "rgba(37, 99, 235, 0.25)");
+      path.setAttribute("stroke-width", String(Math.min(3.5, 0.8 + arc.shared_topic_count * 0.45)));
+
+      const title = document.createElementNS(svgNS, "title");
+      const b1 = bookById.get(arc.book_a);
+      const b2 = bookById.get(arc.book_b);
+      const sharedNames = (arc.shared_topics || [])
+        .map((t) => t[`label_${uiLang}`] || t.label_fr)
+        .join(", ");
+      title.textContent = `${b1 ? b1[`name_${uiLang}`] : arc.book_a} ⇄ ${b2 ? b2[`name_${uiLang}`] : arc.book_b} (${arc.shared_topic_count} sujets: ${sharedNames})`;
+      path.appendChild(title);
+      svg.appendChild(path);
+    });
+
+    // Barres par livre
+    books.forEach((b, idx) => {
+      const meta = bookById.get(b.book_id);
+      const x = marginX + idx * slotW + 1.5;
+      const bw = Math.max(4, slotW - 3);
+
+      const g = document.createElementNS(svgNS, "g");
+      g.style.cursor = "pointer";
+      g.addEventListener("click", () => onSelectBook(b.book_id));
+
+      if (pinned.length > 0) {
+        const subW = bw / pinned.length;
+        pinned.forEach((pt, pIdx) => {
+          const val = b.pinned_counts[String(pt.topic_id)] || 0;
+          if (val <= 0) return;
+          const bh = Math.max(4, (val / maxVal) * maxBarH);
+          const rect = document.createElementNS(svgNS, "rect");
+          rect.setAttribute("x", String(x + pIdx * subW));
+          rect.setAttribute("y", String(baselineY - bh));
+          rect.setAttribute("width", String(Math.max(2, subW - 0.5)));
+          rect.setAttribute("height", String(bh));
+          rect.setAttribute("rx", "1.5");
+          rect.setAttribute("fill", PIN_PALETTE[pIdx % PIN_PALETTE.length]);
+          g.appendChild(rect);
+        });
+        if (b.overlap_verses > 0) {
+          const dot = document.createElementNS(svgNS, "circle");
+          dot.setAttribute("cx", String(x + bw / 2));
+          dot.setAttribute("cy", String(baselineY + 8));
+          dot.setAttribute("r", "3.5");
+          dot.setAttribute("fill", "#f59e0b");
+          g.appendChild(dot);
+        }
+      } else if (b.active_verses > 0) {
+        const bh = Math.max(4, (b.active_verses / maxVal) * maxBarH);
+        const rect = document.createElementNS(svgNS, "rect");
+        rect.setAttribute("x", String(x));
+        rect.setAttribute("y", String(baselineY - bh));
+        rect.setAttribute("width", String(bw));
+        rect.setAttribute("height", String(bh));
+        rect.setAttribute("rx", "2");
+        rect.setAttribute("fill", b.testament === "OT" ? "#3b82f6" : "#10b981");
+        rect.setAttribute("opacity", "0.85");
+        g.appendChild(rect);
+      }
+
+      const lbl = document.createElementNS(svgNS, "text");
+      lbl.setAttribute("x", String(x + bw / 2));
+      lbl.setAttribute("y", String(baselineY + 22));
+      lbl.setAttribute("font-size", "8.2");
+      lbl.setAttribute("fill", "currentColor");
+      lbl.setAttribute("text-anchor", "end");
+      lbl.setAttribute("transform", `rotate(-60 ${x + bw / 2} ${baselineY + 22})`);
+      lbl.textContent = meta ? meta[`abbrev_${uiLang}`] || b.usfm_code : b.usfm_code;
+      g.appendChild(lbl);
+
+      const title = document.createElementNS(svgNS, "title");
+      const bName = meta ? meta[`name_${uiLang}`] : b.usfm_code;
+      title.textContent = `${bName} — ${b.active_verses} versets actifs` + (b.overlap_verses ? ` · ${b.overlap_verses} superpositions` : "");
+      g.appendChild(title);
+      svg.appendChild(g);
+    });
+
+    containerEl.innerHTML = "";
+    containerEl.appendChild(svg);
+  }
+
+  function renderHeatmap(containerEl, mapData, booksMeta, uiLang, onSelectTopic, onSelectBook) {
+    const heatmap = mapData.heatmap || {};
+    const topics = heatmap.topics || [];
+    const matrix = heatmap.matrix || [];
+    if (topics.length === 0) {
+      containerEl.innerHTML = `<p class="muted">Aucune donnée thématique dans ce filtre.</p>`;
+      return;
+    }
+
+    let maxCell = 1;
+    matrix.forEach((row) => row.forEach((v) => { if (v > maxCell) maxCell = v; }));
+
+    const table = document.createElement("table");
+    table.className = "heatmap-table";
+
+    const thead = document.createElement("thead");
+    const hr = document.createElement("tr");
+    const corner = document.createElement("th");
+    corner.className = "topic-col";
+    corner.textContent = "Sujet \\ Livre";
+    hr.appendChild(corner);
+    booksMeta.forEach((b) => {
+      const th = document.createElement("th");
+      th.title = b[`name_${uiLang}`] || b.name_fr;
+      th.textContent = b[`abbrev_${uiLang}`] || b.usfm_code;
+      th.style.cursor = "pointer";
+      th.addEventListener("click", () => onSelectBook(b.book_id));
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    topics.forEach((t, rIdx) => {
+      const tr = document.createElement("tr");
+      const th = document.createElement("th");
+      th.className = "topic-col";
+      th.textContent = t[`label_${uiLang}`] || t.label_fr;
+      th.style.borderLeft = `4px solid ${t.color_hex}`;
+      th.addEventListener("click", () => onSelectTopic(t.topic_id));
+      tr.appendChild(th);
+
+      const vals = matrix[rIdx] || [];
+      vals.forEach((val, bIdx) => {
+        const td = document.createElement("td");
+        td.className = "heatmap-cell";
+        if (val > 0) {
+          const alpha = 0.18 + 0.82 * Math.min(1, Math.sqrt(val / maxCell));
+          td.style.background = t.color_hex;
+          td.style.opacity = alpha.toFixed(2);
+          const bName = booksMeta[bIdx][`name_${uiLang}`] || booksMeta[bIdx].usfm_code;
+          td.title = `${t[`label_${uiLang}`]} × ${bName}: ${val} versets`;
+        }
+        td.addEventListener("click", () => onSelectBook(booksMeta[bIdx].book_id));
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+    containerEl.innerHTML = "";
+    containerEl.appendChild(table);
+  }
+
+  window.BibleMapView = {
+    PIN_PALETTE,
+    renderBibleArcViz,
+    renderHeatmap,
+  };
+})();
