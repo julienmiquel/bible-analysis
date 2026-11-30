@@ -719,20 +719,20 @@
       }
     }
 
-    _hitNode(wx, wy) {
+    _hitNode(wx, wy, extraPx = 5) {
       for (let i = this.nodes.length - 1; i >= 0; i--) {
         const n = this.nodes[i];
-        if (Math.hypot(wx - n.x, wy - n.y) <= n.radius + 5 / this.transform.scale) {
+        if (Math.hypot(wx - n.x, wy - n.y) <= n.radius + extraPx / this.transform.scale) {
           return n;
         }
       }
       return null;
     }
 
-    _hitEdge(wx, wy) {
+    _hitEdge(wx, wy, extraPx = 9) {
       const activeNodeId = this.hoverNode ? this.hoverNode.topic_id : this.selectedNodeId;
       let best = null;
-      let bestDist = 9 / this.transform.scale;
+      let bestDist = extraPx / this.transform.scale;
       for (const e of this.edges) {
         if (!this._isEdgeVisible(e, activeNodeId)) continue;
         const { cx, cy } = this._edgeControlPoint(e);
@@ -859,6 +859,143 @@
         },
         { passive: false }
       );
+
+      // Interactions tactiles mobile : tap nœud/arête, glisser, pincer pour zoomer
+      this.touchStartScreen = null;
+      this.lastTapScreen = null;
+      this.pinchPrevDist = 0;
+      this.pinchPrevMid = null;
+
+      this.canvas.addEventListener(
+        "touchstart",
+        (ev) => {
+          const rect = this.canvas.getBoundingClientRect();
+          if (ev.touches.length === 2) {
+            ev.preventDefault();
+            this.dragNode = null;
+            this.isPanning = false;
+            this.pointerMoved = true;
+            const t0 = ev.touches[0];
+            const t1 = ev.touches[1];
+            this.pinchPrevDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+            this.pinchPrevMid = {
+              x: (t0.clientX + t1.clientX) / 2 - rect.left,
+              y: (t0.clientY + t1.clientY) / 2 - rect.top,
+            };
+            return;
+          }
+          if (ev.touches.length === 1) {
+            this.pinchPrevDist = 0;
+            this.pinchPrevMid = null;
+            const t0 = ev.touches[0];
+            const sx = t0.clientX - rect.left;
+            const sy = t0.clientY - rect.top;
+            const wPos = this._screenToWorld(sx, sy);
+            const hitN = this._hitNode(wPos.x, wPos.y, 14);
+            this.touchStartScreen = { x: sx, y: sy };
+            this.lastTapScreen = { x: sx, y: sy };
+            this.pointerMoved = false;
+            if (hitN) {
+              this.dragNode = hitN;
+              this._restartSim(0.22);
+            } else {
+              this.isPanning = true;
+              this.panStart = { x: sx - this.transform.x, y: sy - this.transform.y };
+            }
+          }
+        },
+        { passive: false }
+      );
+
+      this.canvas.addEventListener(
+        "touchmove",
+        (ev) => {
+          const rect = this.canvas.getBoundingClientRect();
+          if (ev.touches.length === 2) {
+            ev.preventDefault();
+            const t0 = ev.touches[0];
+            const t1 = ev.touches[1];
+            const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+            const mid = {
+              x: (t0.clientX + t1.clientX) / 2 - rect.left,
+              y: (t0.clientY + t1.clientY) / 2 - rect.top,
+            };
+            if (this.pinchPrevDist > 0 && this.pinchPrevMid) {
+              const factor = dist / this.pinchPrevDist;
+              const nextScale = Math.max(0.25, Math.min(3.6, this.transform.scale * factor));
+              const ratio = nextScale / this.transform.scale;
+              this.transform.x = mid.x - (mid.x - this.transform.x) * ratio + (mid.x - this.pinchPrevMid.x);
+              this.transform.y = mid.y - (mid.y - this.transform.y) * ratio + (mid.y - this.pinchPrevMid.y);
+              this.transform.scale = nextScale;
+              this._draw();
+            }
+            this.pinchPrevDist = dist;
+            this.pinchPrevMid = mid;
+            return;
+          }
+          if (ev.touches.length === 1) {
+            ev.preventDefault();
+            const t0 = ev.touches[0];
+            const sx = t0.clientX - rect.left;
+            const sy = t0.clientY - rect.top;
+            this.lastTapScreen = { x: sx, y: sy };
+            if (
+              this.touchStartScreen &&
+              Math.hypot(sx - this.touchStartScreen.x, sy - this.touchStartScreen.y) > 8
+            ) {
+              this.pointerMoved = true;
+            }
+            if (this.dragNode && this.pointerMoved) {
+              const wPos = this._screenToWorld(sx, sy);
+              this.dragNode.x = wPos.x;
+              this.dragNode.y = wPos.y;
+              this.dragNode.vx = 0;
+              this.dragNode.vy = 0;
+              this._draw();
+            } else if (this.isPanning) {
+              this.transform.x = sx - this.panStart.x;
+              this.transform.y = sy - this.panStart.y;
+              this._draw();
+            }
+          }
+        },
+        { passive: false }
+      );
+
+      this.canvas.addEventListener("touchend", (ev) => {
+        if (ev.touches.length === 0) {
+          if (!this.pointerMoved && this.lastTapScreen) {
+            if (this.dragNode) {
+              this.selectedNodeId = this.dragNode.topic_id;
+              this.selectedEdgeKey = null;
+              this.callbacks.onSelectNode(this.dragNode);
+              this._draw();
+            } else {
+              const wPos = this._screenToWorld(this.lastTapScreen.x, this.lastTapScreen.y);
+              const hitE = this._hitEdge(wPos.x, wPos.y, 16);
+              if (hitE) {
+                this.selectedEdgeKey = hitE.key;
+                this.selectedNodeId = null;
+                this.callbacks.onSelectEdge(hitE);
+                this._draw();
+              }
+            }
+          }
+          this.dragNode = null;
+          this.isPanning = false;
+          this.pinchPrevDist = 0;
+          this.pinchPrevMid = null;
+          this.touchStartScreen = null;
+        }
+      });
+
+      this.canvas.addEventListener("touchcancel", () => {
+        this.dragNode = null;
+        this.isPanning = false;
+        this.pinchPrevDist = 0;
+        this.pinchPrevMid = null;
+        this.touchStartScreen = null;
+      });
     }
   }
 

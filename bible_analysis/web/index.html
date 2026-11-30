@@ -2,9 +2,9 @@
 <html lang="fr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Bible Analysis — Atlas Thématique Multilingue (MT-TR-66)</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=3" />
 </head>
 <body>
   <header class="topbar">
@@ -18,6 +18,10 @@
       </div>
 
       <div class="topbar-actions">
+        <button id="btnToggleMobileFilters" class="ghost-btn mobile-only-btn" type="button">
+          <span data-i18n="mobileFiltersBtn">⚙️ Filtres</span>
+          <span id="mobileFilterBadge" class="filter-count-badge hidden">0</span>
+        </button>
         <div class="lang-ui-group" title="Langue de l'interface">
           <button class="chip-btn active" data-ui-lang="fr">FR</button>
           <button class="chip-btn" data-ui-lang="es">ES</button>
@@ -29,6 +33,7 @@
       </div>
     </div>
 
+    <div id="collapsibleHeaderDrawer" class="header-drawer">
     <div class="filters-bar">
       <div class="filter-group">
         <label data-i18n="filterTestament">Testament</label>
@@ -86,6 +91,10 @@
         <div id="parallelLangChips" class="parallel-lang-chips"></div>
       </div>
       <div id="activeSummaryPill" class="status-pill">Chargement du corpus…</div>
+    </div>
+    <div class="mobile-drawer-footer mobile-only-btn">
+      <button id="btnCloseMobileFilters" class="primary-btn" type="button">✓ Appliquer &amp; fermer</button>
+    </div>
     </div>
 
     <nav class="tabs-nav" aria-label="Vues principales">
@@ -196,60 +205,80 @@
     <!-- ONGLET 3 : LECTEUR PARALLÈLE & PRISMES -->
     <section id="tab-reader" class="tab-panel">
       <div class="reader-container">
-        <div id="prismBar" class="card prism-panel">
-          <div class="prism-header">
-            <div>
-              <h3 data-i18n="prismTitle">🔮 Prisme de lecture théologique &amp; lexical</h3>
-              <p class="muted small-note" data-i18n="prismSubtitle">Explorez la Bible sous un angle précis (Amour, Dieu qui punit, Dualité Amour ↔ Châtiment, Divergences de traduction) avec surlignage ancré.</p>
-            </div>
-            <button id="btnClearPrism" class="ghost-btn hidden" type="button" data-i18n="clearPrism">✕ Désactiver le prisme</button>
-          </div>
-          <div id="prismChips" class="chip-row prism-chips"></div>
-          <form id="customPrismForm" class="prism-custom-form">
-            <input id="customPrismInput" type="search" placeholder="Prisme personnalisé (ex: pardon, colère, berger, alliance ou amour vs jugement)..." />
-            <button type="submit" class="primary-btn" data-i18n="applyPrism">Appliquer</button>
-          </form>
-          <div id="prismSummaryCard" class="prism-summary hidden">
-            <div class="prism-summary-top">
-              <div id="prismDescription" class="prism-description"></div>
-              <div id="prismStatsBadges" class="prism-stats-badges"></div>
-            </div>
-            <div id="prismModeRow" class="prism-mode-row">
-              <button type="button" class="chip-btn active" data-prism-mode="chapter" data-i18n="prismModeChapter">Chapitre complet (surligné)</button>
-              <button type="button" class="chip-btn" data-prism-mode="chapter_filtered" data-i18n="prismModeChapterOnly">Versets du prisme dans le chapitre</button>
-              <button type="button" class="chip-btn" data-prism-mode="bible_top" data-i18n="prismModeBibleTop">Top passages (filtre actif)</button>
-              <button type="button" class="chip-btn hidden" id="btnPrismBothMode" data-prism-mode="bible_both" data-i18n="prismModeBibleBoth">Tension duale (les 2 pôles)</button>
-            </div>
-            <div class="prism-strip-wrap">
-              <div class="prism-strip-label muted" data-i18n="prismDistribution">Distribution à travers les 66 livres (cliquer pour ouvrir) :</div>
-              <div id="prismBookStrip" class="prism-book-strip"></div>
-            </div>
-            <div id="prismPeakChapters" class="prism-peaks"></div>
-          </div>
-        </div>
-
         <div class="card reader-toolbar">
           <div class="reader-nav">
             <select id="readerBookSelect"></select>
             <button id="btnPrevChapter" class="ghost-btn" type="button">◀</button>
             <select id="readerChapterSelect"></select>
             <button id="btnNextChapter" class="ghost-btn" type="button">▶</button>
+          </div>
+          <div class="reader-comfort-bar">
+            <button id="btnReaderLayout" class="chip-btn active" type="button" data-i18n="modeFluid">📄 Fluide</button>
+            <button id="btnFontMinus" class="ghost-btn icon-btn" type="button" title="Réduire la police">A−</button>
+            <button id="btnFontPlus" class="ghost-btn icon-btn" type="button" title="Agrandir la police">A+</button>
+            <button id="btnToggleTopics" class="ghost-btn icon-btn" type="button" title="Afficher/masquer les sujets">🏷️</button>
             <button id="btnPersonaStream" class="ghost-btn" type="button" data-i18n="readPersonaStream">🗣️ Lire les versets du personnage filtré</button>
           </div>
-          <form id="fullTextSearchForm" class="reader-search">
-            <select id="ftsLangSelect" title="Langue de recherche plein texte">
-              <option value="fr">FR</option>
-              <option value="es">ES</option>
-              <option value="el">EL</option>
-              <option value="grc">GRC</option>
-              <option value="en">EN</option>
-            </select>
-            <input id="ftsInput" type="search" placeholder="Recherche plein texte dans les versets (FTS5)..." />
-            <button type="submit" class="primary-btn" data-i18n="searchBtn">Rechercher</button>
-          </form>
+          <div class="reader-quick-langs-row">
+            <div id="readerQuickLangs" class="reader-quick-langs"></div>
+            <form id="fullTextSearchForm" class="reader-search">
+              <select id="ftsLangSelect" title="Langue de recherche plein texte">
+                <option value="fr">FR</option>
+                <option value="es">ES</option>
+                <option value="el">EL</option>
+                <option value="grc">GRC</option>
+                <option value="en">EN</option>
+              </select>
+              <input id="ftsInput" type="search" placeholder="Recherche plein texte dans les versets (FTS5)..." />
+              <button type="submit" class="primary-btn" data-i18n="searchBtn">Rechercher</button>
+            </form>
+          </div>
         </div>
+
+        <div id="prismBar" class="card prism-panel">
+          <div class="prism-header">
+            <div>
+              <h3 data-i18n="prismTitle">🔮 Prisme de lecture théologique &amp; lexical</h3>
+              <p class="muted small-note" data-i18n="prismSubtitle">Explorez la Bible sous un angle précis (Amour, Dieu qui punit, Dualité Amour ↔ Châtiment, Divergences de traduction) avec surlignage ancré.</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="btnTogglePrismPanel" class="ghost-btn mobile-only-btn" type="button">▾ Choisir un prisme</button>
+              <button id="btnClearPrism" class="ghost-btn hidden" type="button" data-i18n="clearPrism">✕ Désactiver le prisme</button>
+            </div>
+          </div>
+          <div id="prismCollapsibleBody" class="prism-body">
+            <div id="prismChips" class="chip-row prism-chips"></div>
+            <form id="customPrismForm" class="prism-custom-form">
+              <input id="customPrismInput" type="search" placeholder="Prisme personnalisé (ex: pardon, colère, berger, alliance ou amour vs jugement)..." />
+              <button type="submit" class="primary-btn" data-i18n="applyPrism">Appliquer</button>
+            </form>
+            <div id="prismSummaryCard" class="prism-summary hidden">
+              <div class="prism-summary-top">
+                <div id="prismDescription" class="prism-description"></div>
+                <div id="prismStatsBadges" class="prism-stats-badges"></div>
+              </div>
+              <div id="prismModeRow" class="prism-mode-row">
+                <button type="button" class="chip-btn active" data-prism-mode="chapter" data-i18n="prismModeChapter">Chapitre complet (surligné)</button>
+                <button type="button" class="chip-btn" data-prism-mode="chapter_filtered" data-i18n="prismModeChapterOnly">Versets du prisme dans le chapitre</button>
+                <button type="button" class="chip-btn" data-prism-mode="bible_top" data-i18n="prismModeBibleTop">Top passages (filtre actif)</button>
+                <button type="button" class="chip-btn hidden" id="btnPrismBothMode" data-prism-mode="bible_both" data-i18n="prismModeBibleBoth">Tension duale (les 2 pôles)</button>
+              </div>
+              <div class="prism-strip-wrap">
+                <div class="prism-strip-label muted" data-i18n="prismDistribution">Distribution à travers les 66 livres (cliquer pour ouvrir) :</div>
+                <div id="prismBookStrip" class="prism-book-strip"></div>
+              </div>
+              <div id="prismPeakChapters" class="prism-peaks"></div>
+            </div>
+          </div>
+        </div>
+
         <div id="readerStatus" class="reader-status muted"></div>
         <div id="readerVersesList" class="verses-stream"></div>
+        <div id="readerBottomNav" class="card reader-bottom-nav">
+          <button id="btnBottomPrevChap" class="ghost-btn" type="button" data-i18n="prevChap">◀ Précédent</button>
+          <strong id="bottomChapLabel" class="bottom-chap-label"></strong>
+          <button id="btnBottomNextChap" class="ghost-btn" type="button" data-i18n="nextChap">Suivant ▶</button>
+        </div>
       </div>
     </section>
 
@@ -340,13 +369,21 @@
       <p class="muted" data-i18n="corpusModalDesc">
         Toutes les éditions ci-dessous suivent strictement le même socle textuel (Texte Massorétique pour les 39 livres de l'Ancien Testament et Textus Receptus pour les 27 livres du Nouveau Testament, alignés sur les 31 102 versets canoniques) afin d'éviter tout mélange d'interprétations ou de canons divergents.
       </p>
-      <div id="corpusTableWrap" class="corpus-table-wrap"></div>
+      <div class="table-scroll-wrap"><div id="corpusTableWrap" class="corpus-table-wrap"></div></div>
     </div>
   </div>
 
-  <script src="/i18n.js"></script>
-  <script src="/graph_canvas.js"></script>
-  <script src="/bible_map.js"></script>
-  <script src="/app.js"></script>
+  <nav class="mobile-bottom-nav" aria-label="Navigation principale mobile">
+    <button type="button" class="tab-btn" data-tab="reader"><span class="m-tab-ico">📖</span><span data-i18n="tabShortReader">Lire</span></button>
+    <button type="button" class="tab-btn active" data-tab="network"><span class="m-tab-ico">🕸️</span><span data-i18n="tabShortNetwork">Réseau</span></button>
+    <button type="button" class="tab-btn" data-tab="map"><span class="m-tab-ico">🗺️</span><span data-i18n="tabShortMap">Carte</span></button>
+    <button type="button" class="tab-btn" data-tab="divergences"><span class="m-tab-ico">🔍</span><span data-i18n="tabShortDiv">Audit</span></button>
+    <button type="button" class="tab-btn" data-tab="compare"><span class="m-tab-ico">⚖️</span><span data-i18n="tabShortCompare">Comparer</span></button>
+  </nav>
+
+  <script src="/i18n.js?v=3"></script>
+  <script src="/graph_canvas.js?v=3"></script>
+  <script src="/bible_map.js?v=3"></script>
+  <script src="/app.js?v=3"></script>
 </body>
 </html>
