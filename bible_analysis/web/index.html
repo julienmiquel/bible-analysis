@@ -91,7 +91,8 @@
     <nav class="tabs-nav" aria-label="Vues principales">
       <button type="button" class="tab-btn active" data-tab="network" data-i18n="tabNetwork">🕸️ Réseau des sujets</button>
       <button type="button" class="tab-btn" data-tab="map" data-i18n="tabMap">🗺️ Fresque & Cartographie</button>
-      <button type="button" class="tab-btn" data-tab="reader" data-i18n="tabReader">📖 Lecteur parallèle</button>
+      <button type="button" class="tab-btn" data-tab="reader" data-i18n="tabReader">📖 Lecteur & Prismes</button>
+      <button type="button" class="tab-btn" data-tab="divergences" data-i18n="tabDivergences">🔍 Traductions & Incohérences</button>
       <button type="button" class="tab-btn" data-tab="compare" data-i18n="tabCompare">⚖️ Comparateur</button>
     </nav>
   </header>
@@ -103,6 +104,22 @@
         <div class="graph-stage">
           <div class="graph-toolbar">
             <label class="inline-ctrl">
+              <span data-i18n="layoutLabel">Disposition :</span>
+              <select id="graphLayoutSelect">
+                <option value="domain_clusters" selected data-i18n="layoutDomains">Grappes par domaines</option>
+                <option value="radial" data-i18n="layoutRadial">Orbite radiale</option>
+                <option value="force" data-i18n="layoutForce">Ressorts libres</option>
+              </select>
+            </label>
+            <label class="inline-ctrl">
+              <span data-i18n="edgesLabel">Liens :</span>
+              <select id="graphEdgeSelect">
+                <option value="backbone" selected data-i18n="edgesBackbone">Ossature lisible</option>
+                <option value="typed" data-i18n="edgesTyped">Relations qualifiées</option>
+                <option value="all" data-i18n="edgesAll">Tous les liens</option>
+              </select>
+            </label>
+            <label class="inline-ctrl">
               <span data-i18n="nodeLimit">Sujets :</span>
               <input id="maxNodesSlider" type="range" min="25" max="120" step="5" value="75" />
               <strong id="maxNodesVal">75</strong>
@@ -112,9 +129,14 @@
               <input id="minEdgeSlider" type="range" min="1" max="15" step="1" value="2" />
               <strong id="minEdgeVal">2</strong>
             </label>
+            <input id="graphFilterInput" type="search" class="toolbar-search" placeholder="Filtrer un nœud…" />
+            <div class="zoom-group">
+              <button id="btnZoomOut" class="ghost-btn icon-btn" type="button" title="Zoom -">−</button>
+              <button id="btnZoomIn" class="ghost-btn icon-btn" type="button" title="Zoom +">+</button>
+              <button id="btnResetZoom" class="ghost-btn" type="button" data-i18n="centerGraph">⌖ Centrer</button>
+            </div>
             <button id="btnClearFocus" class="ghost-btn hidden" type="button" data-i18n="clearEgo">✕ Quitter l'ego-réseau</button>
-            <button id="btnResetZoom" class="ghost-btn" type="button" data-i18n="centerGraph">⌖ Centrer</button>
-            <span class="graph-hint" data-i18n="graphHint">Cliquez un nœud (sujet) ou un lien (co-occurrence exacte)</span>
+            <span class="graph-hint" data-i18n="graphHint">Survolez pour isoler · Cliquez un nœud (sujet) ou une courbe (relation)</span>
           </div>
           <canvas id="networkCanvas"></canvas>
           <div id="graphTooltip" class="canvas-tooltip hidden"></div>
@@ -171,9 +193,41 @@
       </div>
     </section>
 
-    <!-- ONGLET 3 : LECTEUR PARALLÈLE -->
+    <!-- ONGLET 3 : LECTEUR PARALLÈLE & PRISMES -->
     <section id="tab-reader" class="tab-panel">
       <div class="reader-container">
+        <div id="prismBar" class="card prism-panel">
+          <div class="prism-header">
+            <div>
+              <h3 data-i18n="prismTitle">🔮 Prisme de lecture théologique &amp; lexical</h3>
+              <p class="muted small-note" data-i18n="prismSubtitle">Explorez la Bible sous un angle précis (Amour, Dieu qui punit, Dualité Amour ↔ Châtiment, Divergences de traduction) avec surlignage ancré.</p>
+            </div>
+            <button id="btnClearPrism" class="ghost-btn hidden" type="button" data-i18n="clearPrism">✕ Désactiver le prisme</button>
+          </div>
+          <div id="prismChips" class="chip-row prism-chips"></div>
+          <form id="customPrismForm" class="prism-custom-form">
+            <input id="customPrismInput" type="search" placeholder="Prisme personnalisé (ex: pardon, colère, berger, alliance ou amour vs jugement)..." />
+            <button type="submit" class="primary-btn" data-i18n="applyPrism">Appliquer</button>
+          </form>
+          <div id="prismSummaryCard" class="prism-summary hidden">
+            <div class="prism-summary-top">
+              <div id="prismDescription" class="prism-description"></div>
+              <div id="prismStatsBadges" class="prism-stats-badges"></div>
+            </div>
+            <div id="prismModeRow" class="prism-mode-row">
+              <button type="button" class="chip-btn active" data-prism-mode="chapter" data-i18n="prismModeChapter">Chapitre complet (surligné)</button>
+              <button type="button" class="chip-btn" data-prism-mode="chapter_filtered" data-i18n="prismModeChapterOnly">Versets du prisme dans le chapitre</button>
+              <button type="button" class="chip-btn" data-prism-mode="bible_top" data-i18n="prismModeBibleTop">Top passages (filtre actif)</button>
+              <button type="button" class="chip-btn hidden" id="btnPrismBothMode" data-prism-mode="bible_both" data-i18n="prismModeBibleBoth">Tension duale (les 2 pôles)</button>
+            </div>
+            <div class="prism-strip-wrap">
+              <div class="prism-strip-label muted" data-i18n="prismDistribution">Distribution à travers les 66 livres (cliquer pour ouvrir) :</div>
+              <div id="prismBookStrip" class="prism-book-strip"></div>
+            </div>
+            <div id="prismPeakChapters" class="prism-peaks"></div>
+          </div>
+        </div>
+
         <div class="card reader-toolbar">
           <div class="reader-nav">
             <select id="readerBookSelect"></select>
@@ -196,6 +250,43 @@
         </div>
         <div id="readerStatus" class="reader-status muted"></div>
         <div id="readerVersesList" class="verses-stream"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 4 : TRADUCTIONS INEXACTES & INCOHÉRENCES (LANGEXTRACT) -->
+    <section id="tab-divergences" class="tab-panel">
+      <div class="div-container">
+        <div class="card div-toolbar">
+          <div class="div-header">
+            <div>
+              <h2 data-i18n="divTitle">🔍 Traductions inexactes, glissements lexicaux &amp; incohérences (LangExtract)</h2>
+              <p class="muted small-note" data-i18n="divSubtitle">Spans sourcés au caractère près (CharInterval) comparant hébreu WLC, grec Textus Receptus / LXX, français FOB, espagnol RV1909 et anglais KJV.</p>
+            </div>
+            <div class="div-actions">
+              <button id="btnOpenLxModal" class="primary-btn" type="button" data-i18n="openLxReport">✨ Audit HTML LangExtract</button>
+              <a class="ghost-btn link-btn" href="/api/langextract/visualize" target="_blank" rel="noopener">↗ Nouvel onglet</a>
+            </div>
+          </div>
+          <div class="div-controls">
+            <select id="divCategorySelect">
+              <option value="" data-i18n="allCategories">Toutes catégories</option>
+              <option value="lexical_flattening" data-i18n="divCat_lexical_flattening">Aplatissement lexical / imprécision</option>
+              <option value="semantic_shift" data-i18n="divCat_semantic_shift">Glissement sémantique / théologique</option>
+              <option value="theological_tension" data-i18n="divCat_theological_tension">Tension / apparente contradiction</option>
+              <option value="ot_nt_quote_shift" data-i18n="divCat_ot_nt_quote_shift">Divergence citation AT (MT/LXX) ↔ NT</option>
+              <option value="idiom_literalism" data-i18n="divCat_idiom_literalism">Littéralisme idiomatique / hébraïsme</option>
+            </select>
+            <select id="divSeveritySelect">
+              <option value="" data-i18n="allSeverities">Toutes sévérités</option>
+              <option value="major">Majeure (major)</option>
+              <option value="notable">Notable (notable)</option>
+              <option value="nuance">Nuance philologique (nuance)</option>
+            </select>
+            <input id="divSearchInput" type="search" placeholder="Rechercher un terme grec/hébreu/français, Exode, agape, sheol..." />
+          </div>
+          <div id="divStatsBar" class="div-stats-bar"></div>
+        </div>
+        <div id="divergencesList" class="divergences-stream"></div>
       </div>
     </section>
 
@@ -226,6 +317,17 @@
       </div>
     </section>
   </main>
+
+  <!-- MODAL AUDIT LANGEXTRACT -->
+  <div id="lxVizModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog card lx-modal-dialog">
+      <div class="panel-header">
+        <h2>✨ Rapport interactif google/langextract (CharInterval Audit)</h2>
+        <button id="btnCloseLxModal" class="ghost-btn" type="button">✕</button>
+      </div>
+      <div id="lxVizContainer" class="lx-viz-container"></div>
+    </div>
+  </div>
 
   <!-- MODAL AUDIT CORPUS MT-TR-66 -->
   <div id="corpusModal" class="modal hidden" role="dialog" aria-modal="true">

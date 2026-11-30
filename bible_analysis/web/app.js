@@ -14,7 +14,13 @@
     pinnedTopics: [],
     readerBookId: 1,
     readerChapter: 1,
-    readerMode: "chapter", // "chapter" | "persona" | "search"
+    readerMode: "chapter", // "chapter" | "chapter_filtered" | "bible_top" | "bible_both" | "persona" | "search"
+    prismId: "",
+    customPrism: "",
+    prismsMeta: [],
+    divCategory: "",
+    divSeverity: "",
+    divQuery: "",
     meta: null,
     graph: null,
   };
@@ -65,7 +71,10 @@
       if (k) el.textContent = t(k);
     });
     document.getElementById("topicSearchInput").placeholder = t("searchTopicPlaceholder");
+    const customPrismEl = document.getElementById("customPrismInput");
+    if (customPrismEl) customPrismEl.placeholder = t("customPrismPlaceholder");
     populateSelects();
+    renderPrismChips();
     if (state.graph) state.graph.setUiLang(state.uiLang);
     refreshActiveView();
   }
@@ -201,19 +210,81 @@
     chapSel.value = String(state.readerChapter);
   }
 
+  function mergeNonOverlappingSpans(rawSpans, maxLen) {
+    const valid = (rawSpans || [])
+      .map((sp) => {
+        const pole = String(sp.pole || "").toLowerCase();
+        const isDiv = Boolean(sp.extraction_class || sp.divergence_id);
+        const className =
+          sp.className ||
+          (pole === "a" ? "lx-mark lx-pole-a" : pole === "b" ? "lx-mark lx-pole-b" : isDiv ? "lx-mark lx-div" : "lx-mark");
+        const title =
+          sp.title ||
+          (sp.note_fr
+            ? `${sp.label || sp.extraction_class || ""}: ${sp.note_fr}`.replace(/^:\s*/, "")
+            : sp.label || sp.extraction_class || sp.analysis_fr || sp.text || sp.extraction_text || "");
+        return {
+          start_pos: Number(sp.start_pos),
+          end_pos: Number(sp.end_pos),
+          pole,
+          className,
+          title,
+        };
+      })
+      .filter((sp) => Number.isFinite(sp.start_pos) && Number.isFinite(sp.end_pos) && sp.start_pos >= 0 && sp.end_pos > sp.start_pos && sp.end_pos <= maxLen)
+      .sort((a, b) => a.start_pos - b.start_pos || (b.end_pos - b.start_pos) - (a.end_pos - a.start_pos));
+
+    const kept = [];
+    let cursor = 0;
+    for (const sp of valid) {
+      if (sp.start_pos < cursor) continue;
+      kept.push(sp);
+      cursor = sp.end_pos;
+    }
+    return kept;
+  }
+
+  function renderTextWithSpans(text, spans) {
+    const str = String(text ?? "");
+    const cleanSpans = mergeNonOverlappingSpans(spans, str.length);
+    if (!cleanSpans.length) return esc(str);
+
+    let out = "";
+    let cursor = 0;
+    for (const sp of cleanSpans) {
+      if (sp.start_pos > cursor) out += esc(str.slice(cursor, sp.start_pos));
+      out += `<mark class="${esc(sp.className)}" title="${esc(sp.title)}">${esc(str.slice(sp.start_pos, sp.end_pos))}</mark>`;
+      cursor = sp.end_pos;
+    }
+    if (cursor < str.length) out += esc(str.slice(cursor));
+    return out;
+  }
+
   function renderVerseCard(v) {
     const langMeta = new Map((state.meta?.languages || []).map((l) => [l.lang_code, l]));
     const bookObj = (state.meta?.books || []).find((b) => b.book_id === v.book_id);
     const refLabel = bookObj ? `${localized(bookObj, "name")} ${v.chapter}:${v.verse}` : v.usfm_ref;
+    const prismActive = Boolean(state.prismId || state.customPrism);
+    const pMatched = Boolean(v.prism && v.prism.matched);
+    const pPoles = (v.prism && v.prism.poles) || [];
+
+    const cardClasses = ["verse-card"];
+    if (prismActive && v.prism) {
+      if (pMatched) cardClasses.push(pPoles.length > 1 ? "prism-both" : "prism-hit");
+      else if (state.readerMode === "chapter") cardClasses.push("dimmed");
+    }
 
     const colsHtml = state.parallelLangs
       .filter((lc) => v.texts && v.texts[lc])
       .map((lc) => {
         const meta = langMeta.get(lc);
         const dir = meta && meta.direction === "RTL" ? "rtl" : "ltr";
+        const prismSpans = (v.prism && v.prism.spans && v.prism.spans[lc]) || [];
+        const divSpans = (v.lx_spans_by_lang && v.lx_spans_by_lang[lc]) || [];
+        const combinedSpans = prismActive && prismSpans.length ? [...prismSpans, ...divSpans] : divSpans;
         return `<div class="parallel-col" dir="${dir}">
           <div class="parallel-col-head">${esc(lc.toUpperCase())} · ${esc(meta ? meta.edition_code : lc)}</div>
-          <div>${esc(v.texts[lc])}</div>
+          <div>${renderTextWithSpans(v.texts[lc], combinedSpans)}</div>
         </div>`;
       })
       .join("");
@@ -235,12 +306,32 @@
       )
       .join("");
 
-    return `<article class="verse-card">
+    const divAlertsHtml = (v.divergences || []).length
+      ? `<div class="verse-div-alerts">${v.divergences
+          .map(
+            (d) => `<div class="verse-div-alert">
+              <div>
+                <span class="severity-badge sev-${esc(d.severity)}">${esc(d.severity)}</span>
+                <span class="term-pill">${esc(d.source_lang.toUpperCase())}: ${esc(d.source_term)}</span>
+                <strong>${esc(d.title_fr)}</strong>
+                <span class="muted"> — ${esc((d.analysis_fr || "").slice(0, 140))}${(d.analysis_fr || "").length > 140 ? "…" : ""}</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${d.related_loc ? `<button type="button" class="peak-chip" data-open-book-chap="${d.related_loc.book_id}:${d.related_loc.chapter}">→ ${esc(d.related_usfm)}</button>` : ""}
+                <button type="button" class="peak-chip" data-inspect-divergences="${esc(v.usfm_ref)}">🔍 Analyser</button>
+              </div>
+            </div>`
+          )
+          .join("")}</div>`
+      : "";
+
+    return `<article class="${cardClasses.join(" ")}">
       <div class="verse-header">
         <span class="verse-ref">${esc(refLabel)} <span class="muted">(${esc(v.usfm_ref)})</span></span>
         <div class="verse-badges">${speakersHtml}</div>
       </div>
       <div class="parallel-grid">${colsHtml || '<span class="muted">Aucune traduction active pour ce verset.</span>'}</div>
+      ${divAlertsHtml}
       <div class="verse-topics-row">${topicsHtml}</div>
     </article>`;
   }
@@ -449,12 +540,142 @@
     refreshBibleMap();
   }
 
+  function renderPrismChips() {
+    const wrap = document.getElementById("prismChips");
+    if (!wrap) return;
+    wrap.innerHTML = (state.prismsMeta || [])
+      .map((p) => {
+        const active = state.prismId === p.prism_id;
+        const dot = p.is_dual
+          ? `<span class="prism-dot-dual" style="background:linear-gradient(90deg, ${p.color_hex} 50%, ${p.secondary_color_hex} 50%)"></span>`
+          : `<span class="prism-dot" style="background:${p.color_hex}"></span>`;
+        const name = localized(p, "name") || p.name_fr;
+        return `<button type="button" class="chip-btn prism-chip ${active ? "active" : ""}" data-select-prism="${esc(p.prism_id)}">${dot}<span>${esc(name)}</span></button>`;
+      })
+      .join("");
+  }
+
+  function updatePrismModeButtons(isDual = false) {
+    const bothBtn = document.getElementById("btnPrismBothMode");
+    if (bothBtn) bothBtn.classList.toggle("hidden", !isDual);
+    document.querySelectorAll("#prismModeRow [data-prism-mode]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.prismMode === state.readerMode);
+    });
+  }
+
+  async function refreshPrismPanel() {
+    const summaryEl = document.getElementById("prismSummaryCard");
+    const clearBtn = document.getElementById("btnClearPrism");
+    const hasPrism = Boolean(state.prismId || state.customPrism);
+    if (!summaryEl || !clearBtn) return;
+
+    clearBtn.classList.toggle("hidden", !hasPrism);
+    if (!hasPrism) {
+      summaryEl.classList.add("hidden");
+      return;
+    }
+
+    const q = buildFilterQuery({
+      prism_id: state.prismId,
+      custom_prism: state.customPrism,
+      mode: state.readerMode === "bible_both" ? "both" : "all",
+      limit: 12,
+      offset: 0,
+    });
+    const data = await apiGet(`/api/prism-scan?${q}`);
+    const p = data.prism;
+    summaryEl.classList.remove("hidden");
+    updatePrismModeButtons(Boolean(p.is_dual));
+
+    const descEl = document.getElementById("prismDescription");
+    const dualLegend = p.is_dual
+      ? `<div style="margin-top:4px;font-size:0.82rem;">
+          <span class="prism-dot" style="background:${p.color_hex}"></span> <strong>${esc(p.pole_a_label_fr || "Pôle A")}</strong>
+          &nbsp;↔&nbsp;
+          <span class="prism-dot" style="background:${p.secondary_color_hex}"></span> <strong>${esc(p.pole_b_label_fr || "Pôle B")}</strong>
+        </div>`
+      : "";
+    descEl.innerHTML = `<strong>${esc(localized(p, "name") || p.name_fr)}</strong> — ${esc(p.description_fr || "")}${dualLegend}`;
+
+    const badgesEl = document.getElementById("prismStatsBadges");
+    badgesEl.innerHTML = p.is_dual
+      ? `<span class="prism-badge">${data.all_total.toLocaleString()} versets</span>
+         <span class="prism-badge" style="border-color:${p.color_hex}">${data.pole_a_total.toLocaleString()} ${esc(p.pole_a_label_fr || "Pôle A")}</span>
+         <span class="prism-badge" style="border-color:${p.secondary_color_hex}">${data.pole_b_total.toLocaleString()} ${esc(p.pole_b_label_fr || "Pôle B")}</span>
+         <span class="prism-badge" style="border-color:#d97706">${data.both_total.toLocaleString()} en tension duale</span>`
+      : `<span class="prism-badge">${data.all_total.toLocaleString()} versets correspondants</span>`;
+
+    const books = data.books || [];
+    const maxHits = Math.max(1, ...books.map((b) => b.total_hits));
+    const stripEl = document.getElementById("prismBookStrip");
+    stripEl.innerHTML = books
+      .map((b) => {
+        const cls = `prism-book-cell${b.book_id === 40 ? " nt-start" : ""}`;
+        const label = localized(b, "name") || b.name_fr;
+        if (p.is_dual) {
+          const ha = b.pole_a > 0 ? Math.max(3, Math.round((b.pole_a / maxHits) * 34)) : 0;
+          const hb = b.pole_b > 0 ? Math.max(3, Math.round((b.pole_b / maxHits) * 34)) : 0;
+          const tip = `${label}: ${b.total_hits} (${b.pole_a} vs ${b.pole_b}, dual:${b.both})`;
+          return `<button type="button" class="${cls}" data-open-book="${b.book_id}" title="${esc(tip)}">
+            ${hb ? `<span class="prism-bar-b" style="height:${hb}px;background:${p.secondary_color_hex}"></span>` : ""}
+            ${ha ? `<span class="prism-bar-a" style="height:${ha}px;background:${p.color_hex}"></span>` : ""}
+          </button>`;
+        }
+        const h = b.total_hits > 0 ? Math.max(3, Math.round((b.total_hits / maxHits) * 36)) : 0;
+        return `<button type="button" class="${cls}" data-open-book="${b.book_id}" title="${esc(`${label}: ${b.total_hits} versets`)}">
+          ${h ? `<span class="prism-bar-single" style="height:${h}px;background:${p.color_hex || "var(--accent)"}"></span>` : ""}
+        </button>`;
+      })
+      .join("");
+
+    const peaksEl = document.getElementById("prismPeakChapters");
+    const peaks = data.top_chapters || [];
+    peaksEl.innerHTML = peaks.length
+      ? `<span class="muted small-note">Chapitres clés :</span>` +
+        peaks
+          .slice(0, 10)
+          .map((ch) => {
+            const bName = localized(ch, "name") || ch.name_fr;
+            const info = p.is_dual ? `${ch.pole_a}/${ch.pole_b}` : `${ch.total_hits}`;
+            return `<button type="button" class="peak-chip" data-open-book-chap="${ch.book_id}:${ch.chapter}">${esc(bName)} ${ch.chapter} (${info})</button>`;
+          })
+          .join("")
+      : "";
+  }
+
+  function activatePrism(prismId, customQuery = "") {
+    state.prismId = prismId;
+    state.customPrism = customQuery;
+    if (!prismId && !customQuery && (state.readerMode === "chapter_filtered" || state.readerMode === "bible_top" || state.readerMode === "bible_both")) {
+      state.readerMode = "chapter";
+    }
+    renderPrismChips();
+    refreshPrismPanel();
+    refreshReader();
+  }
+
   async function refreshReader() {
     const streamEl = document.getElementById("readerVersesList");
     const statusEl = document.getElementById("readerStatus");
+    const hasPrism = Boolean(state.prismId || state.customPrism);
+    updatePrismModeButtons(Boolean((state.prismsMeta || []).find((p) => p.prism_id === state.prismId)?.is_dual || state.customPrism.includes("vs")));
+
+    if (hasPrism && (state.readerMode === "bible_top" || state.readerMode === "bible_both")) {
+      const q = buildFilterQuery({
+        prism_id: state.prismId,
+        custom_prism: state.customPrism,
+        mode: state.readerMode === "bible_both" ? "both" : "all",
+        limit: 40,
+        offset: 0,
+      });
+      const data = await apiGet(`/api/prism-scan?${q}`);
+      statusEl.textContent = `Prisme « ${data.prism.name_fr} » : ${data.total_matched} passages trouvés (${data.verses.length} affichés, ${data.elapsed_ms} ms)`;
+      streamEl.innerHTML = (data.verses || []).map(renderVerseCard).join("");
+      return;
+    }
 
     if (state.readerMode === "persona" && state.personaId) {
-      const q = buildFilterQuery({ limit: 80, offset: 0 });
+      const q = buildFilterQuery({ limit: 80, offset: 0, prism_id: state.prismId, custom_prism: state.customPrism });
       const data = await apiGet(`/api/passage?${q}`);
       statusEl.textContent = `${data.total} versets trouvés pour le personnage filtré (affichage des 80 premiers).`;
       streamEl.innerHTML = (data.verses || []).map(renderVerseCard).join("");
@@ -464,12 +685,86 @@
     const q = buildFilterQuery({
       book_id: state.readerBookId,
       chapter: state.readerChapter,
+      prism_id: state.prismId,
+      custom_prism: state.customPrism,
       limit: 180,
     });
     const data = await apiGet(`/api/passage?${q}`);
     const book = state.meta.books.find((b) => b.book_id === Number(state.readerBookId));
-    statusEl.textContent = `${book ? localized(book, "name") : ""} ${state.readerChapter} · ${data.total} ${t("versesUnit")} (${data.elapsed_ms} ms)`;
-    streamEl.innerHTML = (data.verses || []).map(renderVerseCard).join("");
+    const verses =
+      hasPrism && state.readerMode === "chapter_filtered"
+        ? (data.verses || []).filter((v) => v.prism && v.prism.matched)
+        : data.verses || [];
+    const hitCount = (data.verses || []).filter((v) => v.prism && v.prism.matched).length;
+    const prismNote = hasPrism ? ` · ${hitCount} versets du prisme` : "";
+    statusEl.textContent = `${book ? localized(book, "name") : ""} ${state.readerChapter} · ${verses.length}/${data.total} ${t("versesUnit")}${prismNote} (${data.elapsed_ms} ms)`;
+    streamEl.innerHTML = verses.map(renderVerseCard).join("") || '<div class="card muted">Aucun verset ne correspond à ce prisme dans ce chapitre.</div>';
+  }
+
+  async function refreshDivergences() {
+    const listEl = document.getElementById("divergencesList");
+    const statsEl = document.getElementById("divStatsBar");
+    if (!listEl || !statsEl) return;
+
+    const q = buildFilterQuery({
+      div_category: state.divCategory,
+      severity: state.divSeverity,
+      q: state.divQuery,
+      limit: 40,
+      offset: 0,
+    });
+    const data = await apiGet(`/api/divergences?${q}`);
+    const langMeta = new Map((state.meta?.languages || []).map((l) => [l.lang_code, l]));
+
+    const sevCounts = data.by_severity || {};
+    statsEl.innerHTML = `<span class="prism-badge">${data.total} divergences filtrées</span>
+      <span class="severity-badge sev-major">major: ${sevCounts.major || 0}</span>
+      <span class="severity-badge sev-notable">notable: ${sevCounts.notable || 0}</span>
+      <span class="severity-badge sev-nuance">nuance: ${sevCounts.nuance || 0}</span>
+      <span class="prism-badge">${Object.entries(data.by_category || {}).map(([k, v]) => `${t("divCat_" + k)}: ${v}`).join(" · ")}</span>`;
+
+    if (!(data.items || []).length) {
+      listEl.innerHTML = '<div class="card muted">Aucune divergence ne correspond aux filtres sélectionnés.</div>';
+      return;
+    }
+
+    listEl.innerHTML = data.items
+      .map((it) => {
+        const displayLangs = Array.from(new Set([it.source_lang, ...state.parallelLangs])).filter((lc) => it.texts && it.texts[lc]);
+        const colsHtml = displayLangs
+          .map((lc) => {
+            const meta = langMeta.get(lc);
+            const dir = (meta && meta.direction === "RTL") || lc === "he" || lc === "ar" ? "rtl" : "ltr";
+            const spans = ((it.spans_by_lang && it.spans_by_lang[lc]) || []).map((sp) => ({
+              ...sp,
+              className: "lx-mark lx-div",
+              title: `${sp.extraction_class}: ${sp.text || ""}${sp.note_fr ? " — " + sp.note_fr : ""}`,
+            }));
+            return `<div class="parallel-col" dir="${dir}">
+              <div class="parallel-col-head">${esc(lc.toUpperCase())} · ${esc(meta ? meta.edition_code : lc)}</div>
+              <div>${renderTextWithSpans(it.texts[lc], spans)}</div>
+            </div>`;
+          })
+          .join("");
+
+        return `<article class="card divergence-card">
+          <div class="divergence-card-head">
+            <div class="divergence-badges">
+              <button type="button" class="peak-chip" data-open-book-chap="${it.book_id}:${it.chapter}">📖 ${esc(it.usfm_ref)}</button>
+              <span class="severity-badge sev-${esc(it.severity)}">${esc(it.severity)}</span>
+              <span class="category-badge">${esc(t(`divCat_${it.category}`))}</span>
+              <span class="term-pill">${esc(it.source_lang.toUpperCase())}: ${esc(it.source_term)}${it.source_gloss ? ` ≈ ${esc(it.source_gloss)}` : ""}</span>
+            </div>
+            ${it.related_loc ? `<button type="button" class="peak-chip" data-open-book-chap="${it.related_loc.book_id}:${it.related_loc.chapter}">→ Comparer ${esc(it.related_usfm)}</button>` : ""}
+          </div>
+          <div>
+            <strong>${esc(it.title_fr)}</strong>
+            <p class="divergence-analysis">${esc(it.analysis_fr)}</p>
+          </div>
+          <div class="divergence-cols">${colsHtml}</div>
+        </article>`;
+      })
+      .join("");
   }
 
   async function runFtsSearch(queryText) {
@@ -560,9 +855,15 @@
 
   function refreshActiveView() {
     if (!state.meta) return;
-    if (state.activeTab === "network") refreshNetwork();
-    else if (state.activeTab === "map") refreshBibleMap();
-    else if (state.activeTab === "reader") refreshReader();
+    if (state.activeTab === "network") {
+      refreshNetwork().then(() => {
+        requestAnimationFrame(() => state.graph && state.graph.fitToScreen());
+      });
+    } else if (state.activeTab === "map") refreshBibleMap();
+    else if (state.activeTab === "reader") {
+      refreshPrismPanel();
+      refreshReader();
+    } else if (state.activeTab === "divergences") refreshDivergences();
     else if (state.activeTab === "compare") refreshCompare();
   }
 
@@ -598,8 +899,12 @@
       }
     );
 
-    state.meta = await apiGet("/api/meta");
+    const [metaData, prismsData] = await Promise.all([apiGet("/api/meta"), apiGet("/api/prisms")]);
+    state.meta = metaData;
+    state.prismsMeta = prismsData.prisms || [];
+    state.graph.setDomainNames(state.meta.domains || []);
     populateSelects();
+    renderPrismChips();
     renderCorpusModal();
     await refreshNetwork();
   }
@@ -789,7 +1094,23 @@
     state.focusTopicId = null;
     refreshNetwork();
   });
-  document.getElementById("btnResetZoom").addEventListener("click", () => state.graph && state.graph.resetTransform());
+  document.getElementById("btnResetZoom").addEventListener("click", () => {
+    if (state.graph) {
+      if (typeof state.graph.fitToScreen === "function") state.graph.fitToScreen();
+      else state.graph.resetTransform();
+    }
+  });
+  document.getElementById("btnZoomIn").addEventListener("click", () => state.graph && state.graph.zoomBy && state.graph.zoomBy(1.22));
+  document.getElementById("btnZoomOut").addEventListener("click", () => state.graph && state.graph.zoomBy && state.graph.zoomBy(0.82));
+  document.getElementById("graphLayoutSelect").addEventListener("change", (ev) => {
+    if (state.graph && state.graph.setLayoutMode) state.graph.setLayoutMode(ev.target.value);
+  });
+  document.getElementById("graphEdgeSelect").addEventListener("change", (ev) => {
+    if (state.graph && state.graph.setEdgeMode) state.graph.setEdgeMode(ev.target.value);
+  });
+  document.getElementById("graphFilterInput").addEventListener("input", (ev) => {
+    if (state.graph && state.graph.setSearchFilter) state.graph.setSearchFilter(ev.target.value);
+  });
 
   // Délégation globale d'actions dans le DOM (inspecteurs, versets, lecteur, carte)
   document.addEventListener("click", (ev) => {
@@ -840,6 +1161,37 @@
       openBookInReader(Number(openBook.dataset.openBook), 1);
       return;
     }
+    const openBookChap = ev.target.closest("[data-open-book-chap]");
+    if (openBookChap) {
+      const [bid, chap] = openBookChap.dataset.openBookChap.split(":").map(Number);
+      if (state.readerMode === "bible_top" || state.readerMode === "bible_both" || state.readerMode === "search" || state.readerMode === "persona") {
+        state.readerMode = "chapter";
+      }
+      openBookInReader(bid, chap || 1);
+      return;
+    }
+    const selectPrism = ev.target.closest("[data-select-prism]");
+    if (selectPrism) {
+      const pid = selectPrism.dataset.selectPrism;
+      activatePrism(state.prismId === pid ? "" : pid, "");
+      return;
+    }
+    const prismModeBtn = ev.target.closest("[data-prism-mode]");
+    if (prismModeBtn) {
+      state.readerMode = prismModeBtn.dataset.prismMode;
+      updatePrismModeButtons(Boolean((state.prismsMeta || []).find((p) => p.prism_id === state.prismId)?.is_dual || state.customPrism.includes("vs")));
+      refreshReader();
+      return;
+    }
+    const inspectDiv = ev.target.closest("[data-inspect-divergences]");
+    if (inspectDiv) {
+      const qVal = inspectDiv.dataset.inspectDivergences || "";
+      state.divQuery = qVal;
+      const inp = document.getElementById("divSearchInput");
+      if (inp) inp.value = qVal;
+      switchTab("divergences");
+      return;
+    }
     if (ev.target.closest("#btnCloseInspector")) {
       document.getElementById("inspectorContent").classList.add("hidden");
       document.getElementById("inspectorEmpty").classList.remove("hidden");
@@ -850,21 +1202,32 @@
     btn.addEventListener("click", () => loadPresetTopics(btn.dataset.preset));
   });
 
-  // Lecteur parallèle
+  // Lecteur parallèle & Prismes
+  document.getElementById("btnClearPrism").addEventListener("click", () => {
+    document.getElementById("customPrismInput").value = "";
+    activatePrism("", "");
+  });
+  document.getElementById("customPrismForm").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const val = document.getElementById("customPrismInput").value.trim();
+    if (val) activatePrism("", val);
+    else activatePrism("", "");
+  });
+
   document.getElementById("readerBookSelect").addEventListener("change", (ev) => {
     state.readerBookId = Number(ev.target.value);
     state.readerChapter = 1;
-    state.readerMode = "chapter";
+    state.readerMode = state.readerMode === "chapter_filtered" ? "chapter_filtered" : "chapter";
     updateChapterOptions();
     refreshReader();
   });
   document.getElementById("readerChapterSelect").addEventListener("change", (ev) => {
     state.readerChapter = Number(ev.target.value);
-    state.readerMode = "chapter";
+    state.readerMode = state.readerMode === "chapter_filtered" ? "chapter_filtered" : "chapter";
     refreshReader();
   });
   document.getElementById("btnPrevChapter").addEventListener("click", () => {
-    state.readerMode = "chapter";
+    state.readerMode = state.readerMode === "chapter_filtered" ? "chapter_filtered" : "chapter";
     if (state.readerChapter > 1) state.readerChapter--;
     else if (state.readerBookId > 1) {
       state.readerBookId--;
@@ -877,7 +1240,7 @@
     refreshReader();
   });
   document.getElementById("btnNextChapter").addEventListener("click", () => {
-    state.readerMode = "chapter";
+    state.readerMode = state.readerMode === "chapter_filtered" ? "chapter_filtered" : "chapter";
     const curBook = state.meta.books.find((b) => b.book_id === state.readerBookId);
     if (curBook && state.readerChapter < curBook.chapter_count) state.readerChapter++;
     else if (state.readerBookId < 66) {
@@ -903,6 +1266,36 @@
   document.getElementById("fullTextSearchForm").addEventListener("submit", (ev) => {
     ev.preventDefault();
     runFtsSearch(document.getElementById("ftsInput").value);
+  });
+
+  // Onglet Divergences & Modal LangExtract
+  document.getElementById("divCategorySelect").addEventListener("change", (ev) => {
+    state.divCategory = ev.target.value;
+    refreshDivergences();
+  });
+  document.getElementById("divSeveritySelect").addEventListener("change", (ev) => {
+    state.divSeverity = ev.target.value;
+    refreshDivergences();
+  });
+  let divTimer = null;
+  document.getElementById("divSearchInput").addEventListener("input", (ev) => {
+    state.divQuery = ev.target.value.trim();
+    clearTimeout(divTimer);
+    divTimer = setTimeout(refreshDivergences, 220);
+  });
+  document.getElementById("btnOpenLxModal").addEventListener("click", () => {
+    const modal = document.getElementById("lxVizModal");
+    const box = document.getElementById("lxVizContainer");
+    modal.classList.remove("hidden");
+    if (!box.querySelector("iframe")) {
+      box.innerHTML = '<iframe class="lx-viz-frame" src="/api/langextract/visualize" title="LangExtract Audit"></iframe>';
+    }
+  });
+  document.getElementById("btnCloseLxModal").addEventListener("click", () => {
+    document.getElementById("lxVizModal").classList.add("hidden");
+  });
+  document.getElementById("lxVizModal").addEventListener("click", (ev) => {
+    if (ev.target.id === "lxVizModal") document.getElementById("lxVizModal").classList.add("hidden");
   });
 
   // Comparateur

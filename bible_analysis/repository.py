@@ -12,7 +12,25 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any
 
+from bible_analysis.prisms import (
+    PRISMS,
+    PrismSpec,
+    find_prism_char_intervals,
+    get_prism,
+    prism_to_dict,
+    strip_diacritics_with_map,
+)
+
 _FTS_TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
+_LATIN_FOLD_TABLE = str.maketrans({
+    "à": "a", "á": "a", "â": "a", "ä": "a", "ã": "a", "å": "a",
+    "é": "e", "è": "e", "ê": "e", "ë": "e",
+    "í": "i", "ì": "i", "î": "i", "ï": "i",
+    "ó": "o", "ò": "o", "ô": "o", "ö": "o", "õ": "o",
+    "ú": "u", "ù": "u", "û": "u", "ü": "u",
+    "ç": "c", "ñ": "n", "ý": "y", "ÿ": "y",
+    "œ": "oe", "æ": "ae",
+})
 
 
 @dataclass(frozen=True)
@@ -44,6 +62,30 @@ def sanitize_fts_query(raw: str, prefix: bool = True) -> str:
     meaningful = [tok for tok in tokens if len(tok) >= 2] or tokens
     safe_tokens = [f'"{tok}"*' if prefix and len(tok) >= 2 else f'"{tok}"' for tok in meaningful[:8]]
     return " AND ".join(safe_tokens)
+
+
+def _regex_pattern_to_fts(pat_str: str) -> str:
+    """Convertit un motif regex de prisme en requête FTS5 OR (préfixes/termes exacts)."""
+    body = pat_str.removeprefix(r"\b(?:").removesuffix(r")\b")
+    clauses: list[str] = []
+    for raw in body.split("|"):
+        raw = raw.replace(r"\b", "").strip()
+        if not raw:
+            continue
+        is_prefix = raw.endswith(r"\w*")
+        stem = raw[:-3] if is_prefix else raw
+        m = re.search(r"\[([^\]]+)\]", stem)
+        stems = (
+            [stem[: m.start()] + ch + stem[m.end() :] for ch in m.group(1)]
+            if m
+            else [stem]
+        )
+        for s in stems:
+            s = s.replace("\\", "").replace('"', "").strip()
+            if not s:
+                continue
+            clauses.append(f'"{s}"*' if (is_prefix and " " not in s) else f'"{s}"')
+    return " OR ".join(clauses)
 
 
 def _filtered_verse_sql(flt: FilterSpec) -> tuple[str, list[Any]]:
@@ -110,6 +152,48 @@ class BibleRepository:
         self._all_conns: list[sqlite3.Connection] = []
         self._meta_cache: dict[str, Any] | None = None
         self._network_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
+        self._typed_edges_cache: dict[tuple[int, int], tuple[str, str]] | None = None
+        self._prism_scan_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
+        self._verse_bc_cache: tuple[dict[int, tuple[int, int]], dict[int, dict[str, Any]]] | None = None
+
+    def _get_verse_bc_and_books(
+        self,
+        conn: sqlite3.Connection,
+    ) -> tuple[dict[int, tuple[int, int]], dict[int, dict[str, Any]]]:
+        """Charge et met en cache la table légère (verse_id -> (book_id, chapter)) et books."""
+        with self._lock:
+            if self._verse_bc_cache is not None:
+                return self._verse_bc_cache
+        vid_to_bc = {
+            int(r[0]): (int(r[1]), int(r[2]))
+            for r in conn.execute("SELECT verse_id, book_id, chapter FROM verses")
+        }
+        books_meta = {
+            int(r["book_id"]): dict(r)
+            for r in conn.execute("SELECT * FROM books ORDER BY book_id ASC").fetchall()
+        }
+        pair = (vid_to_bc, books_meta)
+        with self._lock:
+            self._verse_bc_cache = pair
+        return pair
+
+    def _get_typed_edges_map(self, conn: sqlite3.Connection) -> dict[tuple[int, int], tuple[str, str]]:
+        """Charge une seule fois les relations typées depuis topic_edges_global."""
+        with self._lock:
+            if self._typed_edges_cache is not None:
+                return self._typed_edges_cache
+        mapping: dict[tuple[int, int], tuple[str, str]] = {}
+        try:
+            for r in conn.execute(
+                "SELECT topic_a, topic_b, relation_type, rationale_fr "
+                "FROM topic_edges_global WHERE relation_type != '' OR rationale_fr != ''"
+            ):
+                mapping[(int(r[0]), int(r[1]))] = (str(r[2]), str(r[3]))
+        except sqlite3.OperationalError:
+            pass
+        with self._lock:
+            self._typed_edges_cache = mapping
+        return mapping
 
     def _conn(self) -> sqlite3.Connection:
         conn = getattr(self._local, "conn", None)
@@ -620,16 +704,31 @@ class BibleRepository:
             scored_edges.append((shared, pmi, jacc, ta, tb))
 
         scored_edges.sort(key=lambda e: (e[0], e[1]), reverse=True)
-        edges = [
-            {
+        typed_map: dict[tuple[int, int], tuple[str, str]] = {}
+        try:
+            for r in conn.execute(
+                f"SELECT topic_a, topic_b, relation_type, rationale_fr "
+                f"FROM topic_edges_global "
+                f"WHERE topic_a IN ({ph}) AND topic_b IN ({ph}) "
+                f"AND (relation_type != '' OR rationale_fr != '')",
+                [*sorted_nids, *sorted_nids],
+            ):
+                typed_map[(int(r[0]), int(r[1]))] = (str(r[2]), str(r[3]))
+        except sqlite3.OperationalError:
+            pass
+        edges = []
+        for shared, pmi, jacc, ta, tb in scored_edges[: max_nodes * 5]:
+            pair = (ta, tb) if ta < tb else (tb, ta)
+            rel_type, rationale_fr = typed_map.get(pair, ("", ""))
+            edges.append({
                 "source": ta,
                 "target": tb,
                 "shared_verses": shared,
                 "jaccard": round(jacc, 4),
                 "pmi": round(pmi, 4),
-            }
-            for shared, pmi, jacc, ta, tb in scored_edges[: max_nodes * 5]
-        ]
+                "relation_type": rel_type,
+                "rationale_fr": rationale_fr,
+            })
 
         payload = {
             "nodes": nodes,
@@ -1071,6 +1170,135 @@ class BibleRepository:
             "cross_book_arcs": cross_book_arcs,
         }
 
+    def _attach_divergences(self, conn: sqlite3.Connection, verses_list: list[dict[str, Any]]) -> None:
+        """Enrichit une liste de versets avec leurs fiches de divergence et CharIntervals langextract."""
+        if not verses_list:
+            return
+        vids = [int(v["verse_id"]) for v in verses_list]
+        ph = ",".join("?" for _ in vids)
+        div_map: dict[int, list[dict[str, Any]]] = defaultdict(list)
+        spans_map: dict[int, dict[str, list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
+        try:
+            for r in conn.execute(
+                f"""
+                SELECT divergence_id, verse_id, usfm_ref, category, severity, source_lang,
+                       source_term, source_gloss, title_fr, analysis_fr, related_usfm, prism_tags, source
+                FROM translation_divergences
+                WHERE verse_id IN ({ph})
+                ORDER BY CASE severity WHEN 'major' THEN 0 WHEN 'notable' THEN 1 ELSE 2 END, divergence_id ASC
+                """,
+                vids,
+            ):
+                div_map[int(r["verse_id"])].append(dict(r))
+
+            for r in conn.execute(
+                f"""
+                SELECT divergence_id, verse_id, lang_code, extraction_class, extraction_text,
+                       start_pos, end_pos, alignment_status, note_fr
+                FROM langextract_spans
+                WHERE verse_id IN ({ph})
+                ORDER BY lang_code ASC, start_pos ASC
+                """,
+                vids,
+            ):
+                spans_map[int(r["verse_id"])][str(r["lang_code"])].append({
+                    "divergence_id": int(r["divergence_id"]),
+                    "extraction_class": str(r["extraction_class"]),
+                    "text": str(r["extraction_text"]),
+                    "start_pos": int(r["start_pos"]),
+                    "end_pos": int(r["end_pos"]),
+                    "alignment_status": str(r["alignment_status"]),
+                    "note_fr": str(r["note_fr"]),
+                })
+        except sqlite3.OperationalError:
+            pass
+
+        for v in verses_list:
+            vid = int(v["verse_id"])
+            v["divergences"] = div_map.get(vid, [])
+            v["lx_spans_by_lang"] = {lc: list(items) for lc, items in spans_map.get(vid, {}).items()}
+
+    def _apply_prism_to_verses(
+        self,
+        conn: sqlite3.Connection,
+        verses_list: list[dict[str, Any]],
+        prism: PrismSpec,
+    ) -> None:
+        """Calcule les pôles et intervalles CharInterval d'un prisme sur chaque verset affiché."""
+        if not verses_list:
+            return
+        vids = [int(v["verse_id"]) for v in verses_list]
+        vph = ",".join("?" for _ in vids)
+
+        topic_a_vids: set[int] = set()
+        topic_b_vids: set[int] = set()
+        if prism.topic_keys:
+            kph = ",".join("?" for _ in prism.topic_keys)
+            topic_a_vids = {
+                int(r[0])
+                for r in conn.execute(
+                    f"SELECT DISTINCT vt.verse_id FROM verse_topics vt "
+                    f"JOIN topics t ON t.topic_id = vt.topic_id "
+                    f"WHERE vt.verse_id IN ({vph}) AND t.topic_key IN ({kph})",
+                    [*vids, *prism.topic_keys],
+                )
+            }
+        if prism.secondary_topic_keys:
+            kph2 = ",".join("?" for _ in prism.secondary_topic_keys)
+            topic_b_vids = {
+                int(r[0])
+                for r in conn.execute(
+                    f"SELECT DISTINCT vt.verse_id FROM verse_topics vt "
+                    f"JOIN topics t ON t.topic_id = vt.topic_id "
+                    f"WHERE vt.verse_id IN ({vph}) AND t.topic_key IN ({kph2})",
+                    [*vids, *prism.secondary_topic_keys],
+                )
+            }
+
+        for v in verses_list:
+            vid = int(v["verse_id"])
+            spans_by_lang: dict[str, list[dict[str, Any]]] = {}
+            poles: set[str] = set()
+            if vid in topic_a_vids:
+                poles.add("a")
+            if vid in topic_b_vids:
+                poles.add("b")
+
+            if prism.use_divergences:
+                lx_spans = v.get("lx_spans_by_lang") or {}
+                if v.get("divergences"):
+                    poles.add("a")
+                for lc, items in lx_spans.items():
+                    if lc not in v["texts"]:
+                        continue
+                    spans_by_lang[lc] = [
+                        {
+                            "start_pos": sp["start_pos"],
+                            "end_pos": sp["end_pos"],
+                            "text": sp["text"],
+                            "pole": "a",
+                            "label": sp["extraction_class"],
+                            "note_fr": sp["note_fr"],
+                            "color_hex": prism.color_hex,
+                        }
+                        for sp in items
+                    ]
+                    if items:
+                        poles.add("a")
+            else:
+                for lc, txt in v["texts"].items():
+                    found = find_prism_char_intervals(txt, lc, prism)
+                    if found:
+                        spans_by_lang[lc] = found
+                        for item in found:
+                            poles.add(str(item["pole"]))
+
+            v["prism"] = {
+                "matched": bool(poles),
+                "poles": sorted(poles),
+                "spans": spans_by_lang,
+            }
+
     def get_passage(
         self,
         flt: FilterSpec,
@@ -1079,8 +1307,10 @@ class BibleRepository:
         chapter: int | None = None,
         limit: int = 80,
         offset: int = 0,
+        prism_id: str | None = None,
+        custom_prism: str = "",
     ) -> dict[str, Any]:
-        """Retourne les versets parallèles annotés pour un chapitre ou un filtre personnage."""
+        """Retourne les versets parallèles annotés pour un chapitre ou un filtre personnage/prisme."""
         conn = self._conn()
         limit = max(1, min(180, int(limit)))
         offset = max(0, int(offset))
@@ -1132,11 +1362,19 @@ class BibleRepository:
             [*fv_params, *ch_params, limit, offset],
         ).fetchall()
 
+        hydrated = self._hydrate_verses(conn, verse_rows, langs)
+        self._attach_divergences(conn, hydrated)
+
+        prism = get_prism(prism_id, custom_prism)
+        if prism is not None:
+            self._apply_prism_to_verses(conn, hydrated, prism)
+
         return {
             "book_id": effective_book,
             "chapter": effective_chapter,
             "total": total,
-            "verses": self._hydrate_verses(conn, verse_rows, langs),
+            "prism": prism_to_dict(prism) if prism is not None else None,
+            "verses": hydrated,
         }
 
     def _side_to_filter(self, spec_str: str, persona_scope: str) -> tuple[str, FilterSpec]:
@@ -1312,4 +1550,476 @@ class BibleRepository:
             "search_lang": eff_lang,
             "topics": topics_found,
             "verses": self._hydrate_verses(conn, verse_rows, langs),
+        }
+
+    def get_prisms(self) -> dict[str, Any]:
+        """Retourne la liste des prismes de lecture et les statistiques de divergences."""
+        conn = self._conn()
+        div_cnt = 0
+        span_cnt = 0
+        try:
+            div_cnt = int(conn.execute("SELECT COUNT(*) FROM translation_divergences").fetchone()[0])
+            span_cnt = int(conn.execute("SELECT COUNT(*) FROM langextract_spans").fetchone()[0])
+        except sqlite3.OperationalError:
+            pass
+        return {
+            "prisms": [prism_to_dict(p) for p in PRISMS],
+            "divergence_count": div_cnt,
+            "span_count": span_cnt,
+        }
+
+    def scan_prism(
+        self,
+        flt: FilterSpec,
+        prism_id: str | None,
+        custom_q: str = "",
+        langs: list[str] | None = None,
+        mode: str = "all",
+        limit: int = 35,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        """Analyse toute la Bible (ou le filtre actif) à travers un prisme thématique ou dual."""
+        conn = self._conn()
+        prism = get_prism(prism_id, custom_q)
+        eff_langs = langs or ["fr", "es", "el", "grc"]
+        if prism is None:
+            return {
+                "prism": None,
+                "total_matched": 0,
+                "pole_a_total": 0,
+                "pole_b_total": 0,
+                "both_total": 0,
+                "books": [],
+                "top_chapters": [],
+                "verses": [],
+            }
+
+        limit = max(1, min(80, int(limit)))
+        offset = max(0, int(offset))
+        cache_key = (flt, prism.prism_id)
+
+        with self._lock:
+            cached = self._prism_scan_cache.get(cache_key)
+
+        vid_to_bc, books_meta = self._get_verse_bc_and_books(conn)
+        total_corpus_verses = len(vid_to_bc)
+
+        if cached is None:
+            fv_vids: set[int] | None = None
+            if flt.has_verse_filter():
+                fv_sql, fv_params = _filtered_verse_sql(flt)
+                fv_vids = {int(r[0]) for r in conn.execute(fv_sql, fv_params)}
+
+            pole_a_vids: set[int] = set()
+            pole_b_vids: set[int] = set()
+            score_map: dict[int, int] = defaultdict(int)
+
+            if prism.use_divergences:
+                try:
+                    for r in conn.execute(
+                        "SELECT verse_id, severity FROM translation_divergences"
+                    ):
+                        vid = int(r[0])
+                        if fv_vids is not None and vid not in fv_vids:
+                            continue
+                        pole_a_vids.add(vid)
+                        sev_w = 6 if r[1] == "major" else (4 if r[1] == "notable" else 2)
+                        score_map[vid] = max(score_map[vid], sev_w)
+                except sqlite3.OperationalError:
+                    pass
+            else:
+                if prism.topic_keys:
+                    kph = ",".join("?" for _ in prism.topic_keys)
+                    for r in conn.execute(
+                        f"SELECT vt.verse_id, vt.weight FROM verse_topics vt "
+                        f"JOIN topics t ON t.topic_id = vt.topic_id WHERE t.topic_key IN ({kph})",
+                        prism.topic_keys,
+                    ):
+                        vid = int(r[0])
+                        if fv_vids is not None and vid not in fv_vids:
+                            continue
+                        pole_a_vids.add(vid)
+                        score_map[vid] += min(4, max(1, int(r[1]) // 2))
+
+                if prism.secondary_topic_keys:
+                    kph2 = ",".join("?" for _ in prism.secondary_topic_keys)
+                    for r in conn.execute(
+                        f"SELECT vt.verse_id, vt.weight FROM verse_topics vt "
+                        f"JOIN topics t ON t.topic_id = vt.topic_id WHERE t.topic_key IN ({kph2})",
+                        prism.secondary_topic_keys,
+                    ):
+                        vid = int(r[0])
+                        if fv_vids is not None and vid not in fv_vids:
+                            continue
+                        pole_b_vids.add(vid)
+                        score_map[vid] += min(4, max(1, int(r[1]) // 2))
+
+                # Scan lexical rapide (FTS5 natif en C sur corpus complet, regex en mémoire sur petits fixtures)
+                has_non_latin = any(ord(ch) > 0x036F for ch in custom_q)
+                scan_langs: list[str] = ["fr"]
+                if has_non_latin:
+                    scan_langs = ["grc", "el", "he"]
+                elif not prism.topic_keys and "en" in eff_langs:
+                    scan_langs = ["fr", "en"]
+
+                for slc in scan_langs:
+                    raw_a = prism.patterns.get(slc, ())
+                    raw_b = prism.secondary_patterns.get(slc, ()) if prism.is_dual else ()
+                    if not raw_a and not raw_b:
+                        continue
+                    if total_corpus_verses >= 500 and slc in ("fr", "es", "el", "grc", "en"):
+                        for pat_str in raw_a:
+                            fts_q = _regex_pattern_to_fts(pat_str)
+                            if not fts_q:
+                                continue
+                            for r in conn.execute(
+                                "SELECT verse_id FROM verses_fts WHERE lang_code = ? AND verses_fts MATCH ?",
+                                [slc, fts_q],
+                            ):
+                                vid = int(r[0])
+                                if fv_vids is not None and vid not in fv_vids:
+                                    continue
+                                pole_a_vids.add(vid)
+                                score_map[vid] += 3
+                        for pat_str in raw_b:
+                            fts_q = _regex_pattern_to_fts(pat_str)
+                            if not fts_q:
+                                continue
+                            for r in conn.execute(
+                                "SELECT verse_id FROM verses_fts WHERE lang_code = ? AND verses_fts MATCH ?",
+                                [slc, fts_q],
+                            ):
+                                vid = int(r[0])
+                                if fv_vids is not None and vid not in fv_vids:
+                                    continue
+                                pole_b_vids.add(vid)
+                                score_map[vid] += 3
+                    else:
+                        pats_a = [re.compile(p, re.UNICODE) for p in raw_a]
+                        pats_b = [re.compile(p, re.UNICODE) for p in raw_b]
+                        use_c_fold = slc in ("fr", "es", "en")
+                        for vid_raw, txt_raw in conn.execute(
+                            "SELECT verse_id, text FROM verse_texts WHERE lang_code = ?",
+                            [slc],
+                        ):
+                            vid = int(vid_raw)
+                            if fv_vids is not None and vid not in fv_vids:
+                                continue
+                            norm_txt = (
+                                str(txt_raw).lower().translate(_LATIN_FOLD_TABLE)
+                                if use_c_fold
+                                else strip_diacritics_with_map(str(txt_raw))[0]
+                            )
+                            for p in pats_a:
+                                hits = len(p.findall(norm_txt))
+                                if hits > 0:
+                                    pole_a_vids.add(vid)
+                                    score_map[vid] += hits * 3
+                            for p in pats_b:
+                                hits = len(p.findall(norm_txt))
+                                if hits > 0:
+                                    pole_b_vids.add(vid)
+                                    score_map[vid] += hits * 3
+
+            both_vids = pole_a_vids & pole_b_vids
+            all_vids = pole_a_vids | pole_b_vids
+            for vid in both_vids:
+                score_map[vid] += 12
+
+            # Agrégation sur les livres canoniques et top chapitres
+            book_a: Counter[int] = Counter()
+            book_b: Counter[int] = Counter()
+            book_both: Counter[int] = Counter()
+            book_all: Counter[int] = Counter()
+            chap_a: Counter[tuple[int, int]] = Counter()
+            chap_b: Counter[tuple[int, int]] = Counter()
+            chap_both: Counter[tuple[int, int]] = Counter()
+            chap_all: Counter[tuple[int, int]] = Counter()
+
+            for vid in all_vids:
+                bid, ch = vid_to_bc[vid]
+                in_a = vid in pole_a_vids
+                in_b = vid in pole_b_vids
+                book_all[bid] += 1
+                chap_all[(bid, ch)] += 1
+                if in_a:
+                    book_a[bid] += 1
+                    chap_a[(bid, ch)] += 1
+                if in_b:
+                    book_b[bid] += 1
+                    chap_b[(bid, ch)] += 1
+                if in_a and in_b:
+                    book_both[bid] += 1
+                    chap_both[(bid, ch)] += 1
+
+            books_summary = [
+                {
+                    "book_id": bid,
+                    "testament": books_meta[bid]["testament"],
+                    "usfm_code": books_meta[bid]["usfm_code"],
+                    "name_fr": books_meta[bid]["name_fr"],
+                    "name_es": books_meta[bid]["name_es"],
+                    "name_el": books_meta[bid]["name_el"],
+                    "name_en": books_meta[bid]["name_en"],
+                    "total_verses": int(books_meta[bid]["verse_count"]),
+                    "total_hits": book_all.get(bid, 0),
+                    "pole_a": book_a.get(bid, 0),
+                    "pole_b": book_b.get(bid, 0),
+                    "both": book_both.get(bid, 0),
+                }
+                for bid in sorted(books_meta)
+            ]
+
+            chap_ranked = []
+            for (bid, ch), tot_c in chap_all.items():
+                ca = chap_a.get((bid, ch), 0)
+                cb = chap_b.get((bid, ch), 0)
+                cboth = chap_both.get((bid, ch), 0)
+                cscore = (cboth * 5 + min(ca, cb) * 3 + tot_c) if prism.is_dual else tot_c
+                chap_ranked.append((cscore, cboth, tot_c, bid, ch, ca, cb))
+            chap_ranked.sort(reverse=True)
+
+            top_chapters = [
+                {
+                    "book_id": bid,
+                    "chapter": ch,
+                    "usfm_code": books_meta[bid]["usfm_code"],
+                    "name_fr": books_meta[bid]["name_fr"],
+                    "name_es": books_meta[bid]["name_es"],
+                    "name_el": books_meta[bid]["name_el"],
+                    "name_en": books_meta[bid]["name_en"],
+                    "total_hits": tot_c,
+                    "pole_a": ca,
+                    "pole_b": cb,
+                    "both": cboth,
+                }
+                for _, cboth, tot_c, bid, ch, ca, cb in chap_ranked[:12]
+            ]
+
+            ranked_all = sorted(all_vids, key=lambda v: (-score_map.get(v, 1), v))
+            ranked_both = sorted(both_vids, key=lambda v: (-score_map.get(v, 1), v))
+            cached = {
+                "pole_a_total": len(pole_a_vids),
+                "pole_b_total": len(pole_b_vids),
+                "both_total": len(both_vids),
+                "all_total": len(all_vids),
+                "books": books_summary,
+                "top_chapters": top_chapters,
+                "ranked_all": ranked_all,
+                "ranked_both": ranked_both,
+            }
+            with self._lock:
+                if len(self._prism_scan_cache) >= 32:
+                    self._prism_scan_cache.pop(next(iter(self._prism_scan_cache)))
+                self._prism_scan_cache[cache_key] = cached
+
+        target_list = (
+            cached["ranked_both"]
+            if (prism.is_dual and mode == "both" and cached["ranked_both"])
+            else cached["ranked_all"]
+        )
+        page_vids = target_list[offset : offset + limit]
+        hydrated: list[dict[str, Any]] = []
+        if page_vids:
+            ph = ",".join("?" for _ in page_vids)
+            row_map = {
+                int(r["verse_id"]): r
+                for r in conn.execute(
+                    f"SELECT verse_id, book_id, chapter, verse, usfm_ref, osis_ref FROM verses WHERE verse_id IN ({ph})",
+                    page_vids,
+                ).fetchall()
+            }
+            ordered_rows = [row_map[v] for v in page_vids if v in row_map]
+            hydrated = self._hydrate_verses(conn, ordered_rows, eff_langs)
+            self._attach_divergences(conn, hydrated)
+            self._apply_prism_to_verses(conn, hydrated, prism)
+
+        return {
+            "prism": prism_to_dict(prism),
+            "total_matched": len(target_list),
+            "all_total": cached["all_total"],
+            "pole_a_total": cached["pole_a_total"],
+            "pole_b_total": cached["pole_b_total"],
+            "both_total": cached["both_total"],
+            "books": cached["books"],
+            "top_chapters": cached["top_chapters"],
+            "verses": hydrated,
+        }
+
+    def get_divergences(
+        self,
+        flt: FilterSpec,
+        category: str = "",
+        severity: str = "",
+        query: str = "",
+        langs: list[str] | None = None,
+        limit: int = 30,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        """Liste les divergences de traduction et tensions ancrées par CharInterval."""
+        conn = self._conn()
+        limit = max(1, min(100, int(limit)))
+        offset = max(0, int(offset))
+        req_langs = list(dict.fromkeys(["grc", "he", *(langs or ["fr", "es", "el", "en"])]))
+
+        try:
+            conn.execute("SELECT 1 FROM translation_divergences LIMIT 1").fetchone()
+        except sqlite3.OperationalError:
+            return {"total": 0, "by_category": {}, "by_severity": {}, "items": []}
+
+        wheres: list[str] = []
+        params: list[Any] = []
+        joins = "JOIN verses v ON v.verse_id = td.verse_id"
+        cte = ""
+        if flt.has_verse_filter():
+            fv_sql, fv_params = _filtered_verse_sql(flt)
+            cte = f"WITH fv AS ({fv_sql})"
+            joins += " JOIN fv ON fv.verse_id = td.verse_id"
+            params.extend(fv_params)
+
+        if category.strip():
+            wheres.append("td.category = ?")
+            params.append(category.strip())
+        if severity.strip():
+            wheres.append("td.severity = ?")
+            params.append(severity.strip())
+        if query.strip():
+            q_like = f"%{query.strip()}%"
+            wheres.append(
+                "(td.title_fr LIKE ? OR td.source_term LIKE ? OR td.source_gloss LIKE ? OR td.analysis_fr LIKE ? OR td.usfm_ref LIKE ?)"
+            )
+            params.extend([q_like, q_like, q_like, q_like, q_like])
+
+        where_sql = f"WHERE {' AND '.join(wheres)}" if wheres else ""
+
+        # Comptages dans le filtre verset courant (sans restriction cat/sev)
+        base_cte = ""
+        base_joins = ""
+        base_params: list[Any] = []
+        if flt.has_verse_filter():
+            fv_sql, fv_params = _filtered_verse_sql(flt)
+            base_cte = f"WITH fv AS ({fv_sql})"
+            base_joins = "JOIN fv ON fv.verse_id = td.verse_id"
+            base_params.extend(fv_params)
+
+        by_category = {
+            str(r[0]): int(r[1])
+            for r in conn.execute(
+                f"{base_cte} SELECT td.category, COUNT(*) FROM translation_divergences td {base_joins} GROUP BY td.category",
+                base_params,
+            )
+        }
+        by_severity = {
+            str(r[0]): int(r[1])
+            for r in conn.execute(
+                f"{base_cte} SELECT td.severity, COUNT(*) FROM translation_divergences td {base_joins} GROUP BY td.severity",
+                base_params,
+            )
+        }
+
+        total = int(
+            conn.execute(
+                f"{cte} SELECT COUNT(*) FROM translation_divergences td {joins} {where_sql}",
+                params,
+            ).fetchone()[0]
+        )
+
+        rows = conn.execute(
+            f"""
+            {cte}
+            SELECT td.*, v.book_id, v.chapter, v.verse, v.osis_ref
+            FROM translation_divergences td
+            {joins}
+            {where_sql}
+            ORDER BY CASE td.severity WHEN 'major' THEN 0 WHEN 'notable' THEN 1 ELSE 2 END,
+                     CASE td.source WHEN 'agent_curator' THEN 0 ELSE 1 END,
+                     td.verse_id ASC
+            LIMIT ? OFFSET ?
+            """,
+            [*params, limit, offset],
+        ).fetchall()
+
+        if not rows:
+            return {"total": total, "by_category": by_category, "by_severity": by_severity, "items": []}
+
+        div_ids = [int(r["divergence_id"]) for r in rows]
+        vids = list({int(r["verse_id"]) for r in rows})
+        dph = ",".join("?" for _ in div_ids)
+        vph = ",".join("?" for _ in vids)
+        lph = ",".join("?" for _ in req_langs)
+
+        texts_map: dict[int, dict[str, str]] = {vid: {} for vid in vids}
+        for r in conn.execute(
+            f"SELECT verse_id, lang_code, text FROM verse_texts WHERE verse_id IN ({vph}) AND lang_code IN ({lph})",
+            [*vids, *req_langs],
+        ):
+            texts_map[int(r["verse_id"])][str(r["lang_code"])] = str(r["text"])
+
+        spans_by_div: dict[int, dict[str, list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
+        for r in conn.execute(
+            f"""
+            SELECT divergence_id, lang_code, extraction_class, extraction_text,
+                   start_pos, end_pos, alignment_status, note_fr
+            FROM langextract_spans
+            WHERE divergence_id IN ({dph})
+            ORDER BY lang_code ASC, start_pos ASC
+            """,
+            div_ids,
+        ):
+            spans_by_div[int(r["divergence_id"])][str(r["lang_code"])].append({
+                "extraction_class": str(r["extraction_class"]),
+                "text": str(r["extraction_text"]),
+                "start_pos": int(r["start_pos"]),
+                "end_pos": int(r["end_pos"]),
+                "alignment_status": str(r["alignment_status"]),
+                "note_fr": str(r["note_fr"]),
+            })
+
+        # Résolution des versets liés pour navigation directe
+        rel_refs = list({str(r["related_usfm"]) for r in rows if r["related_usfm"]})
+        rel_lookup: dict[str, dict[str, Any]] = {}
+        if rel_refs:
+            rph = ",".join("?" for _ in rel_refs)
+            for rr in conn.execute(
+                f"SELECT usfm_ref, book_id, chapter, verse FROM verses WHERE usfm_ref IN ({rph})",
+                rel_refs,
+            ):
+                rel_lookup[str(rr["usfm_ref"])] = {
+                    "book_id": int(rr["book_id"]),
+                    "chapter": int(rr["chapter"]),
+                    "verse": int(rr["verse"]),
+                }
+
+        items = []
+        for r in rows:
+            did = int(r["divergence_id"])
+            vid = int(r["verse_id"])
+            rel_ref = str(r["related_usfm"] or "")
+            items.append({
+                "divergence_id": did,
+                "verse_id": vid,
+                "book_id": int(r["book_id"]),
+                "chapter": int(r["chapter"]),
+                "verse": int(r["verse"]),
+                "usfm_ref": str(r["usfm_ref"]),
+                "category": str(r["category"]),
+                "severity": str(r["severity"]),
+                "source_lang": str(r["source_lang"]),
+                "source_term": str(r["source_term"]),
+                "source_gloss": str(r["source_gloss"]),
+                "title_fr": str(r["title_fr"]),
+                "analysis_fr": str(r["analysis_fr"]),
+                "related_usfm": rel_ref,
+                "related_loc": rel_lookup.get(rel_ref),
+                "prism_tags": [t for t in str(r["prism_tags"] or "").split(",") if t],
+                "source": str(r["source"]),
+                "texts": texts_map.get(vid, {}),
+                "spans_by_lang": {lc: list(v) for lc, v in spans_by_div.get(did, {}).items()},
+            })
+
+        return {
+            "total": total,
+            "by_category": by_category,
+            "by_severity": by_severity,
+            "items": items,
         }

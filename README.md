@@ -49,51 +49,51 @@ Pour ne **jamais mélanger différentes interprétations ou canons divergents** 
 
 ---
 
-## 3. Méthodologie d'Analyse, Curation par Agent & Pistes d'Évolution
+## 3. Visualisation de Graphe, Prismes de Lecture & Audit LangExtract
 
-L'application combine un **socle déterministe et statistique** (zéro LLM en temps réel, zéro hallucination sur les textes `MT-TR-66`) avec une **couche d'enrichissement sémantique produite hors ligne par un agent custom Antigravity** :
+L'application combine un **socle déterministe et SQLite/FTS5** (zéro LLM en temps réel, zéro hallucination sur les textes `MT-TR-66`) avec deux couches d'analyse sémantique et philologique produites hors ligne :
 
 1. **Ancrage canonique Sujet ↔ Verset** : les sujets d'OpenBible (après filtrage des plages démesurées `> 28` versets) et les références USFM explicites extraites de *Nave's Topical Dictionary* sont projetés sur la grille `verse_id` `1..31102` (`7 713` sujets, `261 925` liens versets), garantissant une correspondance exacte entre les 14 langues.
-2. **Signatures lexicales multilingues (`PMI × √TF`)** : extraction des 5 mots-clés les plus discriminants par sujet en `fr`, `es`, `el`, `grc` et `en` après retrait des diacritiques et des mots-outils bibliques.
-3. **Curation multilingue via l'agent custom Antigravity (`bible-topic-curator`)** :
-   - Définition persistante de l'agent dans [.agents/agents/bible-topic-curator.md](.agents/agents/bible-topic-curator.md) et procédure dans [.agents/skills/bible-topic-enrichment/SKILL.md](.agents/skills/bible-topic-enrichment/SKILL.md) ;
-   - Traitement parallèle de **420 sujets prioritaires** (`16` requêtes anachroniques exclues, titres idiomatiques `FR / ES / EL` conformes à `Ostervald / RV1909 / Vamvas`, reclassement dans les `16` macro-domaines et résumés `summary_fr` stockés dans `bible_analysis/data_curated/agent_curated_topics.json`) ;
-   - Typage sémantique des **100 principales relations de co-occurrence** (`fulfillment`, `contrast`, `cause_effect`, `complement`, `attribute`, `illustration` + `rationale_fr` stockés dans `bible_analysis/data_curated/agent_typed_edges.json`).
-4. **Co-occurrences, carte canonique & comparateur** : liens calculés sur versets partagés (Jaccard, PMI) — soit `807 593` arêtes globales ou intersection dynamique sous filtre — plus log-odds lissé pour la comparaison entre personnages ou testaments.
+2. **Graphe thématique lisible (`TopicGraphCanvas`)** : disposition par **grappes de 16 domaines** (`domain_clusters`), orbite radiale (`radial`) ou ressorts libres (`force`), élagage topologique par **ossature MST + Top-2** (`backbone`), relations sémantiques curées (`typed`) ou complètes (`all`), courbes de Bézier quadratiques, étiquettes pillules anti-chevauchement, zoom et recherche instantanée.
+3. **Prismes de lecture théologiques & lexicaux (`bible_analysis/prisms.py`)** : **8 prismes prédéfinis** (dont *Amour & Miséricorde*, *Dieu qui punit & Colère*, *Dualité Amour ↔ Châtiment*, *Traductions discutables*) et prismes libres simples ou duals (`"amour vs jugement"`), distribués sur les 66 livres via FTS5 et surlignés au caractère près (`CharInterval`).
+4. **Détection des traductions inexactes & incohérences avec [`google/langextract`](https://github.com/google/langextract)** :
+   - Agent philologique [.agents/agents/bible-philology-extractor.md](.agents/agents/bible-philology-extractor.md) (`97` passages curés) complété par le scanner corpus (`bible_analysis/divergence_scanner.py`) → **`183` divergences** et **`688` spans `CharInterval` validés** (`0` span rejeté) entre hébreu `WLC`, grec `TR1550`/`LXX`, `FOB`, `RV1909` et `KJV` ;
+   - Export officiel `lx.io.save_annotated_documents` ([`langextract_divergences.jsonl`](bible_analysis/data_curated/langextract_divergences.jsonl)) et rapport interactif `lx.visualize()` ([`/api/langextract/visualize`](http://localhost:8085/api/langextract/visualize)).
+5. **Curation multilingue (`bible-topic-curator`)** : **420 sujets prioritaires** et **100 arêtes de co-occurrence typées** (`fulfillment`, `contrast`, `cause_effect`, `complement`, `attribute`, `illustration`), calculées sur versets partagés (`807 593` arêtes globales).
 
-> Voir la documentation complète dans **[docs/METHODOLOGIE_ET_EVOLUTIONS.md](docs/METHODOLOGIE_ET_EVOLUTIONS.md)** pour le détail des formules, l'architecture de curation et les pistes d'évolution (lemmatisation Grec TR / Hébreu WLC, embeddings quantifiés `int8`, renvois croisés TSK, GraphRAG `/api/ask`).
+> Voir la documentation complète dans **[docs/METHODOLOGIE_ET_EVOLUTIONS.md](docs/METHODOLOGIE_ET_EVOLUTIONS.md)** pour le détail des formules, le pipeline LangExtract et les pistes d'évolution.
 
 ---
 
 ## 4. Démarrage Rapide
 
-Zéro dépendance externe requise (Python 3.11+ standard library uniquement). Les données volumineuses sont stockées hors du dépôt Git dans `data/` (pointant vers `/mnt/usb_vfat/bible-analysis` lorsqu'une clé USB est montée).
+Les dépendances de base sont en Python standard library ; l'audit interactif `langextract` s'appuie sur le virtualenv isolé `.venv` (`uv pip install langextract`, exclu de Git). Les données volumineuses sont stockées hors du dépôt dans `data/` (pointant vers `/mnt/usb_vfat/bible-analysis`).
 
 ```bash
 # 1. Télécharger le corpus MT-TR-66 et construire la base SQLite
 python3 -m bible_analysis ingest --tier full
 
-# 2. Auditer l'homogénéité MT-TR-66 et la couverture des personnages
-python3 -m bible_analysis validate
+# 2. Générer et ancrer les divergences LangExtract (JSONL, HTML & tables SQLite)
+.venv/bin/python -m bible_analysis build-divergences
 
-# 3. Lancer l'interface web interactive (port 8085 par défaut)
-python3 -m bible_analysis serve --port 8085
+# 3. Auditer l'homogénéité MT-TR-66 et la couverture des personnages
+.venv/bin/python -m bible_analysis validate
+
+# 4. Lancer l'interface web interactive (port 8085 par défaut)
+.venv/bin/python -m bible_analysis serve --port 8085
 ```
 
-Ouvrir ensuite **<http://localhost:8085>** (ou **<http://dietpi.lan:8085>** sur le réseau local).
+Ouvrir ensuite **<http://localhost:8085>** (ou **<http://dietpi.lan:8085>** / IP locale sur le port `8085`).
 
 ### Commandes CLI complémentaires
 
 ```bash
 # Statistiques du corpus
-python3 -m bible_analysis stats
+.venv/bin/python -m bible_analysis stats
 
 # Re-calculer rapidement les sujets et co-occurrences curées sans re-parser les 14 Bibles
-python3 -m bible_analysis refresh-topics
+.venv/bin/python -m bible_analysis refresh-topics
 
-# Interroger les thèmes abordés par un personnage depuis le terminal
-python3 -m bible_analysis query --persona jesus --q amour --limit 10
-
-# Exécuter les tests unitaires et d'intégration
-python3 -m unittest discover -s tests -p "test_*.py" -v
+# Exécuter les tests unitaires et d'intégration complets (y compris corpus réel MT-TR-66)
+BIBLE_RUN_CORPUS_TESTS=1 .venv/bin/python -m unittest discover -s tests -p "test_*.py" -v
 ```

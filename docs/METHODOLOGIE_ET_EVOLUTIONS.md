@@ -214,14 +214,29 @@ Ces évolutions renforcent la précision linguistique et analytique tout en rest
 
 ---
 
-## 5. Curation déployée via l'agent custom Antigravity (`bible-topic-curator`)
+## 5. Curation déployée via les agents custom Antigravity (`bible-topic-curator` & `bible-philology-extractor`)
 
-L'architecture recommandée (**L1 + L3** en mode *batch offline*) est déjà opérationnelle dans le dépôt grâce à l'agent personnalisé **[.agents/agents/bible-topic-curator.md](../.agents/agents/bible-topic-curator.md)** et au skill **[.agents/skills/bible-topic-enrichment/SKILL.md](../.agents/skills/bible-topic-enrichment/SKILL.md)** :
+L'architecture recommandée (**L1 + L3** en mode *batch offline*) est déployée via :
+- **[.agents/agents/bible-topic-curator.md](../.agents/agents/bible-topic-curator.md)** & **[.agents/skills/bible-topic-enrichment/SKILL.md](../.agents/skills/bible-topic-enrichment/SKILL.md)** :
+  - Exclusion automatique des plages OpenBible démesurées (`> 28` versets sur une même plage, soit `1 611` plages filtrées) et fusion des références *Nave's Topical Dictionary* (`7 713` sujets et `261 925` liens versets) ;
+  - **420 sujets prioritaires** (`agent_curated_topics.json`) et **100 arêtes majeures typées** (`agent_typed_edges.json` : `fulfillment`, `contrast`, `cause_effect`, `complement`, `attribute`, `illustration`).
+- **[.agents/agents/bible-philology-extractor.md](../.agents/agents/bible-philology-extractor.md)** & `google/langextract` (`1.7.2` dans `.venv`) :
+  - **Ancrage strict `CharInterval(start_pos, end_pos)` ([langextract_pipeline.py](../bible_analysis/langextract_pipeline.py))** : correspondance verbatim (`match_exact`) ou normalisée sans diacritiques/nikud (`match_fuzzy` avec `ς → σ` et conservation exacte des bornes dans le texte original `WLC`, `TR1550`, `FOB`, `RV1909`, `Vamvas`, `KJV`). Tout extrait absent du verset est strictement rejeté (`0` hallucination tolérée).
+  - **Résultat indexé dans SQLite** : **`183` divergences** (`97` passages curés par 4 sous-agents parallèles + scanner lexicographique `divergence_scanner.py`) réparties en `lexical_flattening` (`83`), `semantic_shift` (`40`), `theological_tension` (`38`), `ot_nt_quote_shift` (`20`) et `idiom_literalism` (`2`), avec **`688` spans `CharInterval` ancrés** et **`0` span rejeté**.
+  - **Export officiel LangExtract** : sérialisation via `lx.io.save_annotated_documents` (`langextract_divergences.jsonl`) et rendu interactif via `lx.visualize()` (`langextract_audit_viz.html`, servi sur `/api/langextract/visualize`).
+- **Commandes CLI** :
+  - `.venv/bin/python -m bible_analysis refresh-topics` : recalcule `topics`, `topics_fts`, `verse_topics` et `topic_edges_global` en RAM (`/tmp`) ;
+  - `.venv/bin/python -m bible_analysis build-divergences` : génère les JSONL/HTML LangExtract et insère `translation_divergences` + `langextract_spans` ;
+  - `.venv/bin/python -m bible_analysis langextract-run` : exécute `lx.extract()` en direct sur un texte avec clé API si configurée.
 
-- **Filtrage & enrichissement canonique ([parse_topics.py](../bible_analysis/etl/parse_topics.py))** :
-  - Exclusion automatique des plages OpenBible démesurées (`> 28` versets sur une même plage, soit `1 611` plages filtrées) et du bruit moderne ;
-  - Extraction des références USFM explicites de *Nave's Topical Dictionary* (`121 692` liens fusionnés, `+1 056` sujets classiques ajoutés, total porté à `7 713` sujets et `261 925` liens versets).
-- **Exécution parallèle de 9 sous-agents `bible-topic-curator`** :
-  - **7 lots thématiques (420 sujets prioritaires)** → `bible_analysis/data_curated/agent_curated_topics.json` (`16` requêtes anachroniques marquées `exclude: true`, titres idiomatiques `FR / ES / EL` alignés `Ostervald / RV1909 / Vamvas`, reclassement dans les `16` macro-domaines et résumés `summary_fr` indexés dans `topics_fts`) ;
-  - **2 lots de co-occurrences (100 arêtes majeures)** → `bible_analysis/data_curated/agent_typed_edges.json` (typage sémantique `fulfillment`, `contrast`, `cause_effect`, `complement`, `attribute`, `illustration` et `rationale_fr`).
-- **Commande rapide de ré-ingestion** : `python3 -m bible_analysis refresh-topics` recalcule `topics`, `topics_fts`, `verse_topics` et `topic_edges_global` en RAM (`/tmp`) sans re-parser les 14 éditions bibliques.
+---
+
+## 6. Refonte du graphe thématique & Moteur de Prismes de lecture
+
+1. **Lisibilité du graphe ([graph_canvas.js](../bible_analysis/web/graph_canvas.js))** :
+   - **Trois dispositions** : `domain_clusters` (défaut : 16 domaines positionnés sur une orbite avec halos translucides et attraction douce intra-domaine), `radial` (anneaux de centralité) et `force` (gravité et répulsion de Coulomb renforcées).
+   - **Élagage topologique des arêtes** : mode `backbone` par défaut combinant l'arbre couvrant maximal (**MST** de Kruskal) et les 2 liens les plus forts par nœud (~100–130 courbes lisibles au lieu de >350 segments entrecroisés), mode `typed` et mode `all`.
+   - **Rendu & lisibilité** : courbes de Bézier quadratiques avec détection de clic/survol sur courbe, étiquettes pillules (`roundRect`) filtrées par détection de collision d'englobant écran, isolement immédiat au survol, filtre de nœud en temps réel et ajustement automatique `fitToScreen()`.
+2. **Prismes de lecture ([prisms.py](../bible_analysis/prisms.py) & [repository.py](../bible_analysis/repository.py))** :
+   - **8 prismes prédéfinis** (`love_mercy`, `wrath_punishment`, `duality_love_punishment`, `covenant_law`, `grace_faith`, `messianic_promise`, `justice_oppressed`, `translation_critical`) et **prismes personnalisés dynamiques** (y compris duel `"A vs B"`).
+   - **Indexation FTS5 native** : conversion `_regex_pattern_to_fts` vers `verses_fts` (`unicode61 remove_diacritics 2`) permettant un scan complet des 31 102 versets et l'agrégation sur les 66 livres en `< 2,3 s` à froid sur Raspberry Pi 3B (`1 396` versets Amour, `1 746` Châtiment, `75` versets en tension duale simultanée).

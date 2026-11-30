@@ -8,7 +8,8 @@ import sys
 from pathlib import Path
 
 from bible_analysis.config import DEFAULT_PORT, resolve_data_dir, resolve_db_path
-from bible_analysis.etl.build_db import run_ingest, run_refresh_topics
+from bible_analysis.etl.build_db import run_build_divergences, run_ingest, run_refresh_topics
+from bible_analysis.langextract_pipeline import run_live_langextract
 from bible_analysis.repository import BibleRepository, FilterSpec
 from bible_analysis.server import serve
 from bible_analysis.validate_corpus import validate_database
@@ -29,6 +30,12 @@ def main(argv: list[str] | None = None) -> int:
     p_ingest.add_argument("--force", action="store_true", help="Re-télécharge les fichiers déjà en cache")
 
     sub.add_parser("refresh-topics", help="Ré-ingère les sujets curés et co-occurrences typées sans re-parser les Bibles")
+    sub.add_parser("build-divergences", help="Construit les tables de divergences philologiques et exports langextract")
+
+    p_lx = sub.add_parser("langextract-run", help="Exécute google/langextract (lx.extract) sur une référence USFM")
+    p_lx.add_argument("--ref", default="JHN 21:15", help="Référence USFM à analyser (ex: 'JHN 21:15')")
+    p_lx.add_argument("--model", default="gemini-2.5-flash", help="ID du modèle LLM pour langextract")
+
     sub.add_parser("validate", help="Vérifie l'intégrité canonique et l'homogénéité MT-TR-66")
     sub.add_parser("stats", help="Affiche les statistiques globales du corpus indexé")
 
@@ -55,6 +62,32 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "refresh-topics":
         run_refresh_topics(data_dir=data_dir, db_path=db_path)
         return 0
+
+    if args.command == "build-divergences":
+        run_build_divergences(data_dir=data_dir, db_path=db_path)
+        return 0
+
+    if args.command == "langextract-run":
+        repo = BibleRepository(db_path)
+        try:
+            pas = repo.get_passage(FilterSpec(), langs=["grc", "he", "fr", "es", "el", "en"], book_id=None, chapter=None, limit=5)
+            # Filtre verset précis si possible via usfm_ref
+            conn = repo._conn()
+            vrow = conn.execute("SELECT verse_id, book_id, chapter FROM verses WHERE usfm_ref = ?", [args.ref.strip().upper()]).fetchone()
+            if vrow is None:
+                print(f"Référence introuvable: {args.ref}", file=sys.stderr)
+                return 1
+            chap = repo.get_passage(FilterSpec(), langs=["grc", "he", "fr", "es", "el", "en"], book_id=int(vrow["book_id"]), chapter=int(vrow["chapter"]), limit=180)
+            target_v = next((v for v in chap["verses"] if v["verse_id"] == int(vrow["verse_id"])), None)
+            if not target_v:
+                print(f"Texte introuvable pour {args.ref}", file=sys.stderr)
+                return 1
+            block = f"[{args.ref}]\n" + "\n".join(f"[{lc}] {txt}" for lc, txt in target_v["texts"].items())
+            res = run_live_langextract(block, model_id=args.model)
+            print(res)
+            return 0
+        finally:
+            repo.close_all()
 
     if args.command == "validate":
         report = validate_database(db_path)

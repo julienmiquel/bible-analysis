@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from bible_analysis.config import DEFAULT_PORT, WEB_DIR
+from bible_analysis.config import DEFAULT_PORT, PACKAGE_DIR, WEB_DIR
 from bible_analysis.repository import BibleRepository, FilterSpec
 
 mimetypes.add_type("application/javascript", ".js")
@@ -178,6 +178,8 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
                 chap_raw = qs.get("chapter", [""])[0].strip()
                 limit = int(qs.get("limit", ["80"])[0])
                 offset = int(qs.get("offset", ["0"])[0])
+                prism_id = qs.get("prism_id", [""])[0].strip() or None
+                custom_prism = qs.get("custom_prism", [""])[0].strip()
                 res = repo.get_passage(
                     flt,
                     langs=langs,
@@ -185,9 +187,78 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
                     chapter=int(chap_raw) if chap_raw.isdigit() else None,
                     limit=limit,
                     offset=offset,
+                    prism_id=prism_id,
+                    custom_prism=custom_prism,
                 )
                 res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
                 self._send_json(res)
+                return
+
+            if path == "/api/prisms":
+                res = repo.get_prisms()
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/prism-scan":
+                prism_id = qs.get("prism_id", [""])[0].strip() or None
+                custom_q = qs.get("custom_prism", [""])[0].strip()
+                mode = qs.get("mode", ["all"])[0].strip() or "all"
+                limit = int(qs.get("limit", ["35"])[0])
+                offset = int(qs.get("offset", ["0"])[0])
+                res = repo.scan_prism(
+                    flt,
+                    prism_id=prism_id,
+                    custom_q=custom_q,
+                    langs=langs,
+                    mode=mode,
+                    limit=limit,
+                    offset=offset,
+                )
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/divergences":
+                div_cat = (qs.get("div_category", [""])[0] or qs.get("category", [""])[0]).strip()
+                book_cat = qs.get("book_category", [""])[0].strip() or None
+                div_flt = FilterSpec(
+                    testament=flt.testament,
+                    category=book_cat,
+                    book_id=flt.book_id,
+                    persona_id=flt.persona_id,
+                    persona_scope=flt.persona_scope,
+                    domain_id=flt.domain_id,
+                )
+                severity = qs.get("severity", [""])[0].strip()
+                q = qs.get("q", [""])[0].strip()
+                limit = int(qs.get("limit", ["30"])[0])
+                offset = int(qs.get("offset", ["0"])[0])
+                res = repo.get_divergences(
+                    div_flt,
+                    category=div_cat,
+                    severity=severity,
+                    query=q,
+                    langs=langs,
+                    limit=limit,
+                    offset=offset,
+                )
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/langextract/visualize":
+                viz_path = PACKAGE_DIR / "data_curated" / "langextract_audit_viz.html"
+                if not viz_path.is_file():
+                    self._send_json({"error": "Rapport HTML LangExtract non encore généré."}, HTTPStatus.NOT_FOUND)
+                    return
+                content = viz_path.read_bytes()
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(content)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(content)
                 return
 
             if path == "/api/compare":

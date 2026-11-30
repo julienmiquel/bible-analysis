@@ -121,6 +121,31 @@ def _build_fixture_db(db_path: Path) -> None:
                 ("luke", "authored", 3, "Authored"),
             ],
         )
+        fr_jhn316 = "Car Dieu a tant aimé le monde qu'il a donné son Fils unique."
+        grc_jhn316 = "Οὕτω γὰρ ἠγάπησεν ὁ Θεὸς τὸν κόσμον."
+        fr_s = fr_jhn316.index("aimé")
+        grc_s = grc_jhn316.index("ἠγάπησεν")
+        conn.execute(
+            """
+            INSERT INTO translation_divergences
+            VALUES (1, 4, 'JHN 3:16', 'lexical_flattening', 'major', 'grc', 'ἠγάπησεν',
+                    'aimer d’un amour agapè', 'Nuance agapè',
+                    'Le verbe grec exprime un don sacrificiel.', 'LUK 6:27',
+                    'love_mercy,translation_critical', 'agent_curator')
+            """
+        )
+        conn.executemany(
+            """
+            INSERT INTO langextract_spans
+            (divergence_id, verse_id, lang_code, extraction_class, extraction_text,
+             start_pos, end_pos, alignment_status, note_fr)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            [
+                (1, 4, "grc", "terme_source", "ἠγάπησεν", grc_s, grc_s + len("ἠγάπησεν"), "match_exact", "Verbe agapao"),
+                (1, 4, "fr", "aplatissement", "aimé", fr_s, fr_s + len("aimé"), "match_exact", "Verbe générique"),
+            ],
+        )
         conn.commit()
     finally:
         conn.close()
@@ -150,13 +175,19 @@ class TestHttpApiFixture(unittest.TestCase):
                     "/api/cooccurrence?topic_a=1&topic_b=3&langs=fr,es,el",
                     "/api/bible-map?topic_ids=1,3",
                     "/api/passage?book_id=42&chapter=6&langs=fr,es,el,grc",
+                    "/api/passage?book_id=43&chapter=3&prism_id=love_mercy&langs=fr,es,el,grc",
+                    "/api/prisms",
+                    "/api/prism-scan?prism_id=love_mercy",
+                    "/api/prism-scan?custom_prism=aime+vs+monde",
+                    "/api/divergences?category=lexical_flattening&severity=major",
+                    "/api/langextract/visualize",
                     "/api/compare?left=persona:moses&right=persona:jesus",
                     "/api/search?q=aime&search_lang=fr&langs=fr,es,el",
                 ):
                     with urllib.request.urlopen(base + path, timeout=5) as resp:
                         self.assertEqual(resp.status, 200)
                         body = resp.read()
-                        if path.startswith("/api/"):
+                        if path.startswith("/api/") and path != "/api/langextract/visualize":
                             payload = json.loads(body.decode("utf-8"))
                             self.assertIsInstance(payload, dict)
 
@@ -167,6 +198,38 @@ class TestHttpApiFixture(unittest.TestCase):
                     self.assertTrue(co["rationale_fr"])
                     self.assertEqual(co["verses"][0]["usfm_ref"], "JHN 3:16")
                     self.assertEqual(co["verses"][0]["texts"]["grc"][0], "Ο")
+
+                with urllib.request.urlopen(f"{base}/api/prisms", timeout=5) as resp:
+                    pr = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(pr["divergence_count"], 1)
+                    self.assertEqual(pr["span_count"], 2)
+                    self.assertGreaterEqual(len(pr["prisms"]), 8)
+
+                with urllib.request.urlopen(f"{base}/api/prism-scan?custom_prism=aime+vs+monde", timeout=5) as resp:
+                    ps = json.loads(resp.read().decode("utf-8"))
+                    self.assertTrue(ps["prism"]["is_dual"])
+                    self.assertEqual(ps["all_total"], 2)
+                    self.assertEqual(ps["both_total"], 1)
+                    self.assertEqual(len(ps["books"]), 3)
+
+                with urllib.request.urlopen(
+                    f"{base}/api/divergences?category=lexical_flattening&severity=major",
+                    timeout=5,
+                ) as resp:
+                    dv = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(dv["total"], 1)
+                    self.assertEqual(dv["items"][0]["usfm_ref"], "JHN 3:16")
+                    self.assertIn("grc", dv["items"][0]["spans_by_lang"])
+
+                with urllib.request.urlopen(
+                    f"{base}/api/passage?book_id=43&chapter=3&prism_id=love_mercy&langs=fr,es,el,grc",
+                    timeout=5,
+                ) as resp:
+                    pg = json.loads(resp.read().decode("utf-8"))
+                    v4 = pg["verses"][0]
+                    self.assertTrue(v4["prism"]["matched"])
+                    self.assertTrue(v4["prism"]["spans"]["fr"])
+                    self.assertEqual(len(v4["divergences"]), 1)
             finally:
                 srv.shutdown()
                 srv.server_close()
@@ -205,6 +268,28 @@ class TestLiveCorpusIntegration(unittest.TestCase):
             for lc in ("fr", "es", "el", "grc"):
                 self.assertIn(lc, v16["texts"])
                 self.assertTrue(v16["texts"][lc])
+
+            # Vérifie les prismes et les spans LangExtract ancrés sur le corpus réel
+            prisms_meta = repo.get_prisms()
+            self.assertGreaterEqual(prisms_meta["divergence_count"], 150)
+            self.assertGreaterEqual(prisms_meta["span_count"], 500)
+
+            dual_scan = repo.scan_prism(FilterSpec(), prism_id="duality_love_punishment", limit=15)
+            self.assertGreater(dual_scan["both_total"], 0)
+            self.assertEqual(len(dual_scan["books"]), 66)
+
+            divs = repo.get_divergences(FilterSpec(), limit=20)
+            self.assertGreaterEqual(divs["total"], 150)
+            for item in divs["items"]:
+                for lc, spans in item["spans_by_lang"].items():
+                    if lc in item["texts"]:
+                        txt = item["texts"][lc]
+                        for sp in spans:
+                            self.assertEqual(
+                                txt[sp["start_pos"] : sp["end_pos"]],
+                                sp["text"],
+                                msg=f"Span désaligné sur {item['usfm_ref']} ({lc})",
+                            )
         finally:
             repo.close()
 

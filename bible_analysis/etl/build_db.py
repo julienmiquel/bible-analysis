@@ -13,6 +13,7 @@ from pathlib import Path
 
 from bible_analysis.canon import BOOKS, VerseIndex
 from bible_analysis.config import PACKAGE_DIR, TR_DIAGNOSTIC_REFS
+from bible_analysis.divergence_scanner import build_all_divergences
 from bible_analysis.etl.download import download_all, select_editions
 from bible_analysis.etl.parse_bibles import build_canonical_verse_index, parse_edition
 from bible_analysis.etl.parse_personas import parse_personas
@@ -81,6 +82,42 @@ CREATE TABLE topic_edges_global (
     rationale_fr TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (topic_a, topic_b)
 ) WITHOUT ROWID;
+"""
+
+DIVERGENCES_SCHEMA_SQL = """
+CREATE TABLE translation_divergences (
+    divergence_id INTEGER PRIMARY KEY,
+    verse_id INTEGER NOT NULL,
+    usfm_ref TEXT NOT NULL,
+    category TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    source_lang TEXT NOT NULL,
+    source_term TEXT NOT NULL,
+    source_gloss TEXT NOT NULL,
+    title_fr TEXT NOT NULL,
+    analysis_fr TEXT NOT NULL,
+    related_usfm TEXT NOT NULL DEFAULT '',
+    prism_tags TEXT NOT NULL DEFAULT 'translation_critical',
+    source TEXT NOT NULL DEFAULT 'agent_curator'
+);
+CREATE INDEX idx_div_verse ON translation_divergences(verse_id);
+CREATE INDEX idx_div_cat_sev ON translation_divergences(category, severity);
+
+CREATE TABLE langextract_spans (
+    span_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    divergence_id INTEGER NOT NULL,
+    verse_id INTEGER NOT NULL,
+    lang_code TEXT NOT NULL,
+    extraction_class TEXT NOT NULL,
+    extraction_text TEXT NOT NULL,
+    start_pos INTEGER NOT NULL,
+    end_pos INTEGER NOT NULL,
+    alignment_status TEXT NOT NULL,
+    note_fr TEXT NOT NULL DEFAULT '',
+    FOREIGN KEY (divergence_id) REFERENCES translation_divergences(divergence_id) ON DELETE CASCADE
+);
+CREATE INDEX idx_lxs_verse_lang ON langextract_spans(verse_id, lang_code);
+CREATE INDEX idx_lxs_div ON langextract_spans(divergence_id);
 """
 
 SCHEMA_SQL = (
@@ -162,6 +199,7 @@ CREATE TABLE macro_domains (
 );
 """
     + TOPICS_SCHEMA_SQL
+    + DIVERGENCES_SCHEMA_SQL
     + """
 CREATE TABLE personas (
     persona_id TEXT PRIMARY KEY,
@@ -342,6 +380,65 @@ def _prepare_topics_and_domains(
             vt_rows.append((t.topic_id, vid, w))
 
     return topic_rows, topic_fts_rows, vt_rows, topic_verse_count, topic_key_by_id
+
+
+def _insert_divergences(conn: sqlite3.Connection) -> dict[str, int]:
+    """Construit les tables translation_divergences / langextract_spans et exporte JSONL + HTML."""
+    curated_dir = PACKAGE_DIR / "data_curated"
+    agent_json = curated_dir / "agent_philology_divergences.json"
+    jsonl_path = curated_dir / "langextract_divergences.jsonl"
+    html_path = curated_dir / "langextract_audit_viz.html"
+
+    records, verified_spans, lx_stats = build_all_divergences(
+        conn,
+        agent_json_path=agent_json,
+        jsonl_path=jsonl_path,
+        html_path=html_path,
+    )
+    div_rows = []
+    for idx, rec in enumerate(records, start=1):
+        div_rows.append((
+            idx,
+            int(rec["verse_id"]),
+            str(rec["usfm_ref"]),
+            str(rec["category"]),
+            str(rec["severity"]),
+            str(rec["source_lang"]),
+            str(rec["source_term"]),
+            str(rec["source_gloss"]),
+            str(rec["title_fr"]),
+            str(rec["analysis_fr"]),
+            str(rec.get("related_usfm") or ""),
+            ",".join(str(x) for x in rec.get("prism_tags", ["translation_critical"])),
+            str(rec.get("source") or "agent_curator"),
+        ))
+    conn.executemany(
+        "INSERT INTO translation_divergences VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        div_rows,
+    )
+    span_rows = []
+    for sp in verified_spans:
+        span_rows.append((
+            int(sp["divergence_idx"]) + 1,
+            int(sp["verse_id"]),
+            str(sp["lang_code"]),
+            str(sp["extraction_class"]),
+            str(sp["extraction_text"]),
+            int(sp["start_pos"]),
+            int(sp["end_pos"]),
+            str(sp["alignment_status"]),
+            str(sp["note_fr"]),
+        ))
+    conn.executemany(
+        "INSERT INTO langextract_spans(divergence_id, verse_id, lang_code, extraction_class, extraction_text, start_pos, end_pos, alignment_status, note_fr) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        span_rows,
+    )
+    return {
+        "divergences": len(div_rows),
+        "spans_grounded": len(span_rows),
+        "spans_rejected": lx_stats.get("rejected", 0),
+        "docs": lx_stats.get("docs", 0),
+    }
 
 
 def _build_global_edges(
@@ -562,6 +659,7 @@ def run_ingest(
             topic_key_by_id=topic_key_by_id,
             typed_edges=typed_edges,
         )
+        _insert_divergences(conn)
         conn.execute("ANALYZE")
         conn.commit()
     finally:
@@ -689,4 +787,46 @@ def run_refresh_topics(data_dir: Path, db_path: Path) -> Path:
     elapsed = time.monotonic() - t0
     size_mb = db_path.stat().st_size / (1024 * 1024)
     print(f"[OK] Sujets rafraîchis en {elapsed:.1f}s -> {db_path} ({size_mb:.1f} Mo)")
+    return db_path
+
+
+def run_build_divergences(data_dir: Path, db_path: Path) -> Path:
+    """Reconstruit les tables de divergences philologiques et exports langextract sans toucher aux Bibles/sujets."""
+    if not db_path.exists():
+        raise FileNotFoundError(f"Base introuvable: {db_path}. Lancer d'abord 'ingest'.")
+
+    t0 = time.monotonic()
+    work_db = Path("/tmp/bible_div.db")
+    for sidecar in (work_db, Path(str(work_db) + "-wal"), Path(str(work_db) + "-shm")):
+        if sidecar.exists():
+            sidecar.unlink()
+
+    shutil.copyfile(db_path, work_db)
+    conn = sqlite3.connect(str(work_db))
+    try:
+        conn.execute("PRAGMA journal_mode = DELETE")
+        conn.execute("PRAGMA synchronous = OFF")
+        conn.execute("PRAGMA temp_store = MEMORY")
+        conn.execute("PRAGMA cache_size = -16000")
+        conn.execute("DROP TABLE IF EXISTS langextract_spans")
+        conn.execute("DROP TABLE IF EXISTS translation_divergences")
+        conn.executescript(DIVERGENCES_SCHEMA_SQL)
+        div_stats = _insert_divergences(conn)
+        conn.execute("ANALYZE")
+        conn.commit()
+        print(f"  - LangExtract + Scanner: {div_stats}", flush=True)
+    finally:
+        conn.close()
+
+    tmp_db = db_path.with_name(db_path.name + ".tmp")
+    shutil.copyfile(work_db, tmp_db)
+    work_db.unlink()
+    for ext in ("-wal", "-shm"):
+        old_p = Path(str(db_path) + ext)
+        if old_p.exists():
+            old_p.unlink()
+    os.replace(tmp_db, db_path)
+
+    elapsed = time.monotonic() - t0
+    print(f"[OK] Divergences & artefacts LangExtract mis à jour en {elapsed:.1f}s -> {db_path}")
     return db_path
