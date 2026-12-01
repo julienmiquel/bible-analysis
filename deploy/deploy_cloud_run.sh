@@ -17,8 +17,8 @@ cd "$REPO_ROOT"
 
 export CLOUDSDK_PYTHON="${CLOUDSDK_PYTHON:-python3}"
 GCLOUD_BIN="$(command -v gcloud || true)"
-if [ -z "$GCLOUD_BIN" ] && [ -x "/home/claude/.local/google-cloud-sdk/bin/gcloud" ]; then
-  GCLOUD_BIN="/home/claude/.local/google-cloud-sdk/bin/gcloud"
+if [ -z "$GCLOUD_BIN" ] && [ -x "$HOME/.local/google-cloud-sdk/bin/gcloud" ]; then
+  GCLOUD_BIN="$HOME/.local/google-cloud-sdk/bin/gcloud"
 fi
 if [ -z "$GCLOUD_BIN" ]; then
   echo "Erreur: gcloud introuvable." >&2

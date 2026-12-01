@@ -37,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_emb = sub.add_parser("build-embeddings", help="Génère les embeddings 256D et la projection 3D du corpus")
     p_emb.add_argument("--backend", choices=("auto", "vertex", "svd"), default="auto")
-    p_emb.add_argument("--project", default="dev-jmb", help="ID du projet GCP Vertex AI")
+    p_emb.add_argument("--project", default="", help="ID du projet GCP Vertex AI (défaut: $GOOGLE_CLOUD_PROJECT)")
     p_emb.add_argument("--location", default="us-central1", help="Région Vertex AI")
 
     p_lx = sub.add_parser("langextract-run", help="Exécute google/langextract (lx.extract) sur une référence USFM")

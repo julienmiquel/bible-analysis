@@ -27,3 +27,4 @@ Third-Party Datasets & Attributions (downloaded at ingest time, not bundled):
 - Speaker Quotations dataset: Clear Bible & Faith Comes By Hearing (Clear-Bible/speaker-quotations, CC BY 4.0)
 - Nave's Topical Dictionary & BibleData Person-Verse mappings: BradyStephenson/bible-data (CC BY 4.0 / Public Domain)
 - Multilingual MT-TR-66 aligned texts: BibleNLP/ebible, scrollmapper/bible_databases, getbible/v2 (Public Domain / CC licenses per edition metadata)
+- Deuterocanonical / LXX alignments & world traditions: Public-domain texts via BibleNLP/ebible (`vref.txt`); `world_traditions_corpus.json` contains original multilingual analytical syntheses and public-domain classical excerpts (zero verbatim copyrighted modern text)

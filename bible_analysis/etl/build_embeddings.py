@@ -46,7 +46,7 @@ def _primary_tradition_for_book(book_id: int) -> str:
 
 
 def _fetch_gcloud_token() -> str:
-    gcloud_bin = shutil.which("gcloud") or "/home/claude/.local/google-cloud-sdk/bin/gcloud"
+    gcloud_bin = shutil.which("gcloud") or str(Path.home() / ".local/google-cloud-sdk/bin/gcloud")
     env = {**os.environ, "CLOUDSDK_PYTHON": os.environ.get("CLOUDSDK_PYTHON", "python3")}
     return subprocess.check_output([gcloud_bin, "auth", "print-access-token"], env=env, text=True).strip()
 
@@ -321,7 +321,7 @@ def _load_curated_topic_keys() -> set[str]:
 def run_build_embeddings(
     db_path: Path | None = None,
     backend: str = "auto",
-    project_id: str = "dev-jmb",
+    project_id: str = "",
     location: str = "us-central1",
 ) -> dict[str, Any]:
     """Construit atomiquement concept_embeddings, embedding_neighbors et embedding_meta."""
@@ -493,14 +493,26 @@ def run_build_embeddings(
         if backend == "svd":
             raw_vecs = _embed_svd_offline(all_cards)
         else:
-            try:
-                raw_vecs = _embed_vertex_ai(all_cards, project_id=project_id, location=location)
-                model_used = "gemini-embedding-001"
-            except Exception as exc:  # noqa: BLE001
+            eff_project = (
+                project_id
+                or os.environ.get("GOOGLE_CLOUD_PROJECT")
+                or os.environ.get("GCP_PROJECT_ID")
+                or ""
+            )
+            if not eff_project:
                 if backend == "vertex":
-                    raise
-                print(f"  [!] Vertex AI indisponible ({exc}), repli SVD hors ligne.", flush=True)
+                    raise ValueError("Spécifier --project ou GOOGLE_CLOUD_PROJECT pour --backend vertex")
+                print("  [!] Projet GCP non défini, repli SVD hors ligne.", flush=True)
                 raw_vecs = _embed_svd_offline(all_cards)
+            else:
+                try:
+                    raw_vecs = _embed_vertex_ai(all_cards, project_id=eff_project, location=location)
+                    model_used = "gemini-embedding-001"
+                except Exception as exc:  # noqa: BLE001
+                    if backend == "vertex":
+                        raise
+                    print(f"  [!] Vertex AI indisponible ({exc}), repli SVD hors ligne.", flush=True)
+                    raw_vecs = _embed_svd_offline(all_cards)
 
         n_ch = len(chapter_cards)
         n_ct = len(core_topic_cards)

@@ -29,17 +29,17 @@ flowchart LR
 
 ### 1.1 Socle canonique homogène (`MT-TR-66`)
 
-Avant toute analyse thématique, [parse_bibles.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/etl/parse_bibles.py) projette toutes les traductions sur une grille unique de **66 livres** et **31 102 versets canoniques** (`verse_id` `1..31102`) issue de l'indexation traditionnelle Texte Massorétique (AT, 39 livres) + Textus Receptus (NT, 27 livres) :
+Avant toute analyse thématique, [parse_bibles.py](../bible_analysis/etl/parse_bibles.py) projette toutes les traductions sur une grille unique de **66 livres** et **31 102 versets canoniques** (`verse_id` `1..31102`) issue de l'indexation traditionnelle Texte Massorétique (AT, 39 livres) + Textus Receptus (NT, 27 livres) :
 
 - **Fichiers `scrollmapper_json` et `getbible_json`** : mappage direct par `(book_id, chapter, verse)`.
 - **Fichiers `ebible_txt`** (`fra-fra_fob.txt`, `grc-grctr.txt`, `deu-deu1951.txt`, `rus-russyn.txt`) : alignement ligne par ligne contre `vref.txt` (41 899 lignes incluant titres de Psaumes et deutérocanoniques ignorés hors canon 66), avec gestion explicite des marqueurs `<range>` rattachés au verset précédent du même chapitre (`↳ ...`).
-- **Audit philologique automatique** ([validate_corpus.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/validate_corpus.py)) : contrôle la présence des **16 versets diagnostiques du Textus Receptus** (`MAT 17:21`, `ACT 8:37`, `1JN 5:7` non retenu si absent — liste `TR_DIAGNOSTIC_REFS` — sur `16/16` points de contrôle dans toutes les éditions contenant le NT), ainsi que `WLC` pour l'AT hébreu (`23 011` versets).
+- **Audit philologique automatique** ([validate_corpus.py](../bible_analysis/validate_corpus.py)) : contrôle la présence des **16 versets diagnostiques du Textus Receptus** (`MAT 17:21`, `ACT 8:37`, `1JN 5:7` non retenu si absent — liste `TR_DIAGNOSTIC_REFS` — sur `16/16` points de contrôle dans toutes les éditions contenant le NT), ainsi que `WLC` pour l'AT hébreu (`23 011` versets).
 
 ---
 
 ### 1.2 Ancrage Sujet ↔ Verset (concordances humaines ouvertes)
 
-Dans [parse_topics.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/etl/parse_topics.py) :
+Dans [parse_topics.py](../bible_analysis/etl/parse_topics.py) :
 
 - **Source principale** : `topical-bible.csv` (`christianpure/bible-data` / OpenBible.info, CC BY 4.0) fournit **6 699 sujets** et leurs références OSIS associées à un score communautaire de pertinence (`openbible_score` → `weight`).
 - **Résolution canonique** : chaque référence ou plage OSIS (ex. `John.3.16-John.3.18`) est étendue par `VerseIndex.expand_osis_spec()` en `verse_id` canoniques (avec déduplication en conservant le poids maximal), produisant **221 272 liens `(topic_id, verse_id, weight)`** (`0` référence non résolue).
@@ -51,7 +51,7 @@ Dans [parse_topics.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/e
 
 ### 1.3 Signatures lexicales multilingues : score $\text{PMI} \times \sqrt{\text{TF}}$
 
-Dans [multilingual_topics.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/multilingual_topics.py) (`compute_multilingual_signatures`), pour chacune des 5 langues prioritaires/analytiques (`fr`, `es`, `el`, `grc`, `en`) :
+Dans [multilingual_topics.py](../bible_analysis/multilingual_topics.py) (`compute_multilingual_signatures`), pour chacune des 5 langues prioritaires/analytiques (`fr`, `es`, `el`, `grc`, `en`) :
 
 1. **Normalisation & filtrage lexical** :
    - Mise en minuscules, décomposition Unicode NFD et suppression des marques diacritiques (`Mn`) via `strip_diacritics()`, plus normalisation du sigma final grec (`ς` → `σ`) ;
@@ -70,7 +70,7 @@ Les 5 termes ayant le score positif le plus élevé sont stockés dans `keywords
 
 ### 1.4 Étiquettes multilingues et classification en 16 macro-domaines
 
-Dans [topic_lexicon.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/topic_lexicon.py), [multilingual_topics.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/multilingual_topics.py) et [build_db.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/etl/build_db.py) :
+Dans [topic_lexicon.py](../bible_analysis/topic_lexicon.py), [multilingual_topics.py](../bible_analysis/multilingual_topics.py) et [build_db.py](../bible_analysis/etl/build_db.py) :
 
 - **Traduction des intitulés (`translate_topic_labels`)** en cascade à 3 niveaux :
   1. **Dictionnaire curé (`CURATED_TOPICS`)** : traductions théologiques exactes en `FR / ES / EL / EN` pour les thèmes fondamentaux (*La Grâce*, *L'Alliance*, *Nouvelle naissance*, *Sermon sur la montagne*, etc.) ;
@@ -80,13 +80,13 @@ Dans [topic_lexicon.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/
   3. **Repli contextuel** : titre anglais accompagné des 2 premiers mots-clés PMI extraits des versets dans la langue cible.
 - **Classification en 16 macro-domaines (`MACRO_DOMAINS`)** en 2 passes :
   - **Passe 1 (`classify_domain`)** : recherche dans `CURATED_TOPICS`, puis appariement par règles de radicaux anglais (`DOMAIN_KEYWORD_RULES`) ;
-  - **Passe 2 ([build_db.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/etl/build_db.py#L258-L268))** : les sujets tombés dans le domaine par défaut (`wisdom_ethics`) sont réaffectés par **vote majoritaire des domaines de leurs voisins co-occurrents** sur les 25 premiers versets du sujet.
+  - **Passe 2 ([build_db.py](../bible_analysis/etl/build_db.py#L258-L268))** : les sujets tombés dans le domaine par défaut (`wisdom_ethics`) sont réaffectés par **vote majoritaire des domaines de leurs voisins co-occurrents** sur les 25 premiers versets du sujet.
 
 ---
 
 ### 1.5 Attribution des personnages et de leurs propos
 
-Dans [personas.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/personas.py) et [parse_personas.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/etl/parse_personas.py), **38 personnages normalisés** sont modélisés avec 4 périmètres distincts :
+Dans [personas.py](../bible_analysis/personas.py) et [parse_personas.py](../bible_analysis/etl/parse_personas.py), **38 personnages normalisés** sont modélisés avec 4 périmètres distincts :
 
 | Rôle | Source & règle d'attribution | Exemples clés |
 |---|---|---|
@@ -99,7 +99,7 @@ Dans [personas.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/perso
 
 ### 1.6 Graphe de co-occurrences, carte canonique, comparateur & FTS5
 
-Dans [build_db.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/etl/build_db.py) et [repository.py](file:///home/claude/dev/Bible%20Analysis/bible_analysis/repository.py) :
+Dans [build_db.py](../bible_analysis/etl/build_db.py) et [repository.py](../bible_analysis/repository.py) :
 
 - **Graphe global pré-calculé (`topic_edges_global`)** : **826 641 arêtes** entre paires de sujets partageant au moins 2 versets (`shared >= 2`), pondérées par :
 
