@@ -65,6 +65,7 @@ L'application combine un **socle déterministe et SQLite/FTS5** (zéro LLM en te
    - **Garantie droits d'auteur (Tradition toltèque)** : `202 TOL4` (*Les Accords Toltèques*) est une **synthèse analytique et comparative originale** (aucune reproduction verbatim d'ouvrage sous copyright), associée aux discours nahuas du domaine public *Huehuetlahtolli* (`203 HUEH`) ;
    - **Comparateur inter-traditions** (`tradition:catholic` vs `tradition:protestant`, `tradition:toltec` vs `tradition:greek_philosophy`, etc.) et interface web adaptative mobile (`styles.css`, barre `#traditionBar` / sélecteur `#traditionSelect`).
 6. **Curation multilingue (`bible-topic-curator`)** : **420 sujets prioritaires** et **100 arêtes de co-occurrence typées** (`fulfillment`, `contrast`, `cause_effect`, `complement`, `attribute`, `illustration`), calculées sur versets partagés (`810 014` arêtes globales).
+7. **Espace Conceptuel 3D (`🌌 Espace 3D`, [embeddings_3d.js](bible_analysis/web/embeddings_3d.js) & [build_embeddings.py](bible_analysis/etl/build_embeddings.py))** : embeddings **`gemini-embedding-001` 256-D** (Vertex AI) sur l'ensemble du corpus multi-traditions soit **`9 293` entités** (`1 431` chapitres, `7 713` sujets, `96` livres, `53` personnages/penseurs) et **`137 570` ponts sémantiques cosinus**, projetés sur une variété 3D (*Spectral k-NN + PCA + Force*), regroupés en **16 constellations K-Means sphériques** et explorables via `/api/embeddings/space` et `/api/embeddings/neighbors`.
 
 > Voir la documentation complète dans **[docs/METHODOLOGIE_ET_EVOLUTIONS.md](docs/METHODOLOGIE_ET_EVOLUTIONS.md)** pour le détail des formules, le pipeline LangExtract et les pistes d'évolution.
 
@@ -84,10 +85,13 @@ python3 -m bible_analysis ingest --tier full
 # 3. Générer et ancrer les divergences LangExtract (JSONL, HTML & tables SQLite)
 .venv/bin/python -m bible_analysis build-divergences
 
-# 4. Auditer l'homogénéité MT-TR-66, les traditions (13), les livres (96) et les personnages
+# 4. Générer les embeddings 256-D & la projection 3D (Vertex AI gemini-embedding-001 ou --backend svd hors ligne)
+.venv/bin/python -m bible_analysis build-embeddings --backend vertex --project VOTRE_PROJECT_ID
+
+# 5. Auditer l'homogénéité MT-TR-66, les traditions (13), les livres (96), les personnages et l'espace 3D
 .venv/bin/python -m bible_analysis validate
 
-# 5. Lancer l'interface web interactive (port 8085 par défaut)
+# 6. Lancer l'interface web interactive (port 8085 par défaut)
 .venv/bin/python -m bible_analysis serve --port 8085
 ```
 
@@ -112,8 +116,8 @@ BIBLE_RUN_CORPUS_TESTS=1 .venv/bin/python -m unittest discover -s tests -p "test
 
 Le projet est prêt pour **Google Cloud Run Always Free Tier** sans dépendances Python externes au runtime (`python:3.12-slim`, base SQLite embarquée en lecture seule `BIBLE_DB_IMMUTABLE=1`, compression HTTP `gzip` activée au-dessus de `1 Ko` pour préserver le quota d'egress `1 Go/mois`) :
 
-- **Région & ressources** : `us-central1`, `min-instances=0`, `max-instances=2`, `1 vCPU`, `512Mi` RAM, `concurrency=40`, `--cpu-throttling`, port `$PORT` (`8080`).
-- **Stockage Artifact Registry Free Tier (`< 0,5 Go`)** : le script nettoie automatiquement les anciennes révisions d'image pour ne conserver que la dernière image active (~`115 Mo` compressés).
+- **Région & ressources** : `us-central1`, `min-instances=0`, `max-instances=1`, `1 vCPU`, `512Mi` RAM, `concurrency=40`, `--cpu-throttling`, port `$PORT` (`8080`).
+- **Stockage Artifact Registry Free Tier (`< 0,5 Go`)** : le script nettoie automatiquement les anciennes révisions d'image pour conserver l'image active (~`190 Mo` compressés, `< 0,5 Go` au total sur le dépôt).
 
 ```bash
 # Se connecter une fois puis déployer en une commande :

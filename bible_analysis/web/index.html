@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Bible Analysis — Atlas Thématique Multilingue (MT-TR-66)</title>
-  <link rel="stylesheet" href="/styles.css?v=4" />
+  <link rel="stylesheet" href="/styles.css?v=5" />
 </head>
 <body>
   <header class="topbar">
@@ -106,6 +106,7 @@
 
     <nav class="tabs-nav" aria-label="Vues principales">
       <button type="button" class="tab-btn active" data-tab="network" data-i18n="tabNetwork">🕸️ Réseau des sujets</button>
+      <button type="button" class="tab-btn" data-tab="space3d" data-i18n="tabSpace3d">🌌 Espace 3D</button>
       <button type="button" class="tab-btn" data-tab="map" data-i18n="tabMap">🗺️ Fresque & Cartographie</button>
       <button type="button" class="tab-btn" data-tab="reader" data-i18n="tabReader">📖 Lecteur & Prismes</button>
       <button type="button" class="tab-btn" data-tab="divergences" data-i18n="tabDivergences">🔍 Traductions & Incohérences</button>
@@ -173,6 +174,60 @@
             </div>
           </div>
           <div id="inspectorContent" class="inspector-content hidden"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ONGLET 1BIS : ESPACE SÉMANTIQUE 3D (EMBEDDINGS 256D) -->
+    <section id="tab-space3d" class="tab-panel">
+      <div class="network-layout space3d-layout">
+        <div class="graph-stage space3d-stage">
+          <div class="graph-toolbar space3d-toolbar">
+            <select id="space3dModeSelect" title="Mode 3D">
+              <option value="topics" selected data-i18n="space3dModeTopics">Concepts / Sujets</option>
+              <option value="chapters" data-i18n="space3dModeChapters">Chapitres du corpus (1 431)</option>
+              <option value="books_personas" data-i18n="space3dModeBooksPersonas">Livres & Penseurs</option>
+              <option value="mixed" data-i18n="space3dModeMixed">Mixte Concepts + Livres</option>
+            </select>
+            <label class="inline-ctrl">
+              <span data-i18n="space3dColorBy">Couleur :</span>
+              <select id="space3dColorSelect">
+                <option value="domain" selected data-i18n="space3dColorDomain">Domaine (16)</option>
+                <option value="tradition" data-i18n="space3dColorTradition">Tradition / Canon</option>
+                <option value="cluster" data-i18n="space3dColorCluster">Cluster IA (16)</option>
+              </select>
+            </label>
+            <label class="inline-ctrl">
+              <span data-i18n="space3dLimit">Densité :</span>
+              <input id="space3dLimitSlider" type="range" min="100" max="600" step="25" value="320" />
+              <strong id="space3dLimitVal">320</strong>
+            </label>
+            <button id="btnSpace3dEdges" class="chip-btn active" type="button" data-i18n="space3dEdgesToggle">Ponts 3D</button>
+            <input id="space3dSearchInput" type="search" class="toolbar-search" data-i18n-ph="space3dSearchPlaceholder" placeholder="Projeter un concept (ex: Logos, Sagesse)…" />
+            <div class="zoom-group">
+              <button id="btnSpace3dAutoRotate" class="ghost-btn" type="button" data-i18n="space3dAutoRotate">⟳ Orbite</button>
+              <button id="btnSpace3dZoomOut" class="ghost-btn icon-btn" type="button" title="Zoom -">−</button>
+              <button id="btnSpace3dZoomIn" class="ghost-btn icon-btn" type="button" title="Zoom +">+</button>
+              <button id="btnSpace3dReset" class="ghost-btn" type="button" data-i18n="centerGraph">⌖ Centrer</button>
+            </div>
+            <span id="space3dStatsBadge" class="status-pill space3d-badge">…</span>
+            <span class="graph-hint" data-i18n="space3dHint">Glisser: pivoter 3D · Shift+glisser: déplacer · Clic: inspecter</span>
+          </div>
+          <canvas id="space3dCanvas"></canvas>
+          <div id="space3dTooltip" class="canvas-tooltip hidden"></div>
+          <div id="space3dClusterLegend" class="domain-legend"></div>
+        </div>
+
+        <aside id="space3dInspector" class="inspector-drawer">
+          <div id="space3dInspectorEmpty" class="inspector-empty">
+            <h3 data-i18n="space3dEmptyTitle">Atlas Sémantique 3D (Embeddings 256D)</h3>
+            <p data-i18n="space3dEmptyBody">Explorez les concepts, chapitres, livres et penseurs projetés dans l'espace vectoriel 3D (gemini-embedding-001). Faites glisser pour tourner, molette/pincement pour zoomer et cliquez sur un astre pour voir ses plus proches voisins cosinus à travers toutes les traditions.</p>
+            <div class="top-topics-quick">
+              <h4 data-i18n="space3dClustersTitle">Constellations détectées</h4>
+              <div id="space3dQuickClusters" class="quick-topic-list"></div>
+            </div>
+          </div>
+          <div id="space3dInspectorContent" class="inspector-content hidden"></div>
         </aside>
       </div>
     </section>
@@ -389,14 +444,16 @@
   <nav class="mobile-bottom-nav" aria-label="Navigation principale mobile">
     <button type="button" class="tab-btn" data-tab="reader"><span class="m-tab-ico">📖</span><span data-i18n="tabShortReader">Lire</span></button>
     <button type="button" class="tab-btn active" data-tab="network"><span class="m-tab-ico">🕸️</span><span data-i18n="tabShortNetwork">Réseau</span></button>
+    <button type="button" class="tab-btn" data-tab="space3d"><span class="m-tab-ico">🌌</span><span data-i18n="tabShort3d">3D</span></button>
     <button type="button" class="tab-btn" data-tab="map"><span class="m-tab-ico">🗺️</span><span data-i18n="tabShortMap">Carte</span></button>
     <button type="button" class="tab-btn" data-tab="divergences"><span class="m-tab-ico">🔍</span><span data-i18n="tabShortDiv">Audit</span></button>
     <button type="button" class="tab-btn" data-tab="compare"><span class="m-tab-ico">⚖️</span><span data-i18n="tabShortCompare">Comparer</span></button>
   </nav>
 
-  <script src="/i18n.js?v=4"></script>
-  <script src="/graph_canvas.js?v=4"></script>
-  <script src="/bible_map.js?v=4"></script>
-  <script src="/app.js?v=4"></script>
+  <script src="/i18n.js?v=5"></script>
+  <script src="/graph_canvas.js?v=5"></script>
+  <script src="/bible_map.js?v=5"></script>
+  <script src="/embeddings_3d.js?v=5"></script>
+  <script src="/app.js?v=5"></script>
 </body>
 </html>

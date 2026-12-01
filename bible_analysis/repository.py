@@ -6,6 +6,7 @@ import math
 import os
 import re
 import sqlite3
+import struct
 import threading
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -25,6 +26,32 @@ from bible_analysis.prisms import (
 from bible_analysis.traditions import EXTENDED_BOOK_CATEGORIES
 
 _FTS_TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
+_CLUSTER_PALETTE: tuple[str, ...] = (
+    "#2563eb", "#7c3aed", "#db2777", "#dc2626",
+    "#ea580c", "#d97706", "#16a34a", "#0d9488",
+    "#0284c7", "#4f46e5", "#9333ea", "#be123c",
+    "#059669", "#65a30d", "#0891b2", "#b45309",
+)
+
+
+def _q8_cosine(blob_a: bytes, blob_b: bytes) -> float:
+    if not blob_a or not blob_b or len(blob_a) != len(blob_b):
+        return 0.0
+    fmt = f"{len(blob_a)}b"
+    va = struct.unpack(fmt, blob_a)
+    vb = struct.unpack(fmt, blob_b)
+    dot = 0
+    na = 0
+    nb = 0
+    for a, b in zip(va, vb):
+        dot += a * b
+        na += a * a
+        nb += b * b
+    if na <= 0 or nb <= 0:
+        return 0.0
+    return dot / math.sqrt(na * nb)
+
+
 _LATIN_FOLD_TABLE = str.maketrans({
     "à": "a", "á": "a", "â": "a", "ä": "a", "ã": "a", "å": "a",
     "é": "e", "è": "e", "ê": "e", "ë": "e",
@@ -170,6 +197,7 @@ class BibleRepository:
         self._topic_labels_cache: dict[int, dict[str, Any]] | None = None
         self._compare_cache: dict[tuple[str, str, str], dict[str, Any]] = {}
         self._prism_page_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
+        self._embedding_space_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
 
     def _get_verse_bc_and_books(
         self,
@@ -2278,4 +2306,589 @@ class BibleRepository:
             "by_category": by_category,
             "by_severity": by_severity,
             "items": items,
+        }
+
+    def get_embedding_space(
+        self,
+        flt: FilterSpec,
+        mode: str = "topics",
+        limit: int = 320,
+        min_sim: float = 0.58,
+        query: str = "",
+    ) -> dict[str, Any]:
+        """Retourne les coordonnées 3D (x, y, z) des concepts/chapitres/livres/penseurs et leurs ponts sémantiques."""
+        eff_mode = mode if mode in ("topics", "chapters", "books_personas", "mixed") else "topics"
+        limit = max(50, min(800, int(limit)))
+        min_sim = max(0.25, min(0.95, float(min_sim)))
+        clean_q = query.strip()
+
+        cache_key = (flt, eff_mode, limit, round(min_sim, 2), clean_q)
+        with self._lock:
+            cached = self._embedding_space_cache.get(cache_key)
+            if cached is not None:
+                return cached
+
+        conn = self._conn()
+        try:
+            meta_rows = conn.execute("SELECT key, value FROM embedding_meta").fetchall()
+            has_row = conn.execute("SELECT 1 FROM concept_embeddings LIMIT 1").fetchone()
+        except sqlite3.OperationalError:
+            return {"meta": {}, "points": [], "edges": [], "clusters": []}
+
+        if not has_row:
+            return {"meta": {}, "points": [], "edges": [], "clusters": []}
+
+        emb_meta = {str(r[0]): str(r[1]) for r in meta_rows}
+        domain_colors = {
+            str(r["domain_id"]): str(r["color_hex"])
+            for r in conn.execute("SELECT domain_id, color_hex FROM macro_domains").fetchall()
+        }
+        trad_colors: dict[str, str] = {}
+        try:
+            trad_colors = {
+                str(r["tradition_id"]): str(r["color_hex"])
+                for r in conn.execute("SELECT tradition_id, color_hex FROM traditions").fetchall()
+            }
+        except sqlite3.OperationalError:
+            pass
+
+        bf = self._resolve_book_only_filter(conn, flt)
+        active_bids: list[int] | None = None
+        fv_vids: set[int] | None = None
+        if bf is not None:
+            active_bids = bf[0]
+        elif flt.has_verse_filter():
+            fv_sql, fv_params = _filtered_verse_sql(flt)
+            fv_vids = {int(r[0]) for r in conn.execute(fv_sql, fv_params)}
+
+        def _fetch_topic_rows(max_rows: int) -> list[tuple[sqlite3.Row, int]]:
+            out_pairs: list[tuple[sqlite3.Row, int]] = []
+            if not flt.has_verse_filter():
+                dom_w = "AND domain_id = ?" if flt.domain_id else ""
+                dom_p = [flt.domain_id] if flt.domain_id else []
+                for r in conn.execute(
+                    f"""
+                    SELECT entity_type, entity_id, label_fr, label_es, label_el, label_en,
+                           domain_id, tradition_id, book_id, chapter, weight, cluster_id, x, y, z, vec_q8
+                    FROM concept_embeddings
+                    WHERE entity_type = 'topic' {dom_w}
+                    ORDER BY weight DESC
+                    LIMIT ?
+                    """,
+                    [*dom_p, max_rows],
+                ):
+                    out_pairs.append((r, int(r["weight"])))
+                return out_pairs
+
+            counts_by_tid: dict[int, int] = {}
+            if bf is not None and self._check_has_book_topics(conn):
+                if active_bids:
+                    b_ph = ",".join("?" for _ in active_bids)
+                    dom_j = "JOIN topics t ON t.topic_id = bt.topic_id" if flt.domain_id else ""
+                    dom_w = "AND t.domain_id = ?" if flt.domain_id else ""
+                    dom_p = [flt.domain_id] if flt.domain_id else []
+                    for tid_r, vc_r in conn.execute(
+                        f"SELECT bt.topic_id, SUM(bt.verse_count) AS vc FROM book_topics bt {dom_j} "
+                        f"WHERE bt.book_id IN ({b_ph}) {dom_w} GROUP BY bt.topic_id ORDER BY vc DESC LIMIT ?",
+                        [*active_bids, *dom_p, max_rows],
+                    ):
+                        counts_by_tid[int(tid_r)] = int(vc_r)
+            else:
+                fv_sql_l, fv_params_l = _filtered_verse_sql(flt)
+                dom_j = "JOIN topics t ON t.topic_id = vt.topic_id" if flt.domain_id else ""
+                dom_w = "WHERE t.domain_id = ?" if flt.domain_id else ""
+                dom_p = [flt.domain_id] if flt.domain_id else []
+                for tid_r, vc_r in conn.execute(
+                    f"WITH fv AS ({fv_sql_l}) SELECT vt.topic_id, COUNT(*) AS vc "
+                    f"FROM fv JOIN verse_topics vt ON vt.verse_id = fv.verse_id {dom_j} {dom_w} "
+                    f"GROUP BY vt.topic_id ORDER BY vc DESC LIMIT ?",
+                    [*fv_params_l, *dom_p, max_rows],
+                ):
+                    counts_by_tid[int(tid_r)] = int(vc_r)
+
+            if not counts_by_tid:
+                return []
+            ordered_ids = list(counts_by_tid.keys())
+            id_strs = [str(x) for x in ordered_ids]
+            sph = ",".join("?" for _ in id_strs)
+            ce_map = {
+                str(r["entity_id"]): r
+                for r in conn.execute(
+                    f"""
+                    SELECT entity_type, entity_id, label_fr, label_es, label_el, label_en,
+                           domain_id, tradition_id, book_id, chapter, weight, cluster_id, x, y, z, vec_q8
+                    FROM concept_embeddings
+                    WHERE entity_type = 'topic' AND entity_id IN ({sph})
+                    """,
+                    id_strs,
+                )
+            }
+            for tid in ordered_ids:
+                r = ce_map.get(str(tid))
+                if r is not None:
+                    out_pairs.append((r, counts_by_tid[tid]))
+            return out_pairs
+
+        def _fetch_chapter_rows() -> list[tuple[sqlite3.Row, int]]:
+            if active_bids is not None:
+                if not active_bids:
+                    return []
+                b_ph = ",".join("?" for _ in active_bids)
+                dom_w = "AND domain_id = ?" if flt.domain_id else ""
+                dom_p = [flt.domain_id] if flt.domain_id else []
+                return [
+                    (r, int(r["weight"]))
+                    for r in conn.execute(
+                        f"""
+                        SELECT entity_type, entity_id, label_fr, label_es, label_el, label_en,
+                               domain_id, tradition_id, book_id, chapter, weight, cluster_id, x, y, z, vec_q8
+                        FROM concept_embeddings
+                        WHERE entity_type = 'chapter' AND book_id IN ({b_ph}) {dom_w}
+                        ORDER BY book_id ASC, chapter ASC
+                        """,
+                        [*active_bids, *dom_p],
+                    )
+                ]
+            if fv_vids is not None:
+                if not fv_vids:
+                    return []
+                fv_sql_l, fv_params_l = _filtered_verse_sql(flt)
+                allowed_bc = {
+                    (int(r[0]), int(r[1])): int(r[2])
+                    for r in conn.execute(
+                        f"WITH fv AS ({fv_sql_l}) SELECT v.book_id, v.chapter, COUNT(*) "
+                        f"FROM fv JOIN verses v ON v.verse_id = fv.verse_id GROUP BY v.book_id, v.chapter",
+                        fv_params_l,
+                    )
+                }
+                dom_w = "AND domain_id = ?" if flt.domain_id else ""
+                dom_p = [flt.domain_id] if flt.domain_id else []
+                out: list[tuple[sqlite3.Row, int]] = []
+                for r in conn.execute(
+                    f"""
+                    SELECT entity_type, entity_id, label_fr, label_es, label_el, label_en,
+                           domain_id, tradition_id, book_id, chapter, weight, cluster_id, x, y, z, vec_q8
+                    FROM concept_embeddings
+                    WHERE entity_type = 'chapter' {dom_w}
+                    ORDER BY book_id ASC, chapter ASC
+                    """,
+                    dom_p,
+                ):
+                    cnt = allowed_bc.get((int(r["book_id"]), int(r["chapter"])))
+                    if cnt:
+                        out.append((r, cnt))
+                return out
+
+            dom_w = "AND domain_id = ?" if flt.domain_id else ""
+            dom_p = [flt.domain_id] if flt.domain_id else []
+            return [
+                (r, int(r["weight"]))
+                for r in conn.execute(
+                    f"""
+                    SELECT entity_type, entity_id, label_fr, label_es, label_el, label_en,
+                           domain_id, tradition_id, book_id, chapter, weight, cluster_id, x, y, z, vec_q8
+                    FROM concept_embeddings
+                    WHERE entity_type = 'chapter' {dom_w}
+                    ORDER BY book_id ASC, chapter ASC
+                    """,
+                    dom_p,
+                )
+            ]
+
+        def _fetch_book_rows() -> list[tuple[sqlite3.Row, int]]:
+            if active_bids is not None:
+                if not active_bids:
+                    return []
+                b_ph = ",".join("?" for _ in active_bids)
+                return [
+                    (r, int(r["weight"]))
+                    for r in conn.execute(
+                        f"""
+                        SELECT entity_type, entity_id, label_fr, label_es, label_el, label_en,
+                               domain_id, tradition_id, book_id, chapter, weight, cluster_id, x, y, z, vec_q8
+                        FROM concept_embeddings
+                        WHERE entity_type = 'book' AND book_id IN ({b_ph})
+                        ORDER BY book_id ASC
+                        """,
+                        active_bids,
+                    )
+                ]
+            return [
+                (r, int(r["weight"]))
+                for r in conn.execute(
+                    """
+                    SELECT entity_type, entity_id, label_fr, label_es, label_el, label_en,
+                           domain_id, tradition_id, book_id, chapter, weight, cluster_id, x, y, z, vec_q8
+                    FROM concept_embeddings
+                    WHERE entity_type = 'book'
+                    ORDER BY book_id ASC
+                    """
+                )
+            ]
+
+        def _fetch_persona_rows() -> list[tuple[sqlite3.Row, int]]:
+            if flt.persona_id:
+                return [
+                    (r, int(r["weight"]))
+                    for r in conn.execute(
+                        """
+                        SELECT entity_type, entity_id, label_fr, label_es, label_el, label_en,
+                               domain_id, tradition_id, book_id, chapter, weight, cluster_id, x, y, z, vec_q8
+                        FROM concept_embeddings
+                        WHERE entity_type = 'persona' AND entity_id = ?
+                        """,
+                        [flt.persona_id],
+                    )
+                ]
+            return [
+                (r, int(r["weight"]))
+                for r in conn.execute(
+                    """
+                    SELECT entity_type, entity_id, label_fr, label_es, label_el, label_en,
+                           domain_id, tradition_id, book_id, chapter, weight, cluster_id, x, y, z, vec_q8
+                    FROM concept_embeddings
+                    WHERE entity_type = 'persona'
+                    ORDER BY weight DESC
+                    """
+                )
+            ]
+
+        raw_selected: list[tuple[sqlite3.Row, int]] = []
+        if eff_mode == "topics":
+            raw_selected = _fetch_topic_rows(limit)
+        elif eff_mode == "chapters":
+            raw_selected = _fetch_chapter_rows()
+        elif eff_mode == "books_personas":
+            raw_selected = _fetch_book_rows() + _fetch_persona_rows()
+        elif eff_mode == "mixed":
+            raw_selected = _fetch_book_rows() + _fetch_topic_rows(min(limit, 240))
+
+        # Requête de similarité live : injecte l'entité correspondante + ses plus proches voisins si hors top-limit
+        seed_blob: bytes | None = None
+        seed_key: tuple[str, str] | None = None
+        if clean_q:
+            q_low = clean_q.lower()
+            like_pat = f"%{clean_q}%"
+            present_keys = {(str(r["entity_type"]), str(r["entity_id"])) for r, _ in raw_selected}
+            cand_rows = conn.execute(
+                """
+                SELECT entity_type, entity_id, label_fr, label_es, label_el, label_en,
+                       domain_id, tradition_id, book_id, chapter, weight, cluster_id, x, y, z, vec_q8
+                FROM concept_embeddings
+                WHERE (label_fr LIKE ? OR label_es LIKE ? OR label_el LIKE ? OR label_en LIKE ?)
+                ORDER BY weight DESC
+                LIMIT 25
+                """,
+                [like_pat, like_pat, like_pat, like_pat],
+            ).fetchall()
+            if not cand_rows:
+                # Tentative sur topics_fts
+                fts_q = sanitize_fts_query(clean_q, prefix=True)
+                if fts_q:
+                    fts_tids = [
+                        str(r[0])
+                        for r in conn.execute(
+                            "SELECT topic_id FROM topics_fts WHERE topics_fts MATCH ? LIMIT 10",
+                            [fts_q],
+                        )
+                    ]
+                    if fts_tids:
+                        fph = ",".join("?" for _ in fts_tids)
+                        cand_rows = conn.execute(
+                            f"""
+                            SELECT entity_type, entity_id, label_fr, label_es, label_el, label_en,
+                                   domain_id, tradition_id, book_id, chapter, weight, cluster_id, x, y, z, vec_q8
+                            FROM concept_embeddings
+                            WHERE entity_type = 'topic' AND entity_id IN ({fph})
+                            ORDER BY weight DESC
+                            """,
+                            fts_tids,
+                        ).fetchall()
+
+            def _match_rank(row: sqlite3.Row) -> tuple[int, int]:
+                lbls = [str(row[c] or "").lower() for c in ("label_fr", "label_es", "label_el", "label_en")]
+                exact = 2 if any(l == q_low for l in lbls) else (1 if any(l.startswith(q_low) for l in lbls) else 0)
+                return (exact, int(row["weight"]))
+
+            if cand_rows:
+                best_row = max(cand_rows, key=_match_rank)
+                seed_blob = bytes(best_row["vec_q8"])
+                seed_key = (str(best_row["entity_type"]), str(best_row["entity_id"]))
+                if seed_key not in present_keys:
+                    raw_selected.insert(0, (best_row, int(best_row["weight"])))
+                    present_keys.add(seed_key)
+                # Injecte ses voisins sémantiques dans la vue 3D pour contextualiser
+                for nr in conn.execute(
+                    """
+                    SELECT ce.entity_type, ce.entity_id, ce.label_fr, ce.label_es, ce.label_el, ce.label_en,
+                           ce.domain_id, ce.tradition_id, ce.book_id, ce.chapter, ce.weight, ce.cluster_id,
+                           ce.x, ce.y, ce.z, ce.vec_q8
+                    FROM embedding_neighbors en
+                    JOIN concept_embeddings ce ON ce.entity_type = en.neighbor_type AND ce.entity_id = en.neighbor_id
+                    WHERE en.entity_type = ? AND en.entity_id = ?
+                    ORDER BY en.cosine_sim DESC
+                    LIMIT 16
+                    """,
+                    [seed_key[0], seed_key[1]],
+                ):
+                    nk = (str(nr["entity_type"]), str(nr["entity_id"]))
+                    if nk not in present_keys:
+                        raw_selected.append((nr, int(nr["weight"])))
+                        present_keys.add(nk)
+
+        points: list[dict[str, Any]] = []
+        blobs_by_key: dict[tuple[str, str], bytes] = {}
+        active_by_type: dict[str, list[str]] = defaultdict(list)
+        cluster_acc: dict[int, list[dict[str, Any]]] = defaultdict(list)
+
+        for r, eff_w in raw_selected:
+            etype = str(r["entity_type"])
+            eid = str(r["entity_id"])
+            dom = str(r["domain_id"] or "")
+            trad = str(r["tradition_id"] or "")
+            cid = int(r["cluster_id"])
+            dom_color = (
+                domain_colors.get(dom)
+                or trad_colors.get(trad)
+                or ("#eab308" if etype == "persona" else _CLUSTER_PALETTE[cid % len(_CLUSTER_PALETTE)])
+            )
+            trad_color = trad_colors.get(trad) or dom_color
+            clust_color = _CLUSTER_PALETTE[cid % len(_CLUSTER_PALETTE)]
+
+            blob = bytes(r["vec_q8"])
+            q_sim = 0.0
+            if seed_blob is not None:
+                if seed_key == (etype, eid):
+                    q_sim = 1.0
+                else:
+                    q_sim = round(max(0.0, _q8_cosine(seed_blob, blob)), 4)
+
+            pt = {
+                "entity_type": etype,
+                "id": eid,
+                "label_fr": str(r["label_fr"]),
+                "label_es": str(r["label_es"]),
+                "label_el": str(r["label_el"]),
+                "label_en": str(r["label_en"]),
+                "domain_id": dom,
+                "tradition_id": trad,
+                "book_id": int(r["book_id"]),
+                "chapter": int(r["chapter"]),
+                "weight": int(eff_w),
+                "cluster_id": cid,
+                "x": float(r["x"]),
+                "y": float(r["y"]),
+                "z": float(r["z"]),
+                "color_hex": dom_color,
+                "tradition_color": trad_color,
+                "cluster_color": clust_color,
+                "query_sim": q_sim,
+            }
+            points.append(pt)
+            blobs_by_key[(etype, eid)] = blob
+            active_by_type[etype].append(eid)
+            cluster_acc[cid].append(pt)
+
+        # Récupération rapide des arêtes 3D parmi les points visibles via PK (entity_type, entity_id)
+        active_set = set(blobs_by_key.keys())
+        pair_best: dict[tuple[tuple[str, str], tuple[str, str]], float] = {}
+        for etype, eids in active_by_type.items():
+            for chunk_start in range(0, len(eids), 250):
+                chunk = eids[chunk_start : chunk_start + 250]
+                cph = ",".join("?" for _ in chunk)
+                for sr_id, nt, ni, sim_val in conn.execute(
+                    f"""
+                    SELECT entity_id, neighbor_type, neighbor_id, cosine_sim
+                    FROM embedding_neighbors
+                    WHERE entity_type = ? AND entity_id IN ({cph}) AND cosine_sim >= ?
+                    """,
+                    [etype, *chunk, min_sim],
+                ):
+                    ka = (etype, str(sr_id))
+                    kb = (str(nt), str(ni))
+                    if kb not in active_set or ka == kb:
+                        continue
+                    pk = (ka, kb) if ka < kb else (kb, ka)
+                    fsim = float(sim_val)
+                    if fsim > pair_best.get(pk, -1.0):
+                        pair_best[pk] = fsim
+
+        # Plafonne à 3 arêtes par nœud et 750 arêtes au total pour la fluidité 60 FPS
+        deg_cnt: Counter[tuple[str, str]] = Counter()
+        edges: list[dict[str, Any]] = []
+        for (ka, kb), sim_val in sorted(pair_best.items(), key=lambda x: x[1], reverse=True):
+            if deg_cnt[ka] >= 3 and deg_cnt[kb] >= 3:
+                continue
+            deg_cnt[ka] += 1
+            deg_cnt[kb] += 1
+            edges.append({
+                "source_type": ka[0],
+                "source_id": ka[1],
+                "target_type": kb[0],
+                "target_id": kb[1],
+                "cosine_sim": round(sim_val, 4),
+            })
+            if len(edges) >= 750:
+                break
+
+        clusters: list[dict[str, Any]] = []
+        for cid, items in sorted(cluster_acc.items()):
+            top_items = sorted(items, key=lambda p: p["weight"], reverse=True)[:2]
+            cx = sum(p["x"] for p in items) / len(items)
+            cy = sum(p["y"] for p in items) / len(items)
+            cz = sum(p["z"] for p in items) / len(items)
+            clusters.append({
+                "cluster_id": cid,
+                "count": len(items),
+                "color_hex": _CLUSTER_PALETTE[cid % len(_CLUSTER_PALETTE)],
+                "label_fr": " · ".join(p["label_fr"] for p in top_items),
+                "label_es": " · ".join(p["label_es"] or p["label_fr"] for p in top_items),
+                "label_el": " · ".join(p["label_el"] or p["label_fr"] for p in top_items),
+                "label_en": " · ".join(p["label_en"] or p["label_fr"] for p in top_items),
+                "x": round(cx, 4),
+                "y": round(cy, 4),
+                "z": round(cz, 4),
+            })
+
+        res = {
+            "meta": emb_meta,
+            "mode": eff_mode,
+            "point_count": len(points),
+            "edge_count": len(edges),
+            "points": points,
+            "edges": edges,
+            "clusters": clusters,
+            "query_seed": {"entity_type": seed_key[0], "id": seed_key[1]} if seed_key else None,
+        }
+        with self._lock:
+            if len(self._embedding_space_cache) >= 48:
+                self._embedding_space_cache.pop(next(iter(self._embedding_space_cache)))
+            self._embedding_space_cache[cache_key] = res
+        return res
+
+    def get_embedding_neighbors(
+        self,
+        entity_type: str,
+        entity_id: str,
+        flt: FilterSpec | None = None,
+    ) -> dict[str, Any] | None:
+        """Retourne l'entité ciblée et ses voisins sémantiques les plus proches (concepts, chapitres, livres, penseurs)."""
+        conn = self._conn()
+        try:
+            row = conn.execute(
+                """
+                SELECT entity_type, entity_id, label_fr, label_es, label_el, label_en,
+                       domain_id, tradition_id, book_id, chapter, weight, cluster_id, x, y, z
+                FROM concept_embeddings
+                WHERE entity_type = ? AND entity_id = ?
+                """,
+                [entity_type, entity_id],
+            ).fetchone()
+        except sqlite3.OperationalError:
+            return None
+
+        if row is None:
+            return None
+
+        allowed_bids: set[int] | None = None
+        if flt is not None and flt.has_verse_filter():
+            bf = self._resolve_book_only_filter(conn, flt)
+            if bf is not None:
+                allowed_bids = set(bf[0])
+            elif flt.tradition not in ("", "all"):
+                allowed_bids = self._tradition_book_ids(conn, flt.tradition)
+
+        n_rows = conn.execute(
+            """
+            SELECT en.neighbor_type, en.neighbor_id, en.rank, en.cosine_sim,
+                   ce.label_fr, ce.label_es, ce.label_el, ce.label_en,
+                   ce.domain_id, ce.tradition_id, ce.book_id, ce.chapter, ce.weight, ce.cluster_id
+            FROM embedding_neighbors en
+            JOIN concept_embeddings ce
+              ON ce.entity_type = en.neighbor_type AND ce.entity_id = en.neighbor_id
+            WHERE en.entity_type = ? AND en.entity_id = ?
+            ORDER BY en.neighbor_type ASC, en.rank ASC
+            """,
+            [entity_type, entity_id],
+        ).fetchall()
+
+        chaps_to_preview = [
+            (int(nr["book_id"]), int(nr["chapter"]))
+            for nr in n_rows
+            if nr["neighbor_type"] == "chapter"
+        ]
+        preview_map: dict[tuple[int, int], str] = {}
+        for bid, ch in chaps_to_preview:
+            vr = conn.execute(
+                """
+                SELECT vt.text
+                FROM verses v
+                JOIN verse_texts vt ON vt.verse_id = v.verse_id
+                WHERE v.book_id = ? AND v.chapter = ? AND vt.lang_code IN ('fr', 'en')
+                ORDER BY v.verse ASC, (vt.lang_code = 'fr') DESC
+                LIMIT 1
+                """,
+                [bid, ch],
+            ).fetchone()
+            if vr:
+                preview_map[(bid, ch)] = str(vr[0])[:180]
+
+        grouped: dict[str, list[dict[str, Any]]] = {
+            "similar_topics": [],
+            "similar_chapters": [],
+            "similar_books": [],
+            "similar_personas": [],
+        }
+        group_key_map = {
+            "topic": "similar_topics",
+            "chapter": "similar_chapters",
+            "book": "similar_books",
+            "persona": "similar_personas",
+        }
+        for nr in n_rows:
+            nt = str(nr["neighbor_type"])
+            gk = group_key_map.get(nt)
+            if not gk:
+                continue
+            nbid = int(nr["book_id"])
+            nch = int(nr["chapter"])
+            in_filter = True if (allowed_bids is None or nbid == 0 or nbid in allowed_bids) else False
+            grouped[gk].append({
+                "entity_type": nt,
+                "id": str(nr["neighbor_id"]),
+                "rank": int(nr["rank"]),
+                "cosine_sim": round(float(nr["cosine_sim"]), 4),
+                "label_fr": str(nr["label_fr"]),
+                "label_es": str(nr["label_es"]),
+                "label_el": str(nr["label_el"]),
+                "label_en": str(nr["label_en"]),
+                "domain_id": str(nr["domain_id"] or ""),
+                "tradition_id": str(nr["tradition_id"] or ""),
+                "book_id": nbid,
+                "chapter": nch,
+                "weight": int(nr["weight"]),
+                "cluster_id": int(nr["cluster_id"]),
+                "in_active_filter": in_filter,
+                "preview_fr": preview_map.get((nbid, nch), ""),
+            })
+
+        return {
+            "entity": {
+                "entity_type": str(row["entity_type"]),
+                "id": str(row["entity_id"]),
+                "label_fr": str(row["label_fr"]),
+                "label_es": str(row["label_es"]),
+                "label_el": str(row["label_el"]),
+                "label_en": str(row["label_en"]),
+                "domain_id": str(row["domain_id"] or ""),
+                "tradition_id": str(row["tradition_id"] or ""),
+                "book_id": int(row["book_id"]),
+                "chapter": int(row["chapter"]),
+                "weight": int(row["weight"]),
+                "cluster_id": int(row["cluster_id"]),
+                "x": float(row["x"]),
+                "y": float(row["y"]),
+                "z": float(row["z"]),
+            },
+            **grouped,
         }

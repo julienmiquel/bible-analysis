@@ -9,6 +9,7 @@ from pathlib import Path
 
 from bible_analysis.config import resolve_data_dir, resolve_db_path, resolve_default_port
 from bible_analysis.etl.build_db import run_build_divergences, run_ingest, run_refresh_topics
+from bible_analysis.etl.build_embeddings import run_build_embeddings
 from bible_analysis.etl.build_traditions import run_build_traditions
 from bible_analysis.langextract_pipeline import run_live_langextract
 from bible_analysis.repository import BibleRepository, FilterSpec
@@ -33,6 +34,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("refresh-topics", help="Ré-ingère les sujets curés et co-occurrences typées sans re-parser les Bibles")
     sub.add_parser("build-divergences", help="Construit les tables de divergences philologiques et exports langextract")
     sub.add_parser("build-traditions", help="Ajoute les Deutérocanoniques (eBible) et les corpus des traditions mondiales")
+
+    p_emb = sub.add_parser("build-embeddings", help="Génère les embeddings 256D et la projection 3D du corpus")
+    p_emb.add_argument("--backend", choices=("auto", "vertex", "svd"), default="auto")
+    p_emb.add_argument("--project", default="dev-jmb", help="ID du projet GCP Vertex AI")
+    p_emb.add_argument("--location", default="us-central1", help="Région Vertex AI")
 
     p_lx = sub.add_parser("langextract-run", help="Exécute google/langextract (lx.extract) sur une référence USFM")
     p_lx.add_argument("--ref", default="JHN 21:15", help="Référence USFM à analyser (ex: 'JHN 21:15')")
@@ -71,6 +77,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "build-traditions":
         run_build_traditions(data_dir=data_dir, db_path=db_path)
+        return 0
+
+    if args.command == "build-embeddings":
+        run_build_embeddings(
+            db_path=db_path,
+            backend=args.backend,
+            project_id=args.project,
+            location=args.location,
+        )
         return 0
 
     if args.command == "langextract-run":

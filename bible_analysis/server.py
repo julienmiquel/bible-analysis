@@ -288,6 +288,30 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
                 self._send_json(res)
                 return
 
+            if path == "/api/embeddings/space":
+                mode = (qs.get("mode", ["topics"])[0] or "topics").strip()
+                limit = int(qs.get("limit", ["320"])[0])
+                min_sim = float(qs.get("min_sim", ["0.58"])[0])
+                q = qs.get("q", [""])[0]
+                res = repo.get_embedding_space(flt, mode=mode, limit=limit, min_sim=min_sim, query=q)
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/embeddings/neighbors":
+                etype = (qs.get("type", ["topic"])[0] or "topic").strip()
+                eid = (qs.get("id", [""])[0] or "").strip()
+                if not eid:
+                    self._send_json({"error": "Paramètre id requis"}, HTTPStatus.BAD_REQUEST)
+                    return
+                res = repo.get_embedding_neighbors(etype, eid, flt=flt)
+                if res is None:
+                    self._send_json({"error": "Entité introuvable dans l'espace sémantique"}, HTTPStatus.NOT_FOUND)
+                    return
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
             if path == "/api/search":
                 q = qs.get("q", [""])[0]
                 search_lang = qs.get("search_lang", ["fr"])[0].strip() or "fr"

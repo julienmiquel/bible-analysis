@@ -140,6 +140,24 @@ def validate_database(db_path: Path) -> ValidationReport:
                 f"Multi-traditions actif: {len(trad_summary)} traditions, {total_books} livres, {total_verses} entrées"
             )
 
+        # 6. Audit optionnel des embeddings sémantiques 3D (si peuplés)
+        emb_counts: dict[str, int] = {}
+        try:
+            for etype, cnt in conn.execute(
+                "SELECT entity_type, COUNT(*) FROM concept_embeddings GROUP BY entity_type"
+            ):
+                emb_counts[str(etype)] = int(cnt)
+        except sqlite3.OperationalError:
+            pass
+        if emb_counts:
+            emb_model_row = conn.execute(
+                "SELECT value FROM embedding_meta WHERE key = 'model_name'"
+            ).fetchone()
+            emb_model = str(emb_model_row[0]) if emb_model_row else "inconnu"
+            report.checks.append(
+                f"Espace sémantique 3D actif ({emb_model}): {emb_counts}"
+            )
+
         report.stats = {
             "languages": len(langs),
             "books": books_cnt,
@@ -150,6 +168,7 @@ def validate_database(db_path: Path) -> ValidationReport:
             "tr_scores": tr_summary,
             "persona_propos_counts": persona_counts,
             "traditions": trad_summary,
+            "embeddings": emb_counts,
         }
     finally:
         conn.close()

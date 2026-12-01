@@ -153,6 +153,44 @@ CREATE TABLE book_traditions (
 CREATE INDEX idx_bt_book ON book_traditions(book_id, tradition_id);
 """
 
+EMBEDDINGS_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS embedding_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS concept_embeddings (
+    entity_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    label_fr TEXT NOT NULL,
+    label_es TEXT NOT NULL DEFAULT '',
+    label_el TEXT NOT NULL DEFAULT '',
+    label_en TEXT NOT NULL DEFAULT '',
+    domain_id TEXT NOT NULL DEFAULT '',
+    tradition_id TEXT NOT NULL DEFAULT '',
+    book_id INTEGER NOT NULL DEFAULT 0,
+    chapter INTEGER NOT NULL DEFAULT 0,
+    weight INTEGER NOT NULL DEFAULT 1,
+    cluster_id INTEGER NOT NULL DEFAULT 0,
+    x REAL NOT NULL,
+    y REAL NOT NULL,
+    z REAL NOT NULL,
+    vec_q8 BLOB NOT NULL,
+    PRIMARY KEY (entity_type, entity_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_ce_type_weight ON concept_embeddings(entity_type, weight DESC);
+
+CREATE TABLE IF NOT EXISTS embedding_neighbors (
+    entity_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    neighbor_type TEXT NOT NULL,
+    neighbor_id TEXT NOT NULL,
+    rank INTEGER NOT NULL,
+    cosine_sim REAL NOT NULL,
+    PRIMARY KEY (entity_type, entity_id, neighbor_type, rank)
+) WITHOUT ROWID;
+"""
+
 SCHEMA_SQL = (
     """
 PRAGMA journal_mode = DELETE;
@@ -234,6 +272,7 @@ CREATE TABLE macro_domains (
     + TOPICS_SCHEMA_SQL
     + DIVERGENCES_SCHEMA_SQL
     + TRADITIONS_SCHEMA_SQL
+    + EMBEDDINGS_SCHEMA_SQL
     + """
 CREATE TABLE personas (
     persona_id TEXT PRIMARY KEY,

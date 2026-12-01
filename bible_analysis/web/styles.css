@@ -969,6 +969,73 @@ mark.lx-div { background: rgba(245, 158, 11, 0.28); box-shadow: inset 0 -2px 0 #
   display: block;
 }
 
+/* ESPACE SÉMANTIQUE 3D */
+#space3dCanvas {
+  width: 100%;
+  height: 64vh;
+  min-height: 460px;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.space3d-badge {
+  font-size: 0.72rem;
+  padding: 0.22rem 0.55rem;
+}
+
+.neighbor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+
+.neighbor-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0.45rem 0.58rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  text-align: left;
+  cursor: pointer;
+}
+
+.neighbor-item:hover {
+  border-color: var(--accent);
+}
+
+.neighbor-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+}
+
+.sim-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.14);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.neighbor-preview {
+  font-size: 0.77rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.neighbor-actions {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 1050px) {
   .network-layout { grid-template-columns: 1fr; }
   .compare-grid-3 { grid-template-columns: 1fr; }
@@ -1007,7 +1074,7 @@ mark.lx-div { background: rgba(245, 158, 11, 0.28); box-shadow: inset 0 -2px 0 #
 
   .mobile-bottom-nav {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     position: fixed;
     bottom: 0;
     left: 0;
@@ -1080,7 +1147,7 @@ mark.lx-div { background: rgba(245, 158, 11, 0.28); box-shadow: inset 0 -2px 0 #
   .verse-card { padding: 0.65rem 0.75rem; }
 
   .graph-stage { min-height: 430px; }
-  #networkCanvas { height: 48vh; min-height: 320px; }
+  #networkCanvas, #space3dCanvas { height: 48vh; min-height: 320px; }
   .graph-toolbar { padding: 0.45rem 0.65rem; gap: 0.45rem; }
   .toolbar-search { max-width: none; flex: 1 1 150px; }
   .graph-hint { display: none; }

@@ -31,6 +31,15 @@
     divQuery: "",
     meta: null,
     graph: null,
+    space3dMode: "topics",
+    space3dColorBy: "domain",
+    space3dLimit: 320,
+    space3dShowEdges: true,
+    space3dQuery: "",
+    space3dAutoRotate: false,
+    space3dCanvas: null,
+    space3dData: null,
+    space3dSelected: null,
   };
 
   function t(key) {
@@ -206,6 +215,10 @@
       const k = el.getAttribute("data-i18n");
       if (k) el.textContent = t(k);
     });
+    document.querySelectorAll("[data-i18n-ph]").forEach((el) => {
+      const k = el.getAttribute("data-i18n-ph");
+      if (k) el.placeholder = t(k);
+    });
     document.getElementById("topicSearchInput").placeholder = t("searchTopicPlaceholder");
     const customPrismEl = document.getElementById("customPrismInput");
     if (customPrismEl) customPrismEl.placeholder = t("customPrismPlaceholder");
@@ -215,6 +228,7 @@
     renderReaderQuickLangs();
     syncReaderToolbarControls();
     if (state.graph) state.graph.setUiLang(state.uiLang);
+    if (state.space3dCanvas) state.space3dCanvas.setUiLang(state.uiLang);
     refreshActiveView();
   }
 
@@ -1122,6 +1136,145 @@
     `;
   }
 
+  async function inspectSpace3dPoint(entityType, entityId) {
+    if (!entityType || !entityId) return;
+    state.space3dSelected = { entity_type: entityType, id: entityId };
+    if (state.space3dCanvas) state.space3dCanvas.setSelected(entityType, entityId);
+    const data = await apiGet(
+      `/api/embeddings/neighbors?${buildFilterQuery({ type: entityType, id: entityId })}`
+    );
+    const e = data.entity;
+    const typeBadges = { topic: "Concept", chapter: "Chapitre", book: "Livre", persona: "Penseur" };
+    const modelName = state.space3dData?.meta?.model_name || "gemini-embedding-001";
+
+    let actionBtns = "";
+    if (e.entity_type === "topic") {
+      actionBtns = `
+        <button type="button" class="primary-btn" data-inspect-topic="${esc(e.id)}">🕸️ Graphe</button>
+        <button type="button" class="ghost-btn" data-pin-topic="${esc(e.id)}">📌 Carte</button>`;
+    } else if (e.entity_type === "chapter") {
+      actionBtns = `<button type="button" class="primary-btn" data-open-book-chap="${e.book_id}:${e.chapter}">${esc(t("space3dReadChapter"))}</button>`;
+    } else if (e.entity_type === "book") {
+      actionBtns = `<button type="button" class="primary-btn" data-open-book="${e.book_id}">${esc(t("space3dReadChapter"))}</button>`;
+    } else if (e.entity_type === "persona") {
+      actionBtns = `<button type="button" class="primary-btn" data-jump-persona="${esc(e.id)}">🗣️ Filtrer ses propos</button>`;
+    }
+
+    const renderNeighborList = (items, showPreview = false) =>
+      items && items.length
+        ? `<div class="neighbor-list">${items
+            .map((n) => {
+              const simPct = Math.round((n.cosine_sim || 0) * 100);
+              const subTag = n.tradition_id ? `<span class="muted">${esc(n.tradition_id)}</span>` : "";
+              const readBtn =
+                n.entity_type === "chapter"
+                  ? `<button type="button" class="peak-chip" data-open-book-chap="${n.book_id}:${n.chapter}">📖</button>`
+                  : n.entity_type === "topic"
+                    ? `<button type="button" class="peak-chip" data-inspect-topic="${esc(n.id)}">🕸️</button>`
+                    : "";
+              return `<div class="neighbor-item" data-jump-space3d="${esc(n.entity_type)}:${esc(n.id)}">
+                <div class="neighbor-row-top">
+                  <strong>${esc(localized(n, "label"))}</strong>
+                  <div class="neighbor-actions">
+                    ${subTag}
+                    <span class="sim-badge">${simPct}%</span>
+                    ${readBtn}
+                  </div>
+                </div>
+                ${showPreview && n.preview_fr ? `<div class="neighbor-preview">« ${esc(n.preview_fr)}… »</div>` : ""}
+              </div>`;
+            })
+            .join("")}</div>`
+        : '<span class="muted">—</span>';
+
+    document.getElementById("space3dInspectorEmpty").classList.add("hidden");
+    const box = document.getElementById("space3dInspectorContent");
+    box.classList.remove("hidden");
+    box.innerHTML = `
+      <div class="insp-head">
+        <div>
+          <span class="domain-badge">${esc(typeBadges[e.entity_type] || e.entity_type)} · ${esc(modelName)} · 256D→3D</span>
+          <h2>${esc(localized(e, "label"))}</h2>
+          <p class="muted" style="margin:0.25rem 0;font-size:0.8rem;">
+            ${esc(e.label_fr)} · ${esc(e.label_es)} · ${esc(e.label_el)}<br/>
+            (${e.x.toFixed(2)}, ${e.y.toFixed(2)}, ${e.z.toFixed(2)}) · cluster #${e.cluster_id} · ${e.weight} ${esc(t("versesUnit"))}
+          </p>
+        </div>
+        <button type="button" class="ghost-btn" id="btnCloseSpace3dInspector">✕</button>
+      </div>
+      <div class="insp-actions">${actionBtns}</div>
+      <div class="insp-section">
+        <h4>${esc(t("space3dSimilarTopics"))}</h4>
+        ${renderNeighborList((data.similar_topics || []).slice(0, 8), false)}
+      </div>
+      <div class="insp-section">
+        <h4>${esc(t("space3dSimilarChapters"))}</h4>
+        ${renderNeighborList((data.similar_chapters || []).slice(0, 8), true)}
+      </div>
+      <div class="insp-section">
+        <h4>${esc(t("space3dSimilarBooks"))}</h4>
+        ${renderNeighborList((data.similar_books || []).slice(0, 5), false)}
+      </div>
+      <div class="insp-section">
+        <h4>${esc(t("space3dSimilarPersonas"))}</h4>
+        ${renderNeighborList((data.similar_personas || []).slice(0, 5), false)}
+      </div>
+    `;
+  }
+
+  async function refreshSpace3d() {
+    if (!state.space3dCanvas) return;
+    const badge = document.getElementById("space3dStatsBadge");
+    if (badge) badge.textContent = "Chargement 3D…";
+    const q = buildFilterQuery({
+      mode: state.space3dMode,
+      limit: state.space3dLimit,
+      min_sim: 0.56,
+      q: state.space3dQuery,
+    });
+    const data = await apiGet(`/api/embeddings/space?${q}`);
+    state.space3dData = data;
+    state.space3dCanvas.setColorBy(state.space3dColorBy);
+    state.space3dCanvas.setShowEdges(state.space3dShowEdges);
+    state.space3dCanvas.setSearchQuery(state.space3dQuery);
+    state.space3dCanvas.setData(data);
+
+    if (badge) {
+      const m = data.meta?.model_name || "256D";
+      badge.textContent = `${data.point_count} points · ${data.edge_count} liens (${m}, ${data.elapsed_ms} ms)`;
+    }
+
+    const clusters = data.clusters || [];
+    const quickWrap = document.getElementById("space3dQuickClusters");
+    if (quickWrap) {
+      quickWrap.innerHTML = clusters
+        .slice(0, 12)
+        .map(
+          (cl) => `<button type="button" class="topic-pill" data-focus-cluster="${cl.cluster_id}">
+            <span class="legend-dot" style="background:${cl.color_hex}"></span>
+            <span>${esc(localized(cl, "label"))}</span>
+            <span class="muted">${cl.count}</span>
+          </button>`
+        )
+        .join("");
+    }
+    const legWrap = document.getElementById("space3dClusterLegend");
+    if (legWrap) {
+      legWrap.innerHTML = clusters
+        .slice(0, 10)
+        .map(
+          (cl) => `<button type="button" class="legend-pill" data-focus-cluster="${cl.cluster_id}">
+            <span class="legend-dot" style="background:${cl.color_hex}"></span>
+            <span>${esc(localized(cl, "label"))} (${cl.count})</span>
+          </button>`
+        )
+        .join("");
+    }
+    if (data.query_seed) {
+      inspectSpace3dPoint(data.query_seed.entity_type, data.query_seed.id);
+    }
+  }
+
   function openBookInReader(bookId, chapter) {
     state.readerBookId = Number(bookId);
     state.readerChapter = Number(chapter || 1);
@@ -1147,6 +1300,15 @@
           if (state.graph) {
             state.graph._resize();
             state.graph.fitToScreen();
+          }
+        });
+      });
+    } else if (state.activeTab === "space3d") {
+      refreshSpace3d().then(() => {
+        requestAnimationFrame(() => {
+          if (state.space3dCanvas) {
+            state.space3dCanvas._resize();
+            state.space3dCanvas.requestDraw();
           }
         });
       });
@@ -1190,6 +1352,15 @@
         onSelectEdge: (edge) => inspectEdge(edge.source, edge.target),
       }
     );
+    if (window.ConceptSpace3DCanvas) {
+      state.space3dCanvas = new window.ConceptSpace3DCanvas(
+        document.getElementById("space3dCanvas"),
+        document.getElementById("space3dTooltip"),
+        {
+          onSelectPoint: (pt) => inspectSpace3dPoint(pt.entity_type, pt.id),
+        }
+      );
+    }
 
     const [metaData, prismsData] = await Promise.all([apiGet("/api/meta"), apiGet("/api/prisms")]);
     state.meta = metaData;
@@ -1230,6 +1401,7 @@
     const html = document.documentElement;
     html.setAttribute("data-theme", html.getAttribute("data-theme") === "dark" ? "light" : "dark");
     if (state.graph) state.graph._draw();
+    if (state.space3dCanvas) state.space3dCanvas.requestDraw();
   });
 
   document.getElementById("testamentSwitch").addEventListener("click", (ev) => {
@@ -1516,8 +1688,67 @@
     if (ev.target.closest("#btnCloseInspector")) {
       document.getElementById("inspectorContent").classList.add("hidden");
       document.getElementById("inspectorEmpty").classList.remove("hidden");
+      return;
+    }
+    const jump3d = ev.target.closest("[data-jump-space3d]");
+    if (jump3d && !ev.target.closest("button.peak-chip")) {
+      const idx = jump3d.dataset.jumpSpace3d.indexOf(":");
+      if (idx > 0) {
+        const etype = jump3d.dataset.jumpSpace3d.slice(0, idx);
+        const eid = jump3d.dataset.jumpSpace3d.slice(idx + 1);
+        const pt = state.space3dCanvas?.pointByKey?.get(`${etype}:${eid}`);
+        if (pt) state.space3dCanvas.flyToPoint(pt);
+        inspectSpace3dPoint(etype, eid);
+      }
+      return;
+    }
+    const focCluster = ev.target.closest("[data-focus-cluster]");
+    if (focCluster) {
+      const cid = Number(focCluster.dataset.focusCluster);
+      const cl = (state.space3dData?.clusters || []).find((c) => c.cluster_id === cid);
+      if (cl && state.space3dCanvas) state.space3dCanvas.flyToPoint(cl);
+      return;
+    }
+    if (ev.target.closest("#btnCloseSpace3dInspector")) {
+      document.getElementById("space3dInspectorContent").classList.add("hidden");
+      document.getElementById("space3dInspectorEmpty").classList.remove("hidden");
     }
   });
+
+  // Contrôles Espace 3D
+  document.getElementById("space3dModeSelect").addEventListener("change", (ev) => {
+    state.space3dMode = ev.target.value;
+    refreshSpace3d();
+  });
+  document.getElementById("space3dColorSelect").addEventListener("change", (ev) => {
+    state.space3dColorBy = ev.target.value;
+    if (state.space3dCanvas) state.space3dCanvas.setColorBy(state.space3dColorBy);
+  });
+  document.getElementById("space3dLimitSlider").addEventListener("input", (ev) => {
+    state.space3dLimit = Number(ev.target.value);
+    document.getElementById("space3dLimitVal").textContent = ev.target.value;
+  });
+  document.getElementById("space3dLimitSlider").addEventListener("change", refreshSpace3d);
+  document.getElementById("btnSpace3dEdges").addEventListener("click", (ev) => {
+    state.space3dShowEdges = !state.space3dShowEdges;
+    ev.currentTarget.classList.toggle("active", state.space3dShowEdges);
+    if (state.space3dCanvas) state.space3dCanvas.setShowEdges(state.space3dShowEdges);
+  });
+  let space3dTimer = null;
+  document.getElementById("space3dSearchInput").addEventListener("input", (ev) => {
+    state.space3dQuery = ev.target.value.trim();
+    if (state.space3dCanvas) state.space3dCanvas.setSearchQuery(state.space3dQuery);
+    clearTimeout(space3dTimer);
+    space3dTimer = setTimeout(refreshSpace3d, 280);
+  });
+  document.getElementById("btnSpace3dAutoRotate").addEventListener("click", (ev) => {
+    state.space3dAutoRotate = !state.space3dAutoRotate;
+    ev.currentTarget.classList.toggle("active", state.space3dAutoRotate);
+    if (state.space3dCanvas) state.space3dCanvas.setAutoRotate(state.space3dAutoRotate);
+  });
+  document.getElementById("btnSpace3dZoomIn").addEventListener("click", () => state.space3dCanvas?.zoomBy(1.22));
+  document.getElementById("btnSpace3dZoomOut").addEventListener("click", () => state.space3dCanvas?.zoomBy(0.82));
+  document.getElementById("btnSpace3dReset").addEventListener("click", () => state.space3dCanvas?.fitToScreen());
 
   document.querySelectorAll(".preset-btn").forEach((btn) => {
     btn.addEventListener("click", () => loadPresetTopics(btn.dataset.preset));
