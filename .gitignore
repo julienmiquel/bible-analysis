@@ -1,6 +1,8 @@
 # Données volumineuses (stockées sur /mnt/usb_vfat/bible-analysis via symlink data/)
 data/
 data
+deploy/seed/*
+!deploy/seed/.keep
 *.db
 *.db-wal
 *.db-shm

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 import os
 import sqlite3
@@ -11,7 +12,7 @@ import unittest
 import urllib.request
 from pathlib import Path
 
-from bible_analysis.config import resolve_db_path
+from bible_analysis.config import resolve_db_path, resolve_default_port
 from bible_analysis.etl.build_db import SCHEMA_SQL
 from bible_analysis.repository import BibleRepository, FilterSpec, sanitize_fts_query
 from bible_analysis.server import BibleAnalysisServer
@@ -152,6 +153,20 @@ def _build_fixture_db(db_path: Path) -> None:
 
 
 class TestHttpApiFixture(unittest.TestCase):
+    def test_resolve_default_port(self) -> None:
+        prev = os.environ.pop("PORT", None)
+        try:
+            self.assertEqual(resolve_default_port(), 8085)
+            os.environ["PORT"] = "8080"
+            self.assertEqual(resolve_default_port(), 8080)
+            os.environ["PORT"] = "invalid"
+            self.assertEqual(resolve_default_port(), 8085)
+        finally:
+            if prev is None:
+                os.environ.pop("PORT", None)
+            else:
+                os.environ["PORT"] = prev
+
     def test_sanitize_fts_query(self) -> None:
         self.assertEqual(sanitize_fts_query("l'amour de Dieu!"), '"amour"* AND "de"* AND "Dieu"*')
         self.assertEqual(sanitize_fts_query("???"), "")
@@ -190,6 +205,24 @@ class TestHttpApiFixture(unittest.TestCase):
                         if path.startswith("/api/") and path != "/api/langextract/visualize":
                             payload = json.loads(body.decode("utf-8"))
                             self.assertIsInstance(payload, dict)
+
+                with urllib.request.urlopen(f"{base}/healthz", timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(json.loads(resp.read().decode("utf-8")), {"status": "ok"})
+
+                for gz_path, expect_json in (("/", False), ("/api/meta", True)):
+                    req = urllib.request.Request(
+                        f"{base}{gz_path}",
+                        headers={"Accept-Encoding": "gzip"},
+                    )
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        self.assertEqual(resp.status, 200)
+                        self.assertEqual(resp.headers.get("Content-Encoding"), "gzip")
+                        decompressed = gzip.decompress(resp.read()).decode("utf-8")
+                        if expect_json:
+                            self.assertIn("domains", json.loads(decompressed))
+                        else:
+                            self.assertIn("Bible Analysis", decompressed)
 
                 with urllib.request.urlopen(f"{base}/api/cooccurrence?topic_a=1&topic_b=3", timeout=5) as resp:
                     co = json.loads(resp.read().decode("utf-8"))

@@ -13,9 +13,21 @@ WEB_DIR = PACKAGE_DIR / "web"
 
 USB_MOUNT_POINT = Path("/mnt/usb_vfat")
 USB_DATA_DEFAULT = USB_MOUNT_POINT / "bible-analysis"
-DEFAULT_PORT = 8085
 
 CANON_STANDARD = "MT-TR-66"
+
+
+def resolve_default_port() -> int:
+    """Résout le port HTTP par défaut depuis $PORT (Cloud Run) ou 8085."""
+    raw = os.environ.get("PORT", "").strip()
+    if raw.isdigit():
+        val = int(raw)
+        if 1 <= val <= 65535:
+            return val
+    return 8085
+
+
+DEFAULT_PORT = resolve_default_port()
 
 
 def is_mountpoint(path: Path) -> bool:

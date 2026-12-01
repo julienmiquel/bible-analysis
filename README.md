@@ -105,3 +105,18 @@ Ouvrir ensuite **<http://localhost:8085>** (ou **<http://dietpi.lan:8085>** / IP
 # Exécuter les tests unitaires et d'intégration complets (y compris corpus réel MT-TR-66)
 BIBLE_RUN_CORPUS_TESTS=1 .venv/bin/python -m unittest discover -s tests -p "test_*.py" -v
 ```
+
+---
+
+## 5. Déploiement Cloud Run Free Tier (`us-central1`)
+
+Le projet est prêt pour **Google Cloud Run Always Free Tier** sans dépendances Python externes au runtime (`python:3.12-slim`, base SQLite embarquée en lecture seule `BIBLE_DB_IMMUTABLE=1`, compression HTTP `gzip` activée au-dessus de `1 Ko` pour préserver le quota d'egress `1 Go/mois`) :
+
+- **Région & ressources** : `us-central1`, `min-instances=0`, `max-instances=2`, `1 vCPU`, `512Mi` RAM, `concurrency=40`, `--cpu-throttling`, port `$PORT` (`8080`).
+- **Stockage Artifact Registry Free Tier (`< 0,5 Go`)** : le script nettoie automatiquement les anciennes révisions d'image pour ne conserver que la dernière image active (~`115 Mo` compressés).
+
+```bash
+# Se connecter une fois puis déployer en une commande :
+gcloud auth login --no-launch-browser
+./deploy/deploy_cloud_run.sh VOTRE_PROJECT_ID
+```

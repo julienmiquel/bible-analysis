@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 import mimetypes
+import signal
+import threading
 import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -60,14 +63,33 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: object) -> None:  # noqa: A002
         return
 
+    def _accepts_gzip(self) -> bool:
+        return "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
+
+    def _send_bytes(
+        self,
+        content: bytes,
+        content_type: str,
+        cache_control: str,
+        status: HTTPStatus = HTTPStatus.OK,
+    ) -> None:
+        payload = content
+        use_gzip = len(content) >= 1024 and self._accepts_gzip()
+        if use_gzip:
+            payload = gzip.compress(content, compresslevel=5)
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Cache-Control", cache_control)
+        self.send_header("Vary", "Accept-Encoding")
+        if use_gzip:
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
     def _send_json(self, payload: Any, status: HTTPStatus = HTTPStatus.OK) -> None:
         raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(raw)
+        self._send_bytes(raw, "application/json; charset=utf-8", "no-store", status=status)
 
     def _send_static(self, rel_path: str) -> None:
         clean = "index.html" if rel_path in ("", "/") else rel_path.lstrip("/")
@@ -80,17 +102,16 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
             return
         mime, _ = mimetypes.guess_type(str(target))
         content = target.read_bytes()
-        self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", f"{mime or 'application/octet-stream'}; charset=utf-8")
-        self.send_header("Content-Length", str(len(content)))
-        self.send_header("Cache-Control", "no-cache")
-        self.end_headers()
-        self.wfile.write(content)
+        self._send_bytes(content, f"{mime or 'application/octet-stream'}; charset=utf-8", "no-cache")
 
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         path = parsed.path
         qs = parse_qs(parsed.query)
+
+        if path in ("/healthz", "/api/health"):
+            self._send_json({"status": "ok"})
+            return
 
         if not path.startswith("/api/"):
             self._send_static(path)
@@ -256,12 +277,7 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
                     self._send_json({"error": "Rapport HTML LangExtract non encore généré."}, HTTPStatus.NOT_FOUND)
                     return
                 content = viz_path.read_bytes()
-                self.send_response(HTTPStatus.OK)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(content)))
-                self.send_header("Cache-Control", "no-store")
-                self.end_headers()
-                self.wfile.write(content)
+                self._send_bytes(content, "text/html; charset=utf-8", "no-store")
                 return
 
             if path == "/api/compare":
@@ -314,6 +330,11 @@ def serve(
 ) -> None:
     """Démarre le serveur web local Bible Analysis."""
     httpd = BibleAnalysisServer((host, port), db_path=db_path)
+    if threading.current_thread() is threading.main_thread():
+        def _graceful_shutdown(_signum: int, _frame: Any) -> None:
+            threading.Thread(target=httpd.shutdown, daemon=True).start()
+
+        signal.signal(signal.SIGTERM, _graceful_shutdown)
     print(f"Bible Analysis actif sur http://{host}:{port} (base: {db_path})")
     try:
         httpd.serve_forever()

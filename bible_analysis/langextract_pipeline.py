@@ -288,13 +288,15 @@ def export_langextract_artifacts(
                     ensure_ascii=False,
                 )
             )
-        jsonl_path.write_text("\n".join(lines), encoding="utf-8")
-        html_path.write_text(
-            "<!DOCTYPE html><html><meta charset='utf-8'><body>"
-            "<h2>LangExtract Audit</h2><p>Exécuter avec le venv langextract pour l'interface complète.</p>"
-            "</body></html>",
-            encoding="utf-8",
-        )
+        if not (jsonl_path.is_file() and jsonl_path.stat().st_size > 1024):
+            jsonl_path.write_text("\n".join(lines), encoding="utf-8")
+        if not (html_path.is_file() and html_path.stat().st_size > 1024):
+            html_path.write_text(
+                "<!DOCTYPE html><html><meta charset='utf-8'><body>"
+                "<h2>LangExtract Audit</h2><p>Exécuter avec le venv langextract pour l'interface complète.</p>"
+                "</body></html>",
+                encoding="utf-8",
+            )
     return jsonl_path, html_path
 
 

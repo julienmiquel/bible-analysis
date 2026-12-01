@@ -1,0 +1,37 @@
+# syntax=docker/dockerfile:1
+
+FROM python:3.12-slim AS builder
+WORKDIR /build
+
+COPY pyproject.toml README.md ./
+COPY bible_analysis/ ./bible_analysis/
+COPY deploy/ ./deploy/
+
+RUN mkdir -p /out && \
+    if [ -s /build/deploy/seed/bible_analysis.db.gz ]; then \
+      gunzip -c /build/deploy/seed/bible_analysis.db.gz > /out/bible_analysis.db; \
+    else \
+      python3 -m bible_analysis ingest --tier full --data-dir /tmp/data --db /out/bible_analysis.db && \
+      python3 -m bible_analysis build-traditions --data-dir /tmp/data --db /out/bible_analysis.db && \
+      rm -rf /tmp/data; \
+    fi && \
+    python3 -m bible_analysis validate --db /out/bible_analysis.db && \
+    chmod 0444 /out/bible_analysis.db
+
+FROM python:3.12-slim AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=8080 \
+    BIBLE_DB_PATH=/data/bible_analysis.db \
+    BIBLE_DB_IMMUTABLE=1
+
+RUN useradd --system --uid 10001 --create-home appuser && mkdir -p /app /data
+WORKDIR /app
+
+COPY bible_analysis/ ./bible_analysis/
+COPY --from=builder /out/bible_analysis.db /data/bible_analysis.db
+RUN chown -R appuser:appuser /app /data
+
+USER appuser
+EXPOSE 8080
+CMD ["python3", "-m", "bible_analysis", "serve", "--host", "0.0.0.0"]

@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from bible_analysis.config import DEFAULT_PORT, resolve_data_dir, resolve_db_path
+from bible_analysis.config import resolve_data_dir, resolve_db_path, resolve_default_port
 from bible_analysis.etl.build_db import run_build_divergences, run_ingest, run_refresh_topics
 from bible_analysis.etl.build_traditions import run_build_traditions
 from bible_analysis.langextract_pipeline import run_live_langextract
@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_serve = sub.add_parser("serve", help="Démarre l'interface web interactive et l'API REST")
     p_serve.add_argument("--host", default="0.0.0.0")
-    p_serve.add_argument("--port", type=int, default=DEFAULT_PORT)
+    p_serve.add_argument("--port", type=int, default=None, help="Port HTTP (défaut: $PORT ou 8085)")
 
     args = parser.parse_args(argv)
     data_dir = resolve_data_dir(args.data_dir)
@@ -122,7 +122,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "serve":
-        serve(db_path=db_path, host=args.host, port=args.port)
+        port = args.port if args.port is not None else resolve_default_port()
+        serve(db_path=db_path, host=args.host, port=port)
         return 0
 
     return 1

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 import re
 import sqlite3
 import threading
@@ -313,7 +314,8 @@ class BibleRepository:
     def _conn(self) -> sqlite3.Connection:
         conn = getattr(self._local, "conn", None)
         if conn is None:
-            conn = sqlite3.connect(f"file:{self.db_path}?mode=ro", uri=True, check_same_thread=False)
+            imm = "&immutable=1" if os.environ.get("BIBLE_DB_IMMUTABLE") == "1" else ""
+            conn = sqlite3.connect(f"file:{self.db_path}?mode=ro{imm}", uri=True, check_same_thread=False)
             conn.row_factory = sqlite3.Row
             conn.execute("PRAGMA temp_store = MEMORY")
             conn.execute("PRAGMA cache_size = -16000")
