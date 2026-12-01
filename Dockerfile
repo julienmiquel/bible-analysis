@@ -11,11 +11,11 @@ RUN mkdir -p /out && \
     if [ -s /build/deploy/seed/bible_analysis.db.gz ]; then \
       gunzip -c /build/deploy/seed/bible_analysis.db.gz > /out/bible_analysis.db; \
     else \
-      python3 -m bible_analysis ingest --tier full --data-dir /tmp/data --db /out/bible_analysis.db && \
-      python3 -m bible_analysis build-traditions --data-dir /tmp/data --db /out/bible_analysis.db && \
+      python3 -m bible_analysis --data-dir /tmp/data --db /out/bible_analysis.db ingest --tier full && \
+      python3 -m bible_analysis --data-dir /tmp/data --db /out/bible_analysis.db build-traditions && \
       rm -rf /tmp/data; \
     fi && \
-    python3 -m bible_analysis validate --db /out/bible_analysis.db && \
+    python3 -m bible_analysis --db /out/bible_analysis.db validate && \
     chmod 0444 /out/bible_analysis.db
 
 FROM python:3.12-slim AS runtime
