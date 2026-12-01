@@ -2,10 +2,11 @@
 
 **Bible Analysis** est un projet local d'exploration thématique, linguistique et canonique de la Bible dans **14 langues alignées**, avec une priorité complète sur le **Français (`fr`)**, l'**Espagnol (`es`)** et le **Grec (`el` moderne complet + `grc` Koïné original)**.
 
-Il permet de visualiser les **liens entre tous les sujets topiques**, d'observer précisément **à quel endroit de la Bible chaque thème s'applique et se croise avec d'autres**, et de filtrer l'ensemble des analyses par :
-- **Testament** (`Ancien Testament`, `Nouveau Testament`, ou Bible complète) ;
-- **Livre individuel** (les 66 livres canoniques de la Genèse à l'Apocalypse) ;
-- **Personnage biblique** et ses propos / écrits (ex. **Moïse**, **Jésus**, **Jean**, **Luc**, **Pierre**, **Paul**, **David**, **Dieu**, etc.).
+Il permet de visualiser les **liens entre tous les sujets topiques**, d'observer précisément **à quel endroit du corpus chaque thème s'applique et se croise avec d'autres**, et de filtrer l'ensemble des analyses par :
+- **Tradition / Canon / Courant de pensée** (**13 traditions** + vue globale `all`, couvrant **96 livres** et **36 812 entrées**) : *Christianisme (78)*, *Protestant (66)*, *Évangélique (66)*, *Catholique (73, +7 Deutérocanoniques)*, *Orthodoxe / Septante (78, +12 LXX)*, *Judaïsme (40 : Tanakh + Pirkei Avot)*, *Sagesse Toltèque (synthèse analytique des Accords Toltèques + Huehuetlahtolli nahuas)*, *Mythologie grecque (Hésiode, Iliade, Odyssée)*, *Philosophie grecque & Stoïcisme (4 Maccabées, Platon, Aristote, Épictète, Marc Aurèle)*, *Taoïsme & Confucianisme*, *Bouddhisme & Hindouisme*, *Islam & Sagesse soufie*, et *Sagesses antiques & Philosophie moderne* ;
+- **Testament** (`Ancien Testament`, `Nouveau Testament`, `Deutérocanoniques`, `Textes extra-bibliques`, ou ensemble complet) ;
+- **Livre individuel** (les 66 livres `MT-TR-66` de la Genèse à l'Apocalypse + les 30 corpus étendus `101..112` et `201..218`) ;
+- **Personnage / penseur** et ses propos / écrits (ex. **Moïse**, **Jésus**, **Jean**, **Luc**, **Pierre**, **Paul**, **David**, **Dieu**, **Socrate**, **Marc Aurèle**, **Lao Tseu**, **Bouddha**, **Anciens Toltèques**, etc.).
 
 ---
 
@@ -55,11 +56,15 @@ L'application combine un **socle déterministe et SQLite/FTS5** (zéro LLM en te
 
 1. **Ancrage canonique Sujet ↔ Verset** : les sujets d'OpenBible (après filtrage des plages démesurées `> 28` versets) et les références USFM explicites extraites de *Nave's Topical Dictionary* sont projetés sur la grille `verse_id` `1..31102` (`7 713` sujets, `261 925` liens versets), garantissant une correspondance exacte entre les 14 langues.
 2. **Graphe thématique lisible (`TopicGraphCanvas`)** : disposition par **grappes de 16 domaines** (`domain_clusters`), orbite radiale (`radial`) ou ressorts libres (`force`), élagage topologique par **ossature MST + Top-2** (`backbone`), relations sémantiques curées (`typed`) ou complètes (`all`), courbes de Bézier quadratiques, étiquettes pillules anti-chevauchement, zoom et recherche instantanée.
-3. **Prismes de lecture théologiques & lexicaux (`bible_analysis/prisms.py`)** : **8 prismes prédéfinis** (dont *Amour & Miséricorde*, *Dieu qui punit & Colère*, *Dualité Amour ↔ Châtiment*, *Traductions discutables*) et prismes libres simples ou duals (`"amour vs jugement"`), distribués sur les 66 livres via FTS5 et surlignés au caractère près (`CharInterval`).
+3. **Prismes de lecture théologiques & lexicaux (`bible_analysis/prisms.py`)** : **10 prismes prédéfinis** (dont *Amour & Miséricorde*, *Dieu qui punit & Colère*, *Dualité Amour ↔ Châtiment*, *Parole Impeccable & Logos*, *Liberté Intérieure & Détachement*, *Traductions discutables*) et prismes libres simples ou duals (`"amour vs jugement"`), distribués sur les 96 livres via FTS5 et surlignés au caractère près (`CharInterval`).
 4. **Détection des traductions inexactes & incohérences avec [`google/langextract`](https://github.com/google/langextract)** :
-   - Agent philologique [.agents/agents/bible-philology-extractor.md](.agents/agents/bible-philology-extractor.md) (`97` passages curés) complété par le scanner corpus (`bible_analysis/divergence_scanner.py`) → **`183` divergences** et **`688` spans `CharInterval` validés** (`0` span rejeté) entre hébreu `WLC`, grec `TR1550`/`LXX`, `FOB`, `RV1909` et `KJV` ;
+   - Agent philologique [.agents/agents/bible-philology-extractor.md](.agents/agents/bible-philology-extractor.md) (`97` passages curés) et scanner corpus (`bible_analysis/divergence_scanner.py`) complétés par **`26` divergences deutérocanoniques et inter-traditions** → **`209` divergences** et **`782` spans `CharInterval` validés** (`688 + 94`, `0` span rejeté) ;
    - Export officiel `lx.io.save_annotated_documents` ([`langextract_divergences.jsonl`](bible_analysis/data_curated/langextract_divergences.jsonl)) et rapport interactif `lx.visualize()` ([`/api/langextract/visualize`](http://localhost:8085/api/langextract/visualize)).
-5. **Curation multilingue (`bible-topic-curator`)** : **420 sujets prioritaires** et **100 arêtes de co-occurrence typées** (`fulfillment`, `contrast`, `cause_effect`, `complement`, `attribute`, `illustration`), calculées sur versets partagés (`807 593` arêtes globales).
+5. **Canons étendus (73/78 livres), Courants de pensée & Interface mobile** :
+   - Le socle `MT-TR-66` (`book_id 1..66`, `verse_id 1..31102`, 14 langues) reste intact ; une ingestion incrémentale (`bible_analysis/etl/build_traditions.py`) ajoute **`5 271` versets deutérocanoniques/LXX** (`book_id 101..112`, alignés via `BibleNLP/ebible` `vref.txt` en `fr`, `es`, `el`/`grc`, `en`) et **`439` passages multilingues** curés par [.agents/agents/tradition-corpus-curator.md](.agents/agents/tradition-corpus-curator.md) répartis sur **18 œuvres mondiales** (`book_id 201..218`) — soit **`96` livres**, **`36 812` entrées**, **`280 794` liens sujet-verset**, **`63 299` agrégats `book_topics`** et **`810 014` arêtes globales** ;
+   - **Garantie droits d'auteur (Tradition toltèque)** : `202 TOL4` (*Les Accords Toltèques*) est une **synthèse analytique et comparative originale** (aucune reproduction verbatim d'ouvrage sous copyright), associée aux discours nahuas du domaine public *Huehuetlahtolli* (`203 HUEH`) ;
+   - **Comparateur inter-traditions** (`tradition:catholic` vs `tradition:protestant`, `tradition:toltec` vs `tradition:greek_philosophy`, etc.) et interface web adaptative mobile (`styles.css`, barre `#traditionBar` / sélecteur `#traditionSelect`).
+6. **Curation multilingue (`bible-topic-curator`)** : **420 sujets prioritaires** et **100 arêtes de co-occurrence typées** (`fulfillment`, `contrast`, `cause_effect`, `complement`, `attribute`, `illustration`), calculées sur versets partagés (`810 014` arêtes globales).
 
 > Voir la documentation complète dans **[docs/METHODOLOGIE_ET_EVOLUTIONS.md](docs/METHODOLOGIE_ET_EVOLUTIONS.md)** pour le détail des formules, le pipeline LangExtract et les pistes d'évolution.
 
@@ -73,13 +78,16 @@ Les dépendances de base sont en Python standard library ; l'audit interactif `l
 # 1. Télécharger le corpus MT-TR-66 et construire la base SQLite
 python3 -m bible_analysis ingest --tier full
 
-# 2. Générer et ancrer les divergences LangExtract (JSONL, HTML & tables SQLite)
+# 2. Ajouter de façon incrémentale les canons catholique/orthodoxe (eBible) et les 18 courants de pensée
+.venv/bin/python -m bible_analysis build-traditions
+
+# 3. Générer et ancrer les divergences LangExtract (JSONL, HTML & tables SQLite)
 .venv/bin/python -m bible_analysis build-divergences
 
-# 3. Auditer l'homogénéité MT-TR-66 et la couverture des personnages
+# 4. Auditer l'homogénéité MT-TR-66, les traditions (13), les livres (96) et les personnages
 .venv/bin/python -m bible_analysis validate
 
-# 4. Lancer l'interface web interactive (port 8085 par défaut)
+# 5. Lancer l'interface web interactive (port 8085 par défaut)
 .venv/bin/python -m bible_analysis serve --port 8085
 ```
 

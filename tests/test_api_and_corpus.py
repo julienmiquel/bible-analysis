@@ -274,9 +274,12 @@ class TestLiveCorpusIntegration(unittest.TestCase):
             self.assertGreaterEqual(prisms_meta["divergence_count"], 150)
             self.assertGreaterEqual(prisms_meta["span_count"], 500)
 
-            dual_scan = repo.scan_prism(FilterSpec(), prism_id="duality_love_punishment", limit=15)
+            dual_scan = repo.scan_prism(FilterSpec(tradition="protestant"), prism_id="duality_love_punishment", limit=15)
             self.assertGreater(dual_scan["both_total"], 0)
             self.assertEqual(len(dual_scan["books"]), 66)
+
+            dual_scan_all = repo.scan_prism(FilterSpec(), prism_id="duality_love_punishment", limit=15)
+            self.assertEqual(len(dual_scan_all["books"]), 96)
 
             divs = repo.get_divergences(FilterSpec(), limit=20)
             self.assertGreaterEqual(divs["total"], 150)

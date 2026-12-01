@@ -12,6 +12,7 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any
 
+from bible_analysis.canon import BOOK_CATEGORIES
 from bible_analysis.prisms import (
     PRISMS,
     PrismSpec,
@@ -20,6 +21,7 @@ from bible_analysis.prisms import (
     prism_to_dict,
     strip_diacritics_with_map,
 )
+from bible_analysis.traditions import EXTENDED_BOOK_CATEGORIES
 
 _FTS_TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
 _LATIN_FOLD_TABLE = str.maketrans({
@@ -43,14 +45,16 @@ class FilterSpec:
     persona_id: str | None = None
     persona_scope: str = "propos"  # "propos" | "spoken" | "authored" | "mentioned"
     domain_id: str | None = None
+    tradition: str = "all"
 
     def has_verse_filter(self) -> bool:
         """Indique si un sous-ensemble de versets est filtré."""
         return (
-            self.testament in ("OT", "NT")
+            (self.testament not in ("", "all"))
             or bool(self.category)
             or self.book_id is not None
             or bool(self.persona_id)
+            or (self.tradition not in ("", "all"))
         )
 
 
@@ -90,7 +94,9 @@ def _regex_pattern_to_fts(pat_str: str) -> str:
 
 def _filtered_verse_sql(flt: FilterSpec) -> tuple[str, list[Any]]:
     """Construit la sous-requête SQL des verse_id correspondant aux filtres actifs."""
-    if flt.testament not in ("OT", "NT") and not flt.category:
+    has_trad = flt.tradition not in ("", "all")
+    has_testament = flt.testament not in ("", "all")
+    if not has_trad and not has_testament and not flt.category:
         if flt.book_id is None and not flt.persona_id:
             return "SELECT verse_id FROM verses", []
         if flt.book_id is None and flt.persona_id:
@@ -112,14 +118,18 @@ def _filtered_verse_sql(flt: FilterSpec) -> tuple[str, list[Any]]:
     wheres: list[str] = []
     params: list[Any] = []
 
-    if flt.testament in ("OT", "NT") or flt.category:
+    if has_testament or flt.category:
         joins.append("JOIN books b ON b.book_id = v.book_id")
-    if flt.testament in ("OT", "NT"):
+    if has_testament:
         wheres.append("b.testament = ?")
         params.append(flt.testament)
     if flt.category:
         wheres.append("b.category_key = ?")
         params.append(flt.category)
+    if has_trad:
+        joins.append("JOIN book_traditions bt ON bt.book_id = v.book_id")
+        wheres.append("bt.tradition_id = ?")
+        params.append(flt.tradition)
     if flt.book_id is not None:
         wheres.append("v.book_id = ?")
         params.append(int(flt.book_id))
@@ -155,6 +165,10 @@ class BibleRepository:
         self._typed_edges_cache: dict[tuple[int, int], tuple[str, str]] | None = None
         self._prism_scan_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
         self._verse_bc_cache: tuple[dict[int, tuple[int, int]], dict[int, dict[str, Any]]] | None = None
+        self._has_book_topics: bool | None = None
+        self._topic_labels_cache: dict[int, dict[str, Any]] | None = None
+        self._compare_cache: dict[tuple[str, str, str], dict[str, Any]] = {}
+        self._prism_page_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
 
     def _get_verse_bc_and_books(
         self,
@@ -176,6 +190,107 @@ class BibleRepository:
         with self._lock:
             self._verse_bc_cache = pair
         return pair
+
+    def _tradition_book_ids(self, conn: sqlite3.Connection, tradition: str) -> set[int] | None:
+        """Retourne l'ensemble des book_id appartenant à une tradition, ou None si toutes."""
+        if tradition in ("", "all"):
+            return None
+        try:
+            return {
+                int(r[0])
+                for r in conn.execute(
+                    "SELECT book_id FROM book_traditions WHERE tradition_id = ?",
+                    [tradition],
+                )
+            }
+        except sqlite3.OperationalError:
+            return None
+
+    def _check_has_book_topics(self, conn: sqlite3.Connection) -> bool:
+        """Vérifie si la table matérialisée book_topics est présente et peuplée."""
+        with self._lock:
+            if self._has_book_topics is not None:
+                return self._has_book_topics
+        has_bt = False
+        try:
+            row = conn.execute("SELECT 1 FROM book_topics LIMIT 1").fetchone()
+            has_bt = row is not None
+        except sqlite3.OperationalError:
+            has_bt = False
+        with self._lock:
+            self._has_book_topics = has_bt
+        return has_bt
+
+    def _get_topic_labels(self, conn: sqlite3.Connection) -> dict[int, dict[str, Any]]:
+        """Charge et met en cache les libellés multilingues des sujets."""
+        with self._lock:
+            if self._topic_labels_cache is not None:
+                return self._topic_labels_cache
+        labels = {
+            int(r["topic_id"]): dict(r)
+            for r in conn.execute(
+                "SELECT topic_id, topic_key, domain_id, label_fr, label_es, label_el, label_en, verse_count FROM topics"
+            ).fetchall()
+        }
+        with self._lock:
+            self._topic_labels_cache = labels
+        return labels
+
+    def _resolve_book_only_filter(
+        self,
+        conn: sqlite3.Connection,
+        flt: FilterSpec,
+    ) -> tuple[list[int], int, list[tuple[int, int]]] | None:
+        """Résout un filtre portant uniquement sur les livres en (book_ids, verse_count, intervalles verse_id)."""
+        if flt.persona_id or not flt.has_verse_filter():
+            return None
+        joins = ["FROM books b"]
+        wheres: list[str] = []
+        params: list[Any] = []
+        if flt.tradition not in ("", "all"):
+            joins.append("JOIN book_traditions bt ON bt.book_id = b.book_id")
+            wheres.append("bt.tradition_id = ?")
+            params.append(flt.tradition)
+        if flt.testament not in ("", "all"):
+            wheres.append("b.testament = ?")
+            params.append(flt.testament)
+        if flt.category:
+            wheres.append("b.category_key = ?")
+            params.append(flt.category)
+        if flt.book_id is not None:
+            wheres.append("b.book_id = ?")
+            params.append(int(flt.book_id))
+        where_sql = f"WHERE {' AND '.join(wheres)}" if wheres else ""
+        try:
+            rows = conn.execute(
+                f"SELECT b.book_id, b.verse_count, b.start_verse_id, b.end_verse_id "
+                f"{' '.join(joins)} {where_sql} ORDER BY b.book_id ASC",
+                params,
+            ).fetchall()
+        except sqlite3.OperationalError:
+            return None
+        book_ids: list[int] = []
+        total_vc = 0
+        raw_intervals: list[tuple[int, int]] = []
+        for r in rows:
+            bid = int(r[0])
+            vc = int(r[1])
+            s_vid = int(r[2])
+            e_vid = int(r[3])
+            if vc > 0:
+                if (e_vid - s_vid + 1) != vc:
+                    return None
+                raw_intervals.append((s_vid, e_vid))
+            book_ids.append(bid)
+            total_vc += vc
+        raw_intervals.sort()
+        merged: list[tuple[int, int]] = []
+        for lo, hi in raw_intervals:
+            if merged and lo <= merged[-1][1] + 1:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], hi))
+            else:
+                merged.append((lo, hi))
+        return book_ids, total_vc, merged
 
     def _get_typed_edges_map(self, conn: sqlite3.Connection) -> dict[tuple[int, int], tuple[str, str]]:
         """Charge une seule fois les relations typées depuis topic_edges_global."""
@@ -340,12 +455,39 @@ class BibleRepository:
                 "SELECT * FROM personas ORDER BY is_featured DESC, sort_order ASC"
             ).fetchall()
         ]
+        traditions: list[dict[str, Any]] = []
+        book_traditions: dict[str, list[int]] = {}
+        try:
+            traditions = [
+                dict(r)
+                for r in conn.execute(
+                    """
+                    SELECT t.*, COUNT(bt.book_id) AS book_count,
+                           COALESCE(SUM(b.verse_count), 0) AS verse_count
+                    FROM traditions t
+                    LEFT JOIN book_traditions bt ON bt.tradition_id = t.tradition_id
+                    LEFT JOIN books b ON b.book_id = bt.book_id
+                    GROUP BY t.tradition_id
+                    ORDER BY t.sort_order ASC
+                    """
+                ).fetchall()
+            ]
+            for tr_id, bid in conn.execute(
+                "SELECT tradition_id, book_id FROM book_traditions ORDER BY tradition_id ASC, book_id ASC"
+            ):
+                book_traditions.setdefault(str(tr_id), []).append(int(bid))
+        except sqlite3.OperationalError:
+            traditions = []
+            book_traditions = {}
+
         stats = {
+            "total_books": len(books),
             "total_verses": conn.execute("SELECT COUNT(*) FROM verses").fetchone()[0],
             "total_topics": conn.execute("SELECT COUNT(*) FROM topics").fetchone()[0],
             "total_verse_topics": conn.execute("SELECT COUNT(*) FROM verse_topics").fetchone()[0],
             "total_global_edges": conn.execute("SELECT COUNT(*) FROM topic_edges_global").fetchone()[0],
             "total_languages": len(languages),
+            "total_traditions": len(traditions),
             "canon_standard": "MT-TR-66",
         }
         payload = {
@@ -353,6 +495,9 @@ class BibleRepository:
             "books": books,
             "domains": domains,
             "personas": personas,
+            "traditions": traditions,
+            "book_traditions": book_traditions,
+            "book_categories": {**BOOK_CATEGORIES, **EXTENDED_BOOK_CATEGORIES},
             "stats": stats,
         }
         with self._lock:
@@ -466,9 +611,20 @@ class BibleRepository:
             for r in conn.execute("SELECT domain_id, color_hex FROM macro_domains").fetchall()
         }
 
-        # Versets actifs dans le périmètre (ensemble Python léger <= 31 102 entiers)
+        # Versets actifs dans le périmètre (ensemble Python léger <= 31 102 entiers, ou voie rapide book_topics)
+        book_fast = (
+            self._resolve_book_only_filter(conn, flt)
+            if (focus_topic_id is None and self._check_has_book_topics(conn))
+            else None
+        )
         fv_vids: set[int] | None
-        if flt.has_verse_filter():
+        fast_bids: list[int] = []
+        fast_intervals: list[tuple[int, int]] = []
+        if book_fast is not None:
+            fast_bids, filtered_verse_count, fast_intervals = book_fast
+            fv_sql, fv_params = "", []
+            fv_vids = None
+        elif flt.has_verse_filter():
             fv_sql, fv_params = _filtered_verse_sql(flt)
             fv_vids = {int(r[0]) for r in conn.execute(fv_sql, fv_params)}
             filtered_verse_count = len(fv_vids)
@@ -577,7 +733,7 @@ class BibleRepository:
                 else:
                     node_rows = []
                 active_topic_count = len(node_rows)
-        elif fv_vids is None:
+        elif not flt.has_verse_filter():
             dom_where = "WHERE domain_id = ?" if flt.domain_id else ""
             dom_params = [flt.domain_id] if flt.domain_id else []
             node_rows = [
@@ -595,19 +751,38 @@ class BibleRepository:
                 ).fetchone()[0]
             )
         else:
-            dom_join = "JOIN topics t ON t.topic_id = vt.topic_id WHERE t.domain_id = ?" if flt.domain_id else ""
-            dom_params = [flt.domain_id] if flt.domain_id else []
-            agg_rows = conn.execute(
-                f"""
-                WITH filtered_v AS ({fv_sql})
-                SELECT vt.topic_id, COUNT(vt.verse_id) AS cnt, SUM(vt.weight) AS wsum
-                FROM filtered_v fv
-                JOIN verse_topics vt ON vt.verse_id = fv.verse_id
-                {dom_join}
-                GROUP BY vt.topic_id
-                """,
-                [*fv_params, *dom_params],
-            ).fetchall()
+            if book_fast is not None:
+                if not fast_bids:
+                    agg_rows = []
+                else:
+                    b_ph = ",".join("?" for _ in fast_bids)
+                    dom_join = "JOIN topics t ON t.topic_id = bt.topic_id" if flt.domain_id else ""
+                    dom_where = "AND t.domain_id = ?" if flt.domain_id else ""
+                    dom_params = [flt.domain_id] if flt.domain_id else []
+                    agg_rows = conn.execute(
+                        f"""
+                        SELECT bt.topic_id, SUM(bt.verse_count) AS cnt, SUM(bt.weight_sum) AS wsum
+                        FROM book_topics bt
+                        {dom_join}
+                        WHERE bt.book_id IN ({b_ph}) {dom_where}
+                        GROUP BY bt.topic_id
+                        """,
+                        [*fast_bids, *dom_params],
+                    ).fetchall()
+            else:
+                dom_join = "JOIN topics t ON t.topic_id = vt.topic_id WHERE t.domain_id = ?" if flt.domain_id else ""
+                dom_params = [flt.domain_id] if flt.domain_id else []
+                agg_rows = conn.execute(
+                    f"""
+                    WITH filtered_v AS ({fv_sql})
+                    SELECT vt.topic_id, COUNT(vt.verse_id) AS cnt, SUM(vt.weight) AS wsum
+                    FROM filtered_v fv
+                    JOIN verse_topics vt ON vt.verse_id = fv.verse_id
+                    {dom_join}
+                    GROUP BY vt.topic_id
+                    """,
+                    [*fv_params, *dom_params],
+                ).fetchall()
             active_topic_count = len(agg_rows)
             if agg_rows:
                 sorted_agg = sorted(
@@ -671,19 +846,27 @@ class BibleRepository:
         sorted_nids = sorted(node_counts)
         ph = ",".join("?" for _ in sorted_nids)
         verse_to_tids: dict[int, list[int]] = defaultdict(list)
-        if fv_vids is None:
+        if not flt.has_verse_filter():
             for tid, vid in conn.execute(
                 f"SELECT topic_id, verse_id FROM verse_topics WHERE topic_id IN ({ph}) ORDER BY topic_id ASC",
                 sorted_nids,
             ):
                 verse_to_tids[int(vid)].append(int(tid))
+        elif book_fast is not None:
+            for tid, vid in conn.execute(
+                f"SELECT topic_id, verse_id FROM verse_topics WHERE topic_id IN ({ph}) ORDER BY topic_id ASC",
+                sorted_nids,
+            ):
+                ivid = int(vid)
+                if any(lo <= ivid <= hi for lo, hi in fast_intervals):
+                    verse_to_tids[ivid].append(int(tid))
         else:
             for tid, vid in conn.execute(
                 f"SELECT topic_id, verse_id FROM verse_topics WHERE topic_id IN ({ph}) ORDER BY topic_id ASC",
                 sorted_nids,
             ):
                 ivid = int(vid)
-                if ivid in fv_vids:
+                if fv_vids is not None and ivid in fv_vids:
                     verse_to_tids[ivid].append(int(tid))
 
         pair_counts: Counter[tuple[int, int]] = Counter()
@@ -1042,7 +1225,12 @@ class BibleRepository:
                 ).fetchall():
                     overlap_by_book[int(r["book_id"])] = int(r["overlap_cnt"])
 
-        books_rows = conn.execute("SELECT * FROM books ORDER BY book_id ASC").fetchall()
+        trad_bids = self._tradition_book_ids(conn, flt.tradition)
+        all_books_rows = conn.execute("SELECT * FROM books ORDER BY book_id ASC").fetchall()
+        books_rows = [
+            b for b in all_books_rows if trad_bids is None or int(b["book_id"]) in trad_bids
+        ]
+        target_book_ids = [int(b["book_id"]) for b in books_rows]
         books_summary: list[dict[str, Any]] = []
         for b in books_rows:
             bid = int(b["book_id"])
@@ -1058,7 +1246,7 @@ class BibleRepository:
                 "overlap_verses": overlap_by_book.get(bid, 0),
             })
 
-        # Matrice thermique : Top 16 sujets dans le périmètre × 66 livres
+        # Matrice thermique : Top 16 sujets dans le périmètre × livres actifs
         dom_where = "WHERE t.domain_id = ?" if flt.domain_id else ""
         dom_params = [flt.domain_id] if flt.domain_id else []
         top_matrix_topics = [
@@ -1101,14 +1289,14 @@ class BibleRepository:
             ).fetchall():
                 raw_cells[(int(r["topic_id"]), int(r["book_id"]))] = int(r["cnt"])
             for tid in m_ids:
-                matrix_values.append([raw_cells.get((tid, bid), 0) for bid in range(1, 67)])
+                matrix_values.append([raw_cells.get((tid, bid), 0) for bid in target_book_ids])
 
         # Arcs inter-livres : calculés soit sur les sujets épinglés, soit sur le Top 16 actif
         arc_topic_ids = pinned if pinned else [t["topic_id"] for t in top_matrix_topics]
         cross_book_arcs: list[dict[str, Any]] = []
         if arc_topic_ids:
             aph = ",".join("?" for _ in arc_topic_ids)
-            book_topic_presence: dict[int, set[int]] = {bid: set() for bid in range(1, 67)}
+            book_topic_presence: dict[int, set[int]] = {bid: set() for bid in target_book_ids}
             for r in conn.execute(
                 f"""
                 WITH fv AS ({fv_sql})
@@ -1122,13 +1310,15 @@ class BibleRepository:
                 """,
                 [*fv_params, *arc_topic_ids],
             ).fetchall():
-                book_topic_presence[int(r["book_id"])].add(int(r["topic_id"]))
+                bid = int(r["book_id"])
+                if bid in book_topic_presence:
+                    book_topic_presence[bid].add(int(r["topic_id"]))
 
-            # Privilégie les ponts entre livres distincts (notamment AT <-> NT)
+            # Privilégie les ponts entre livres distincts (notamment AT <-> NT ou inter-ensembles)
             topic_lookup = {
                 t["topic_id"]: t for t in (pinned_topics if pinned else top_matrix_topics)
             }
-            active_books = [bid for bid in range(1, 67) if len(book_topic_presence[bid]) > 0]
+            active_books = [bid for bid in target_book_ids if len(book_topic_presence[bid]) > 0]
             candidates: list[tuple[float, int, int, list[int]]] = []
             for i, b1 in enumerate(active_books):
                 s1 = book_topic_presence[b1]
@@ -1318,9 +1508,19 @@ class BibleRepository:
         effective_book = book_id if book_id is not None else flt.book_id
         effective_chapter = chapter
 
-        # Si aucun filtre personnage/testament spécifique et aucun livre, ouvre Genèse 1 par défaut
+        # Si aucun filtre personnage/testament spécifique et aucun livre, ouvre le livre par défaut de la tradition ou Genèse 1
         if effective_book is None and not flt.persona_id:
-            effective_book = 40 if flt.testament == "NT" else 1
+            if flt.tradition not in ("", "all"):
+                try:
+                    trow = conn.execute(
+                        "SELECT default_book_id FROM traditions WHERE tradition_id = ?",
+                        [flt.tradition],
+                    ).fetchone()
+                    effective_book = int(trow[0]) if trow else 1
+                except sqlite3.OperationalError:
+                    effective_book = 1
+            else:
+                effective_book = 40 if flt.testament == "NT" else 1
             effective_chapter = effective_chapter or 1
 
         if effective_book is not None and effective_chapter is None and not flt.persona_id:
@@ -1333,6 +1533,7 @@ class BibleRepository:
             persona_id=flt.persona_id,
             persona_scope=flt.persona_scope,
             domain_id=flt.domain_id,
+            tradition=flt.tradition,
         )
         fv_sql, fv_params = _filtered_verse_sql(eff_flt)
         ch_where = "WHERE v.chapter = ?" if effective_chapter is not None else ""
@@ -1378,12 +1579,14 @@ class BibleRepository:
         }
 
     def _side_to_filter(self, spec_str: str, persona_scope: str) -> tuple[str, FilterSpec]:
-        """Convertit 'persona:jesus', 'testament:OT', 'book:43', 'category:gospels_acts' en FilterSpec."""
+        """Convertit 'persona:jesus', 'tradition:catholic', 'testament:OT', 'book:43', 'category:...' en FilterSpec."""
         kind, _, val = spec_str.partition(":")
         kind = kind.strip().lower()
         val = val.strip()
         if kind == "persona":
             return spec_str, FilterSpec(persona_id=val, persona_scope=persona_scope)
+        if kind == "tradition" and val:
+            return spec_str, FilterSpec(tradition=val)
         if kind == "testament" and val.upper() in ("OT", "NT"):
             return spec_str, FilterSpec(testament=val.upper())
         if kind == "book" and val.isdigit():
@@ -1398,37 +1601,70 @@ class BibleRepository:
         right_spec: str,
         persona_scope: str = "propos",
     ) -> dict[str, Any]:
-        """Compare les profils thématiques de deux sous-corpus (personnages, testaments, livres)."""
+        """Compare les profils thématiques de deux sous-corpus (personnages, testaments, livres, traditions)."""
+        cache_key = (left_spec, right_spec, persona_scope)
+        with self._lock:
+            cached = self._compare_cache.get(cache_key)
+            if cached is not None:
+                return cached
+
         conn = self._conn()
         _, flt_l = self._side_to_filter(left_spec, persona_scope)
         _, flt_r = self._side_to_filter(right_spec, persona_scope)
+        t_labels = self._get_topic_labels(conn)
+        has_bt = self._check_has_book_topics(conn)
 
         def summarize_side(flt: FilterSpec) -> dict[str, Any]:
-            fv_sql, fv_params = _filtered_verse_sql(flt)
-            vc = conn.execute(f"SELECT COUNT(*) FROM ({fv_sql})", fv_params).fetchone()[0]
-            topic_rows = conn.execute(
-                f"""
-                WITH fv AS ({fv_sql})
-                SELECT t.topic_id, t.topic_key, t.domain_id, t.label_fr, t.label_es, t.label_el, t.label_en,
-                       COUNT(*) AS cnt
-                FROM fv
-                JOIN verse_topics vt ON vt.verse_id = fv.verse_id
-                JOIN topics t ON t.topic_id = vt.topic_id
-                GROUP BY t.topic_id
-                """,
-                fv_params,
-            ).fetchall()
             dom_counts: dict[str, int] = defaultdict(int)
             topics_dict: dict[int, dict[str, Any]] = {}
-            for r in topic_rows:
-                d = dict(r)
-                topics_dict[int(d["topic_id"])] = d
-                dom_counts[str(d["domain_id"])] += int(d["cnt"])
-            return {
-                "verse_count": vc,
-                "dom_counts": dom_counts,
-                "topics": topics_dict,
-            }
+            if not flt.has_verse_filter():
+                vc = int(conn.execute("SELECT COUNT(*) FROM verses").fetchone()[0])
+                for tid, meta in t_labels.items():
+                    cnt = int(meta["verse_count"])
+                    if cnt <= 0:
+                        continue
+                    topics_dict[tid] = {**meta, "cnt": cnt}
+                    dom_counts[str(meta["domain_id"])] += cnt
+                return {"verse_count": vc, "dom_counts": dom_counts, "topics": topics_dict}
+
+            bf = self._resolve_book_only_filter(conn, flt) if has_bt else None
+            if bf is not None:
+                bids, vc, _ = bf
+                if bids:
+                    b_ph = ",".join("?" for _ in bids)
+                    for tid_raw, cnt_raw in conn.execute(
+                        f"SELECT topic_id, SUM(verse_count) FROM book_topics WHERE book_id IN ({b_ph}) GROUP BY topic_id",
+                        bids,
+                    ):
+                        tid = int(tid_raw)
+                        cnt = int(cnt_raw)
+                        meta = t_labels.get(tid)
+                        if meta is None or cnt <= 0:
+                            continue
+                        topics_dict[tid] = {**meta, "cnt": cnt}
+                        dom_counts[str(meta["domain_id"])] += cnt
+                return {"verse_count": vc, "dom_counts": dom_counts, "topics": topics_dict}
+
+            fv_sql, fv_params = _filtered_verse_sql(flt)
+            vc = int(conn.execute(f"SELECT COUNT(*) FROM ({fv_sql})", fv_params).fetchone()[0])
+            for tid_raw, cnt_raw in conn.execute(
+                f"""
+                WITH fv AS ({fv_sql})
+                SELECT vt.topic_id, COUNT(*)
+                FROM fv
+                JOIN verse_topics vt ON vt.verse_id = fv.verse_id
+                GROUP BY vt.topic_id
+                """,
+                fv_params,
+            ):
+                tid = int(tid_raw)
+                cnt = int(cnt_raw)
+                meta = t_labels.get(tid)
+                if meta is None or cnt <= 0:
+                    continue
+                topics_dict[tid] = {**meta, "cnt": cnt}
+                dom_counts[str(meta["domain_id"])] += cnt
+            return {"verse_count": vc, "dom_counts": dom_counts, "topics": topics_dict}
 
         left_data = summarize_side(flt_l)
         right_data = summarize_side(flt_r)
@@ -1492,7 +1728,7 @@ class BibleRepository:
             for d in domains_meta
         ]
 
-        return {
+        res = {
             "left_spec": left_spec,
             "right_spec": right_spec,
             "left_verse_count": left_data["verse_count"],
@@ -1505,6 +1741,11 @@ class BibleRepository:
             "right_distinct": right_distinct[:18],
             "shared_bridge": shared_bridge[:18],
         }
+        with self._lock:
+            if len(self._compare_cache) >= 64:
+                self._compare_cache.pop(next(iter(self._compare_cache)))
+            self._compare_cache[cache_key] = res
+        return res
 
     def search_corpus(
         self,
@@ -1597,8 +1838,12 @@ class BibleRepository:
         limit = max(1, min(80, int(limit)))
         offset = max(0, int(offset))
         cache_key = (flt, prism.prism_id)
+        page_cache_key = (flt, prism.prism_id, tuple(eff_langs), mode, limit, offset)
 
         with self._lock:
+            cached_page = self._prism_page_cache.get(page_cache_key)
+            if cached_page is not None:
+                return cached_page
             cached = self._prism_scan_cache.get(cache_key)
 
         vid_to_bc, books_meta = self._get_verse_bc_and_books(conn)
@@ -1752,6 +1997,10 @@ class BibleRepository:
                     book_both[bid] += 1
                     chap_both[(bid, ch)] += 1
 
+            trad_bids = self._tradition_book_ids(conn, flt.tradition)
+            target_bids = [
+                bid for bid in sorted(books_meta) if trad_bids is None or bid in trad_bids
+            ]
             books_summary = [
                 {
                     "book_id": bid,
@@ -1767,7 +2016,7 @@ class BibleRepository:
                     "pole_b": book_b.get(bid, 0),
                     "both": book_both.get(bid, 0),
                 }
-                for bid in sorted(books_meta)
+                for bid in target_bids
             ]
 
             chap_ranked = []
@@ -1834,7 +2083,7 @@ class BibleRepository:
             self._attach_divergences(conn, hydrated)
             self._apply_prism_to_verses(conn, hydrated, prism)
 
-        return {
+        res = {
             "prism": prism_to_dict(prism),
             "total_matched": len(target_list),
             "all_total": cached["all_total"],
@@ -1845,6 +2094,11 @@ class BibleRepository:
             "top_chapters": cached["top_chapters"],
             "verses": hydrated,
         }
+        with self._lock:
+            if len(self._prism_page_cache) >= 48:
+                self._prism_page_cache.pop(next(iter(self._prism_page_cache)))
+            self._prism_page_cache[page_cache_key] = res
+        return res
 
     def get_divergences(
         self,

@@ -72,6 +72,14 @@ CREATE TABLE verse_topics (
 ) WITHOUT ROWID;
 CREATE INDEX idx_vt_verse_topic ON verse_topics(verse_id, topic_id, weight);
 
+CREATE TABLE IF NOT EXISTS book_topics (
+    book_id INTEGER NOT NULL,
+    topic_id INTEGER NOT NULL,
+    verse_count INTEGER NOT NULL,
+    weight_sum INTEGER NOT NULL,
+    PRIMARY KEY (book_id, topic_id)
+) WITHOUT ROWID;
+
 CREATE TABLE topic_edges_global (
     topic_a INTEGER NOT NULL,
     topic_b INTEGER NOT NULL,
@@ -118,6 +126,31 @@ CREATE TABLE langextract_spans (
 );
 CREATE INDEX idx_lxs_verse_lang ON langextract_spans(verse_id, lang_code);
 CREATE INDEX idx_lxs_div ON langextract_spans(divergence_id);
+"""
+
+TRADITIONS_SCHEMA_SQL = """
+CREATE TABLE traditions (
+    tradition_id TEXT PRIMARY KEY,
+    sort_order INTEGER NOT NULL,
+    family TEXT NOT NULL,
+    icon TEXT NOT NULL,
+    color_hex TEXT NOT NULL,
+    name_fr TEXT NOT NULL,
+    name_es TEXT NOT NULL,
+    name_el TEXT NOT NULL,
+    name_en TEXT NOT NULL,
+    description_fr TEXT NOT NULL,
+    default_book_id INTEGER NOT NULL
+);
+
+CREATE TABLE book_traditions (
+    tradition_id TEXT NOT NULL,
+    book_id INTEGER NOT NULL,
+    PRIMARY KEY (tradition_id, book_id),
+    FOREIGN KEY (tradition_id) REFERENCES traditions(tradition_id) ON DELETE CASCADE,
+    FOREIGN KEY (book_id) REFERENCES books(book_id) ON DELETE CASCADE
+) WITHOUT ROWID;
+CREATE INDEX idx_bt_book ON book_traditions(book_id, tradition_id);
 """
 
 SCHEMA_SQL = (
@@ -200,6 +233,7 @@ CREATE TABLE macro_domains (
 """
     + TOPICS_SCHEMA_SQL
     + DIVERGENCES_SCHEMA_SQL
+    + TRADITIONS_SCHEMA_SQL
     + """
 CREATE TABLE personas (
     persona_id TEXT PRIMARY KEY,
@@ -622,6 +656,15 @@ def run_ingest(
             topic_fts_rows,
         )
         conn.executemany("INSERT INTO verse_topics VALUES (?, ?, ?)", vt_rows)
+        conn.execute(
+            """
+            INSERT INTO book_topics
+            SELECT v.book_id, vt.topic_id, COUNT(*), SUM(vt.weight)
+            FROM verse_topics vt
+            JOIN verses v ON v.verse_id = vt.verse_id
+            GROUP BY v.book_id, vt.topic_id
+            """
+        )
 
         # Compteurs par personnage (propos = union des versets spoken et authored)
         spoken_sets: dict[str, set[int]] = defaultdict(set)
@@ -746,6 +789,7 @@ def run_refresh_topics(data_dir: Path, db_path: Path) -> Path:
 
         conn.execute("PRAGMA foreign_keys = OFF")
         conn.execute("DROP TABLE IF EXISTS topic_edges_global")
+        conn.execute("DROP TABLE IF EXISTS book_topics")
         conn.execute("DROP TABLE IF EXISTS verse_topics")
         conn.execute("DROP TABLE IF EXISTS topics_fts")
         conn.execute("DROP TABLE IF EXISTS topics")
@@ -760,6 +804,15 @@ def run_refresh_topics(data_dir: Path, db_path: Path) -> Path:
             topic_fts_rows,
         )
         conn.executemany("INSERT INTO verse_topics VALUES (?, ?, ?)", vt_rows)
+        conn.execute(
+            """
+            INSERT INTO book_topics
+            SELECT v.book_id, vt.topic_id, COUNT(*), SUM(vt.weight)
+            FROM verse_topics vt
+            JOIN verses v ON v.verse_id = vt.verse_id
+            GROUP BY v.book_id, vt.topic_id
+            """
+        )
 
         edges_cnt = _build_global_edges(
             conn,

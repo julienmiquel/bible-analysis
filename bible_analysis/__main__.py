@@ -9,6 +9,7 @@ from pathlib import Path
 
 from bible_analysis.config import DEFAULT_PORT, resolve_data_dir, resolve_db_path
 from bible_analysis.etl.build_db import run_build_divergences, run_ingest, run_refresh_topics
+from bible_analysis.etl.build_traditions import run_build_traditions
 from bible_analysis.langextract_pipeline import run_live_langextract
 from bible_analysis.repository import BibleRepository, FilterSpec
 from bible_analysis.server import serve
@@ -31,6 +32,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("refresh-topics", help="Ré-ingère les sujets curés et co-occurrences typées sans re-parser les Bibles")
     sub.add_parser("build-divergences", help="Construit les tables de divergences philologiques et exports langextract")
+    sub.add_parser("build-traditions", help="Ajoute les Deutérocanoniques (eBible) et les corpus des traditions mondiales")
 
     p_lx = sub.add_parser("langextract-run", help="Exécute google/langextract (lx.extract) sur une référence USFM")
     p_lx.add_argument("--ref", default="JHN 21:15", help="Référence USFM à analyser (ex: 'JHN 21:15')")
@@ -65,6 +67,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "build-divergences":
         run_build_divergences(data_dir=data_dir, db_path=db_path)
+        return 0
+
+    if args.command == "build-traditions":
+        run_build_traditions(data_dir=data_dir, db_path=db_path)
         return 0
 
     if args.command == "langextract-run":

@@ -30,11 +30,11 @@ def validate_database(db_path: Path) -> ValidationReport:
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
-        # 1. Canon 66 livres & 31 102 versets
-        books_cnt = conn.execute("SELECT COUNT(*) FROM books").fetchone()[0]
-        ot_cnt = conn.execute("SELECT COUNT(*) FROM books WHERE testament = 'OT'").fetchone()[0]
-        nt_cnt = conn.execute("SELECT COUNT(*) FROM books WHERE testament = 'NT'").fetchone()[0]
-        verses_cnt = conn.execute("SELECT COUNT(*) FROM verses").fetchone()[0]
+        # 1. Canon 66 livres & 31 102 versets (socle MT-TR-66 préservé intact)
+        books_cnt = conn.execute("SELECT COUNT(*) FROM books WHERE book_id BETWEEN 1 AND 66").fetchone()[0]
+        ot_cnt = conn.execute("SELECT COUNT(*) FROM books WHERE book_id BETWEEN 1 AND 66 AND testament = 'OT'").fetchone()[0]
+        nt_cnt = conn.execute("SELECT COUNT(*) FROM books WHERE book_id BETWEEN 1 AND 66 AND testament = 'NT'").fetchone()[0]
+        verses_cnt = conn.execute("SELECT COUNT(*) FROM verses WHERE verse_id BETWEEN 1 AND 31102").fetchone()[0]
 
         if books_cnt != 66 or ot_cnt != 39 or nt_cnt != 27:
             report.ok = False
@@ -124,6 +124,22 @@ def validate_database(db_path: Path) -> ValidationReport:
                 persona_counts[pid] = info["propos_verse_count"]
         report.checks.append(f"Personnages validés (propos): {persona_counts}")
 
+        # 5. Audit des traditions et courants étendus (si peuplés)
+        trad_summary: dict[str, int] = {}
+        try:
+            for tr_id, cnt in conn.execute(
+                "SELECT tradition_id, COUNT(*) FROM book_traditions GROUP BY tradition_id"
+            ):
+                trad_summary[str(tr_id)] = int(cnt)
+        except sqlite3.OperationalError:
+            pass
+        if trad_summary:
+            total_books = conn.execute("SELECT COUNT(*) FROM books").fetchone()[0]
+            total_verses = conn.execute("SELECT COUNT(*) FROM verses").fetchone()[0]
+            report.checks.append(
+                f"Multi-traditions actif: {len(trad_summary)} traditions, {total_books} livres, {total_verses} entrées"
+            )
+
         report.stats = {
             "languages": len(langs),
             "books": books_cnt,
@@ -133,6 +149,7 @@ def validate_database(db_path: Path) -> ValidationReport:
             "edges_global": edges_cnt,
             "tr_scores": tr_summary,
             "persona_propos_counts": persona_counts,
+            "traditions": trad_summary,
         }
     finally:
         conn.close()

@@ -107,6 +107,9 @@ window.BIBLE_I18N = {
     modeParallel: "☷ Parallèle",
     prevChap: "◀ Précédent",
     nextChap: "Suivant ▶",
+    allTraditions: "🌍 Tout (Bible & Pensées)",
+    filterTradition: "Tradition / Courant",
+    compareTraditionGroup: "Traditions & Courants",
   },
   es: {
     appTitle: "Bible Analysis",
@@ -216,6 +219,9 @@ window.BIBLE_I18N = {
     modeParallel: "☷ Paralelo",
     prevChap: "◀ Anterior",
     nextChap: "Siguiente ▶",
+    allTraditions: "🌍 Todo (Biblia y Sabiduría)",
+    filterTradition: "Tradición / Corriente",
+    compareTraditionGroup: "Tradiciones y Corrientes",
   },
   el: {
     appTitle: "Bible Analysis",
@@ -325,6 +331,9 @@ window.BIBLE_I18N = {
     modeParallel: "☷ Παράλληλα",
     prevChap: "◀ Προηγ.",
     nextChap: "Επόμ. ▶",
+    allTraditions: "🌍 Όλα (Βίβλος & Στοχασμός)",
+    filterTradition: "Παράδοση / Ρεύμα",
+    compareTraditionGroup: "Παραδόσεις & Ρεύματα",
   },
   en: {
     appTitle: "Bible Analysis",
@@ -434,5 +443,8 @@ window.BIBLE_I18N = {
     modeParallel: "☷ Parallel",
     prevChap: "◀ Previous",
     nextChap: "Next ▶",
+    allTraditions: "🌍 All (Bible & Thought)",
+    filterTradition: "Tradition / Stream",
+    compareTraditionGroup: "Traditions & Currents",
   },
 };

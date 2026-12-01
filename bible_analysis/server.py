@@ -21,9 +21,8 @@ mimetypes.add_type("image/svg+xml", ".svg")
 
 def parse_filter_spec(qs: dict[str, list[str]]) -> FilterSpec:
     """Extrait le FilterSpec commun depuis les paramètres query HTTP."""
-    testament = (qs.get("testament", ["all"])[0] or "all").upper()
-    if testament not in ("OT", "NT"):
-        testament = "all"
+    testament_raw = (qs.get("testament", ["all"])[0] or "all").strip()
+    testament = testament_raw.upper() if testament_raw.lower() != "all" else "all"
 
     category = (qs.get("category", [""])[0] or "").strip() or None
     book_raw = (qs.get("book_id", [""])[0] or "").strip()
@@ -33,6 +32,7 @@ def parse_filter_spec(qs: dict[str, list[str]]) -> FilterSpec:
     if persona_scope not in ("propos", "spoken", "authored", "mentioned"):
         persona_scope = "propos"
     domain_id = (qs.get("domain_id", [""])[0] or "").strip() or None
+    tradition = (qs.get("tradition", ["all"])[0] or "all").strip() or "all"
 
     return FilterSpec(
         testament=testament,
@@ -41,6 +41,7 @@ def parse_filter_spec(qs: dict[str, list[str]]) -> FilterSpec:
         persona_id=persona_id,
         persona_scope=persona_scope,
         domain_id=domain_id,
+        tradition=tradition,
     )
 
 
@@ -230,6 +231,7 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
                     persona_id=flt.persona_id,
                     persona_scope=flt.persona_scope,
                     domain_id=flt.domain_id,
+                    tradition=flt.tradition,
                 )
                 severity = qs.get("severity", [""])[0].strip()
                 q = qs.get("q", [""])[0].strip()

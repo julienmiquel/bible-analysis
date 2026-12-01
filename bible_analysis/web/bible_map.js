@@ -1,17 +1,29 @@
 (function () {
   const PIN_PALETTE = ["#2563eb", "#e11d48", "#059669"];
 
+  const SECTION_COLORS = {
+    OT: "#3b82f6",
+    NT: "#10b981",
+    DEUT: "#8b5cf6",
+    JUDAIC: "#0284c7",
+    TOLTEC: "#d97706",
+    GREEK_MYTH: "#e11d48",
+    GREEK_PHIL: "#0d9488",
+    WORLD_THOUGHT: "#4f46e5",
+  };
+
   function renderBibleArcViz(containerEl, mapData, booksMeta, uiLang, onSelectBook) {
     const books = mapData.books || [];
     const pinned = mapData.pinned_topics || [];
     const arcs = mapData.cross_book_arcs || [];
     const bookById = new Map(booksMeta.map((b) => [b.book_id, b]));
+    const posByBookId = new Map(books.map((b, idx) => [b.book_id, idx]));
 
     const W = 1120;
     const H = 310;
     const marginX = 24;
     const usableW = W - marginX * 2;
-    const slotW = usableW / 66;
+    const slotW = usableW / Math.max(1, books.length);
     const baselineY = 235;
     const maxBarH = 125;
 
@@ -31,21 +43,28 @@
     const svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 
-    // Séparateur AT | NT entre livre 39 et 40
-    const splitX = marginX + 39 * slotW;
-    const sep = document.createElementNS(svgNS, "line");
-    sep.setAttribute("x1", splitX);
-    sep.setAttribute("x2", splitX);
-    sep.setAttribute("y1", 12);
-    sep.setAttribute("y2", baselineY + 42);
-    sep.setAttribute("stroke", "#94a3b8");
-    sep.setAttribute("stroke-dasharray", "4 4");
-    svg.appendChild(sep);
+    // Séparateurs entre ensembles (AT | NT | Deutérocanoniques | Courants...)
+    for (let idx = 1; idx < books.length; idx++) {
+      if (books[idx].testament !== books[idx - 1].testament) {
+        const splitX = marginX + idx * slotW;
+        const sep = document.createElementNS(svgNS, "line");
+        sep.setAttribute("x1", splitX);
+        sep.setAttribute("x2", splitX);
+        sep.setAttribute("y1", 12);
+        sep.setAttribute("y2", baselineY + 42);
+        sep.setAttribute("stroke", "#94a3b8");
+        sep.setAttribute("stroke-dasharray", "4 4");
+        svg.appendChild(sep);
+      }
+    }
 
-    // Arcs inter-livres en haut (au-dessus des barres ou inversés sous la ligne ? En haut pour lisibilité)
+    // Arcs inter-livres en haut
     arcs.forEach((arc) => {
-      const x1 = marginX + (arc.book_a - 0.5) * slotW;
-      const x2 = marginX + (arc.book_b - 0.5) * slotW;
+      const i1 = posByBookId.get(arc.book_a);
+      const i2 = posByBookId.get(arc.book_b);
+      if (i1 === undefined || i2 === undefined) return;
+      const x1 = marginX + (i1 + 0.5) * slotW;
+      const x2 = marginX + (i2 + 0.5) * slotW;
       const span = Math.abs(x2 - x1);
       const ctrlY = Math.max(14, baselineY - 40 - span * 0.21);
       const path = document.createElementNS(svgNS, "path");
@@ -106,7 +125,7 @@
         rect.setAttribute("width", String(bw));
         rect.setAttribute("height", String(bh));
         rect.setAttribute("rx", "2");
-        rect.setAttribute("fill", b.testament === "OT" ? "#3b82f6" : "#10b981");
+        rect.setAttribute("fill", SECTION_COLORS[b.testament] || "#6366f1");
         rect.setAttribute("opacity", "0.85");
         g.appendChild(rect);
       }
@@ -141,6 +160,11 @@
       return;
     }
 
+    const bookById = new Map(booksMeta.map((b) => [b.book_id, b]));
+    const colBooks = (mapData.books || []).length
+      ? mapData.books.map((mb) => bookById.get(mb.book_id) || mb)
+      : booksMeta;
+
     let maxCell = 1;
     matrix.forEach((row) => row.forEach((v) => { if (v > maxCell) maxCell = v; }));
 
@@ -153,9 +177,9 @@
     corner.className = "topic-col";
     corner.textContent = "Sujet \\ Livre";
     hr.appendChild(corner);
-    booksMeta.forEach((b) => {
+    colBooks.forEach((b) => {
       const th = document.createElement("th");
-      th.title = b[`name_${uiLang}`] || b.name_fr;
+      th.title = b[`name_${uiLang}`] || b.name_fr || b.usfm_code;
       th.textContent = b[`abbrev_${uiLang}`] || b.usfm_code;
       th.style.cursor = "pointer";
       th.addEventListener("click", () => onSelectBook(b.book_id));
@@ -178,14 +202,15 @@
       vals.forEach((val, bIdx) => {
         const td = document.createElement("td");
         td.className = "heatmap-cell";
-        if (val > 0) {
+        const colB = colBooks[bIdx];
+        if (val > 0 && colB) {
           const alpha = 0.18 + 0.82 * Math.min(1, Math.sqrt(val / maxCell));
           td.style.background = t.color_hex;
           td.style.opacity = alpha.toFixed(2);
-          const bName = booksMeta[bIdx][`name_${uiLang}`] || booksMeta[bIdx].usfm_code;
+          const bName = colB[`name_${uiLang}`] || colB.name_fr || colB.usfm_code;
           td.title = `${t[`label_${uiLang}`]} × ${bName}: ${val} versets`;
         }
-        td.addEventListener("click", () => onSelectBook(booksMeta[bIdx].book_id));
+        if (colB) td.addEventListener("click", () => onSelectBook(colB.book_id));
         tr.appendChild(td);
       });
       tbody.appendChild(tr);

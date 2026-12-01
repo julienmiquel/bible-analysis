@@ -220,6 +220,38 @@ select, input[type="search"], input[type="text"] {
 
 /* WORKSPACE */
 .workspace { padding: 0.85rem 1.2rem 1.8rem; }
+
+.tradition-bar {
+  margin-bottom: 0.75rem;
+}
+
+.tradition-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 1px 4px;
+}
+.tradition-chips::-webkit-scrollbar { display: none; }
+
+.tradition-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 0.32rem 0.72rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.trad-cnt {
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
 .tab-panel { display: none; }
 .tab-panel.active { display: block; }
 

@@ -4,6 +4,7 @@
 
   const state = {
     uiLang: "fr",
+    tradition: "all",
     testament: "all",
     bookId: "",
     personaId: "",
@@ -52,6 +53,7 @@
 
   function buildFilterQuery(extra = {}) {
     const params = new URLSearchParams();
+    if (state.tradition && state.tradition !== "all") params.set("tradition", state.tradition);
     if (state.testament !== "all") params.set("testament", state.testament);
     if (state.bookId) params.set("book_id", state.bookId);
     if (state.personaId) {
@@ -85,6 +87,7 @@
     const badge = document.getElementById("mobileFilterBadge");
     if (!badge) return;
     let count = 0;
+    if (state.tradition && state.tradition !== "all") count++;
     if (state.testament !== "all") count++;
     if (state.bookId) count++;
     if (state.personaId) count++;
@@ -127,6 +130,77 @@
     if (togglePrismBtn) togglePrismBtn.textContent = open ? "▴ Masquer" : "▾ Choisir un prisme";
   }
 
+  function getActiveBooks() {
+    if (!state.meta) return [];
+    let list = state.meta.books || [];
+    const btMap = state.meta.book_traditions || {};
+    if (state.tradition && state.tradition !== "all" && btMap[state.tradition]) {
+      const allowed = new Set(btMap[state.tradition]);
+      list = list.filter((b) => allowed.has(b.book_id));
+    }
+    return list;
+  }
+
+  function renderTraditionBar() {
+    if (!state.meta) return;
+    const traditions = state.meta.traditions || [];
+    const chipsEl = document.getElementById("traditionChips");
+    const selEl = document.getElementById("traditionSelect");
+
+    if (chipsEl) {
+      let html = `<button type="button" class="chip-btn tradition-chip ${state.tradition === "all" ? "active" : ""}" data-tradition="all">${esc(t("allTraditions"))}</button>`;
+      html += traditions
+        .map((tr) => {
+          const active = state.tradition === tr.tradition_id;
+          const label = localized(tr, "name") || tr.name_fr;
+          const styleAttr = active ? `style="background:${tr.color_hex};border-color:${tr.color_hex};color:#fff;"` : "";
+          return `<button type="button" class="chip-btn tradition-chip ${active ? "active" : ""}" data-tradition="${esc(tr.tradition_id)}" title="${esc(tr.description_fr || label)}" ${styleAttr}>
+            <span>${esc(tr.icon)}</span>
+            <span>${esc(label)}</span>
+            <span class="trad-cnt">${tr.book_count || ""}</span>
+          </button>`;
+        })
+        .join("");
+      chipsEl.innerHTML = html;
+    }
+
+    if (selEl) {
+      selEl.innerHTML =
+        `<option value="all">${esc(t("allTraditions"))}</option>` +
+        traditions
+          .map(
+            (tr) =>
+              `<option value="${esc(tr.tradition_id)}">${esc(tr.icon)} ${esc(localized(tr, "name") || tr.name_fr)} (${tr.book_count || 0})</option>`
+          )
+          .join("");
+      selEl.value = state.tradition;
+    }
+  }
+
+  function setTradition(tradId) {
+    state.tradition = tradId || "all";
+    state.focusTopicId = null;
+    const activeBooks = getActiveBooks();
+    const allowedIds = new Set(activeBooks.map((b) => b.book_id));
+    if (state.bookId && !allowedIds.has(Number(state.bookId))) {
+      state.bookId = "";
+    }
+    if (!allowedIds.has(Number(state.readerBookId))) {
+      const trMeta = (state.meta?.traditions || []).find((tr) => tr.tradition_id === state.tradition);
+      const fallbackId = trMeta && allowedIds.has(trMeta.default_book_id)
+        ? trMeta.default_book_id
+        : (activeBooks[0]?.book_id || 1);
+      state.readerBookId = fallbackId;
+      state.readerChapter = 1;
+      if (state.readerMode === "bible_top" || state.readerMode === "bible_both" || state.readerMode === "persona") {
+        state.readerMode = "chapter";
+      }
+    }
+    renderTraditionBar();
+    populateSelects();
+    refreshActiveView();
+  }
+
   function applyUiLanguage() {
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const k = el.getAttribute("data-i18n");
@@ -135,6 +209,7 @@
     document.getElementById("topicSearchInput").placeholder = t("searchTopicPlaceholder");
     const customPrismEl = document.getElementById("customPrismInput");
     if (customPrismEl) customPrismEl.placeholder = t("customPrismPlaceholder");
+    renderTraditionBar();
     populateSelects();
     renderPrismChips();
     renderReaderQuickLangs();
@@ -146,31 +221,57 @@
   function populateSelects() {
     if (!state.meta) return;
 
-    // Livres groupés par testament
+    // Livres groupés par section / courant de pensée (filtrés selon la tradition active)
     const bookSelect = document.getElementById("bookSelect");
     const readerBookSelect = document.getElementById("readerBookSelect");
     const currentBookVal = state.bookId;
+    const activeBooks = getActiveBooks();
+    const cats = state.meta.book_categories || {};
+
+    const sectionTitle = (sectionKey) => {
+      if (sectionKey === "OT") return t("oldTestament");
+      if (sectionKey === "NT") return t("newTestament");
+      const mapKey = {
+        DEUT: "deuterocanon",
+        JUDAIC: "rabbinic",
+        TOLTEC: "toltec_wisdom",
+        GREEK_MYTH: "greek_myth",
+        GREEK_PHIL: "greek_phil",
+        WORLD_THOUGHT: "eastern_wisdom",
+      }[sectionKey];
+      const cat = mapKey && cats[mapKey];
+      if (sectionKey === "WORLD_THOUGHT") {
+        return {
+          fr: "Courants du Monde (Asie, Islam, Philo)",
+          es: "Corrientes del Mundo",
+          el: "Παγκόσμια Ρεύματα",
+          en: "World Thought Traditions",
+        }[state.uiLang] || "Courants du Monde";
+      }
+      return (cat && (cat[state.uiLang] || cat.fr || cat.en)) || sectionKey;
+    };
 
     const buildBookOpts = (includeAll) => {
       let html = includeAll ? `<option value="">${esc(t("allBooks"))}</option>` : "";
-      const ot = state.meta.books.filter((b) => b.testament === "OT");
-      const nt = state.meta.books.filter((b) => b.testament === "NT");
-      html += `<optgroup label="${esc(t("oldTestament"))}">`;
-      ot.forEach((b) => {
-        html += `<option value="${b.book_id}">${b.book_id}. ${esc(localized(b, "name"))}</option>`;
+      const sectionsOrder = ["OT", "DEUT", "NT", "JUDAIC", "TOLTEC", "GREEK_MYTH", "GREEK_PHIL", "WORLD_THOUGHT"];
+      sectionsOrder.forEach((sec) => {
+        const sub = activeBooks.filter((b) => b.testament === sec);
+        if (!sub.length) return;
+        html += `<optgroup label="${esc(sectionTitle(sec))}">`;
+        sub.forEach((b) => {
+          html += `<option value="${b.book_id}">${esc(b.usfm_code)} · ${esc(localized(b, "name"))}</option>`;
+        });
+        html += "</optgroup>";
       });
-      html += "</optgroup>";
-      html += `<optgroup label="${esc(t("newTestament"))}">`;
-      nt.forEach((b) => {
-        html += `<option value="${b.book_id}">${b.book_id}. ${esc(localized(b, "name"))}</option>`;
-      });
-      html += "</optgroup>";
       return html;
     };
 
     bookSelect.innerHTML = buildBookOpts(true);
     bookSelect.value = currentBookVal;
     readerBookSelect.innerHTML = buildBookOpts(false);
+    if (!activeBooks.some((b) => b.book_id === Number(state.readerBookId)) && activeBooks.length) {
+      state.readerBookId = activeBooks[0].book_id;
+    }
     readerBookSelect.value = String(state.readerBookId);
     updateChapterOptions();
 
@@ -227,20 +328,28 @@
       .join("");
 
     // Comparateur selects
+    const tradGroupOpts = (state.meta.traditions || []).length
+      ? `<optgroup label="${esc(t("compareTraditionGroup"))}">` +
+        state.meta.traditions
+          .map((tr) => `<option value="tradition:${esc(tr.tradition_id)}">${esc(tr.icon)} ${esc(localized(tr, "name") || tr.name_fr)}</option>`)
+          .join("") +
+        "</optgroup>"
+      : "";
     const cmpOpts =
+      tradGroupOpts +
       `<optgroup label="${esc(t("filterTestament"))}">
         <option value="testament:OT">${esc(t("oldTestament"))}</option>
         <option value="testament:NT">${esc(t("newTestament"))}</option>
       </optgroup>` +
       `<optgroup label="${esc(t("filterPersona"))}">` +
       state.meta.personas
-        .slice(0, 20)
+        .slice(0, 35)
         .map((p) => `<option value="persona:${p.persona_id}">${esc(localized(p, "name"))}</option>`)
         .join("") +
       "</optgroup>" +
       `<optgroup label="${esc(t("filterBook"))}">` +
       state.meta.books
-        .map((b) => `<option value="book:${b.book_id}">${esc(localized(b, "name"))}</option>`)
+        .map((b) => `<option value="book:${b.book_id}">${esc(b.usfm_code)} · ${esc(localized(b, "name"))}</option>`)
         .join("") +
       "</optgroup>";
 
@@ -761,9 +870,12 @@
     const books = data.books || [];
     const maxHits = Math.max(1, ...books.map((b) => b.total_hits));
     const stripEl = document.getElementById("prismBookStrip");
+    stripEl.style.gridTemplateColumns = `repeat(${Math.max(1, books.length)}, minmax(4px, 1fr))`;
+    stripEl.style.minWidth = `${Math.max(220, books.length * 6)}px`;
     stripEl.innerHTML = books
-      .map((b) => {
-        const cls = `prism-book-cell${b.book_id === 40 ? " nt-start" : ""}`;
+      .map((b, idx) => {
+        const isSectionBoundary = idx > 0 && books[idx - 1].testament !== b.testament;
+        const cls = `prism-book-cell${isSectionBoundary ? " nt-start" : ""}`;
         const label = localized(b, "name") || b.name_fr;
         if (p.is_dual) {
           const ha = b.pole_a > 0 ? Math.max(3, Math.round((b.pole_a / maxHits) * 34)) : 0;
@@ -1087,6 +1199,7 @@
       document.getElementById("activeSummaryPill").textContent =
         `${state.meta.stats.total_verses.toLocaleString()} ${t("versesUnit")} · ${state.meta.stats.total_topics.toLocaleString()} ${t("topicsUnit")} · MT-TR-66`;
     }
+    renderTraditionBar();
     populateSelects();
     renderPrismChips();
     renderReaderQuickLangs();
@@ -1096,6 +1209,15 @@
   }
 
   // --- EVENT WIRING ---
+  document.getElementById("traditionChips").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-tradition]");
+    if (!btn) return;
+    setTradition(btn.dataset.tradition);
+  });
+
+  document.getElementById("traditionSelect").addEventListener("change", (ev) => {
+    setTradition(ev.target.value);
+  });
   document.querySelectorAll("[data-ui-lang]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.uiLang = btn.dataset.uiLang;
@@ -1254,6 +1376,7 @@
   });
 
   document.getElementById("btnResetFilters").addEventListener("click", () => {
+    state.tradition = "all";
     state.testament = "all";
     state.bookId = "";
     state.personaId = "";
@@ -1261,6 +1384,8 @@
     state.domainId = "";
     state.focusTopicId = null;
     document.querySelectorAll("[data-testament]").forEach((b) => b.classList.toggle("active", b.dataset.testament === "all"));
+    renderTraditionBar();
+    populateSelects();
     document.getElementById("bookSelect").value = "";
     document.getElementById("personaSelect").value = "";
     document.getElementById("personaScopeSelect").value = "propos";
@@ -1424,20 +1549,23 @@
   });
   function stepChapter(delta, scrollTop = false) {
     state.readerMode = state.readerMode === "chapter_filtered" ? "chapter_filtered" : "chapter";
+    const activeBooks = getActiveBooks();
+    const curIdx = activeBooks.findIndex((b) => b.book_id === Number(state.readerBookId));
+    const curBook = curIdx >= 0 ? activeBooks[curIdx] : state.meta.books.find((b) => b.book_id === state.readerBookId);
     if (delta < 0) {
       if (state.readerChapter > 1) state.readerChapter--;
-      else if (state.readerBookId > 1) {
-        state.readerBookId--;
-        const prevBook = state.meta.books.find((b) => b.book_id === state.readerBookId);
-        state.readerChapter = prevBook ? prevBook.chapter_count : 1;
+      else if (curIdx > 0) {
+        const prevBook = activeBooks[curIdx - 1];
+        state.readerBookId = prevBook.book_id;
+        state.readerChapter = prevBook.chapter_count || 1;
         document.getElementById("readerBookSelect").value = String(state.readerBookId);
         updateChapterOptions();
       }
     } else {
-      const curBook = state.meta.books.find((b) => b.book_id === state.readerBookId);
       if (curBook && state.readerChapter < curBook.chapter_count) state.readerChapter++;
-      else if (state.readerBookId < 66) {
-        state.readerBookId++;
+      else if (curIdx >= 0 && curIdx + 1 < activeBooks.length) {
+        const nextBook = activeBooks[curIdx + 1];
+        state.readerBookId = nextBook.book_id;
         state.readerChapter = 1;
         document.getElementById("readerBookSelect").value = String(state.readerBookId);
         updateChapterOptions();
