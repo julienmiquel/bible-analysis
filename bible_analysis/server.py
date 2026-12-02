@@ -312,6 +312,74 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
                 self._send_json(res)
                 return
 
+            if path == "/api/embeddings/verses-umap":
+                q = qs.get("q", [""])[0]
+                res = repo.get_verses_umap_space(flt, query=q)
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/embeddings/verse-neighbors":
+                vid_raw = (qs.get("verse_id", [""])[0] or "").strip()
+                if not vid_raw.isdigit():
+                    self._send_json({"error": "Paramètre verse_id entier requis"}, HTTPStatus.BAD_REQUEST)
+                    return
+                res = repo.get_verse_umap_neighbors(int(vid_raw), langs=langs, flt=flt)
+                if res is None:
+                    self._send_json({"error": "Verset introuvable dans l'espace UMAP"}, HTTPStatus.NOT_FOUND)
+                    return
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/interlinear":
+                vid_raw = (qs.get("verse_id", [""])[0] or "").strip()
+                bid_raw = (qs.get("book_id", [""])[0] or "").strip()
+                ch_raw = (qs.get("chapter", [""])[0] or "").strip()
+                if vid_raw.isdigit():
+                    res = repo.get_interlinear(verse_id=int(vid_raw))
+                elif bid_raw.isdigit() and ch_raw.isdigit():
+                    res = repo.get_interlinear(book_id=int(bid_raw), chapter=int(ch_raw))
+                else:
+                    self._send_json({"error": "Paramètre verse_id ou (book_id, chapter) requis"}, HTTPStatus.BAD_REQUEST)
+                    return
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/strongs":
+                sid = (qs.get("id", [""])[0] or "").strip()
+                if not sid:
+                    self._send_json({"error": "Paramètre id requis (ex: H7225, G3056)"}, HTTPStatus.BAD_REQUEST)
+                    return
+                res = repo.get_strongs_entry(sid)
+                if res is None:
+                    self._send_json({"error": "Entrée Strong introuvable"}, HTTPStatus.NOT_FOUND)
+                    return
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/export/markdown":
+                bid_raw = (qs.get("book_id", ["1"])[0] or "1").strip()
+                ch_raw = (qs.get("chapter", ["1"])[0] or "1").strip()
+                prism_id = qs.get("prism_id", [""])[0].strip() or None
+                custom_prism = qs.get("custom_prism", [""])[0].strip()
+                bid = int(bid_raw) if bid_raw.isdigit() else 1
+                ch = int(ch_raw) if ch_raw.isdigit() else 1
+                filename, md_text = repo.export_study_markdown(
+                    flt, book_id=bid, chapter=ch, langs=langs, prism_id=prism_id, custom_prism=custom_prism
+                )
+                raw_md = md_text.encode("utf-8")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/markdown; charset=utf-8")
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(raw_md)))
+                self.end_headers()
+                self.wfile.write(raw_md)
+                return
+
             if path == "/api/search":
                 q = qs.get("q", [""])[0]
                 search_lang = qs.get("search_lang", ["fr"])[0].strip() or "fr"

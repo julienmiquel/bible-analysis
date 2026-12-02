@@ -1,6 +1,8 @@
 # Bible Analysis — Atlas Thématique Multilingue (MT-TR-66)
 
-**Bible Analysis** est un projet local d'exploration thématique, linguistique et canonique de la Bible dans **14 langues alignées**, avec une priorité complète sur le **Français (`fr`)**, l'**Espagnol (`es`)** et le **Grec (`el` moderne complet + `grc` Koïné original)**.
+> Démo publique en ligne (Cloud Run Free Tier) : https://bible-analysis-lj6pnv7fna-uc.a.run.app
+
+**Bible Analysis** est un projet d'exploration thématique, linguistique, morphologique et canonique de la Bible dans **15 éditions alignées**, avec une priorité complète sur le **Français (`fr`)**, l'**Espagnol (`es`)** et le **Grec (`el` moderne, `grc` Textus Receptus, `grc_sbl` SBLGNT critique)** ainsi que l'**Hébreu (`he` WLC)**.
 
 Il permet de visualiser les **liens entre tous les sujets topiques**, d'observer précisément **à quel endroit du corpus chaque thème s'applique et se croise avec d'autres**, et de filtrer l'ensemble des analyses par :
 - **Tradition / Canon / Courant de pensée** (**13 traditions** + vue globale `all`, couvrant **96 livres** et **36 812 entrées**) : *Christianisme (78)*, *Protestant (66)*, *Évangélique (66)*, *Catholique (73, +7 Deutérocanoniques)*, *Orthodoxe / Septante (78, +12 LXX)*, *Judaïsme (40 : Tanakh + Pirkei Avot)*, *Sagesse Toltèque (synthèse analytique des Accords Toltèques + Huehuetlahtolli nahuas)*, *Mythologie grecque (Hésiode, Iliade, Odyssée)*, *Philosophie grecque & Stoïcisme (4 Maccabées, Platon, Aristote, Épictète, Marc Aurèle)*, *Taoïsme & Confucianisme*, *Bouddhisme & Hindouisme*, *Islam & Sagesse soufie*, et *Sagesses antiques & Philosophie moderne* ;
@@ -25,6 +27,7 @@ Pour ne **jamais mélanger différentes interprétations ou canons divergents** 
 | **P1** | `es` | Español | **Santa Biblia — Reina-Valera (1909)** | 66 livres (AT + NT) |
 | **P1** | `el` | Ελληνικά | **Μετάφραση Νεοφύτου Βάμβα (1850)** | 66 livres (AT + NT) |
 | **P1** | `grc` | Ελληνική Κοινή | **Textus Receptus (Stephanus 1550 / Scrivener 1894)** | 27 livres (NT source) |
+| **P1** | `grc_sbl` | Ελληνική Κοινή (SBLGNT) | **SBL Greek New Testament — Texte Critique Alexandrin** | 27 livres (NT, apparat `TR ↔ SBLGNT`) |
 | **P2** | `en` | English | King James Version (1769) | 66 livres |
 | **P2** | `de` | Deutsch | Schlachter-Bibel (1951) | 66 livres |
 | **P2** | `it` | Italiano | Sacra Bibbia — Giovanni Diodati | 66 livres |
@@ -57,17 +60,21 @@ L'application combine un **socle déterministe et SQLite/FTS5** (zéro LLM en te
 1. **Ancrage canonique Sujet ↔ Verset** : les sujets d'OpenBible (après filtrage des plages démesurées `> 28` versets) et les références USFM explicites extraites de *Nave's Topical Dictionary* sont projetés sur la grille `verse_id` `1..31102` (`7 713` sujets, `261 925` liens versets), garantissant une correspondance exacte entre les 14 langues.
 2. **Graphe thématique lisible (`TopicGraphCanvas`)** : disposition par **grappes de 16 domaines** (`domain_clusters`), orbite radiale (`radial`) ou ressorts libres (`force`), élagage topologique par **ossature MST + Top-2** (`backbone`), relations sémantiques curées (`typed`) ou complètes (`all`), courbes de Bézier quadratiques, étiquettes pillules anti-chevauchement, zoom et recherche instantanée.
 3. **Prismes de lecture théologiques & lexicaux (`bible_analysis/prisms.py`)** : **10 prismes prédéfinis** (dont *Amour & Miséricorde*, *Dieu qui punit & Colère*, *Dualité Amour ↔ Châtiment*, *Parole Impeccable & Logos*, *Liberté Intérieure & Détachement*, *Traductions discutables*) et prismes libres simples ou duals (`"amour vs jugement"`), distribués sur les 96 livres via FTS5 et surlignés au caractère près (`CharInterval`).
-4. **Détection des traductions inexactes & incohérences avec [`google/langextract`](https://github.com/google/langextract)** :
-   - Agent philologique [.agents/agents/bible-philology-extractor.md](.agents/agents/bible-philology-extractor.md) (`97` passages curés) et scanner corpus (`bible_analysis/divergence_scanner.py`) complétés par **`26` divergences deutérocanoniques et inter-traditions** → **`209` divergences** et **`782` spans `CharInterval` validés** (`688 + 94`, `0` span rejeté) ;
-   - Export officiel `lx.io.save_annotated_documents` ([`langextract_divergences.jsonl`](bible_analysis/data_curated/langextract_divergences.jsonl)) et rapport interactif `lx.visualize()` ([`/api/langextract/visualize`](http://localhost:8085/api/langextract/visualize)).
+4. **Détection des traductions inexactes, apparat critique `TR ↔ SBLGNT` & [`google/langextract`](https://github.com/google/langextract)** :
+   - Agent philologique [.agents/agents/bible-philology-extractor.md](.agents/agents/bible-philology-extractor.md) (`97` passages curés), scanner corpus (`bible_analysis/divergence_scanner.py`), `26` divergences deutérocanoniques/inter-traditions et **`40` variantes critiques `Textus Receptus ↔ SBLGNT`** → **`249` divergences** et **`801` spans `CharInterval` validés** (`0` span rejeté) ;
+   - Export officiel `lx.io.save_annotated_documents` ([`langextract_divergences.jsonl`](bible_analysis/data_curated/langextract_divergences.jsonl)) et rapport interactif `lx.visualize()` ([`/api/langextract/visualize`](https://bible-analysis-lj6pnv7fna-uc.a.run.app/api/langextract/visualize)).
 5. **Canons étendus (73/78 livres), Courants de pensée & Interface mobile** :
-   - Le socle `MT-TR-66` (`book_id 1..66`, `verse_id 1..31102`, 14 langues) reste intact ; une ingestion incrémentale (`bible_analysis/etl/build_traditions.py`) ajoute **`5 271` versets deutérocanoniques/LXX** (`book_id 101..112`, alignés via `BibleNLP/ebible` `vref.txt` en `fr`, `es`, `el`/`grc`, `en`) et **`439` passages multilingues** curés par [.agents/agents/tradition-corpus-curator.md](.agents/agents/tradition-corpus-curator.md) répartis sur **18 œuvres mondiales** (`book_id 201..218`) — soit **`96` livres**, **`36 812` entrées**, **`280 794` liens sujet-verset**, **`63 299` agrégats `book_topics`** et **`810 014` arêtes globales** ;
+   - Le socle `MT-TR-66` (`book_id 1..66`, `verse_id 1..31102`, 14 éditions MT/TR) reste intact et est complété en parallèle par l'édition critique alexandrine `grc_sbl` (`SBLGNT`, `7 925` versets NT) ; une ingestion incrémentale (`bible_analysis/etl/build_traditions.py`) ajoute **`5 271` versets deutérocanoniques/LXX** (`book_id 101..112`, alignés via `BibleNLP/ebible` `vref.txt` en `fr`, `es`, `el`/`grc`, `en`) et **`439` passages multilingues** curés par [.agents/agents/tradition-corpus-curator.md](.agents/agents/tradition-corpus-curator.md) répartis sur **18 œuvres mondiales** (`book_id 201..218`) — soit **`96` livres**, **`36 812` entrées**, **`280 794` liens sujet-verset**, **`63 299` agrégats `book_topics`** et **`810 014` arêtes globales** ;
    - **Garantie droits d'auteur (Tradition toltèque)** : `202 TOL4` (*Les Accords Toltèques*) est une **synthèse analytique et comparative originale** (aucune reproduction verbatim d'ouvrage sous copyright), associée aux discours nahuas du domaine public *Huehuetlahtolli* (`203 HUEH`) ;
    - **Comparateur inter-traditions** (`tradition:catholic` vs `tradition:protestant`, `tradition:toltec` vs `tradition:greek_philosophy`, etc.) et interface web adaptative mobile (`styles.css`, barre `#traditionBar` / sélecteur `#traditionSelect`).
 6. **Curation multilingue (`bible-topic-curator`)** : **420 sujets prioritaires** et **100 arêtes de co-occurrence typées** (`fulfillment`, `contrast`, `cause_effect`, `complement`, `attribute`, `illustration`), calculées sur versets partagés (`810 014` arêtes globales).
-7. **Espace Conceptuel 3D (`🌌 Espace 3D`, [embeddings_3d.js](bible_analysis/web/embeddings_3d.js) & [build_embeddings.py](bible_analysis/etl/build_embeddings.py))** : embeddings **`gemini-embedding-001` 256-D** (Vertex AI) sur l'ensemble du corpus multi-traditions soit **`9 293` entités** (`1 431` chapitres, `7 713` sujets, `96` livres, `53` personnages/penseurs) et **`137 570` ponts sémantiques cosinus**, projetés sur une variété 3D (*Spectral k-NN + PCA + Force*), regroupés en **16 constellations K-Means sphériques** et explorables via `/api/embeddings/space` et `/api/embeddings/neighbors`.
+7. **Interlinéaire Hébreu/Grec (`MorphHB` + `MorphGNT SBLGNT` + Strong's)** ([morphology.py](bible_analysis/morphology.py), [build_morphology.py](bible_analysis/etl/build_morphology.py)) : **`14 197` entrées Strong's** (`H1..H8674`, `G1..G5624`) et **`31 097` versets analysés mot à mot** avec lemme, translittération, décodage grammatical en français, modale Strong's et bannières d'apparat `TR ↔ SBLGNT` dans le lecteur (`/api/interlinear`, `/api/strongs`).
+8. **Espace Conceptuel & UMAP 3D WebGL (`36 812` versets individuels, [embeddings_3d.js](bible_analysis/web/embeddings_3d.js) & [build_embeddings.py](bible_analysis/etl/build_embeddings.py))** :
+   - **Niveau entités (`256-D`, `gemini-embedding-001`)** : **`9 293` entités** (`1 431` chapitres, `7 713` sujets, `96` livres, `53` personnages/penseurs) et **`137 570` ponts cosinus**, projetés sur `16` constellations K-Means ;
+   - **Niveau verset UMAP WebGL (`64-D`, `gemini-embedding-001`)** : les **`36 812` versets du corpus** projetés individuellement par **UMAP 3D** et regroupés en **`24` constellations**, transférés en binaire compact (`16 o/verset` Base64 `<IhhhHBBBB` via `/api/embeddings/verses-umap`) et rendus en **WebGL** natif à 60 FPS avec recherche sémantique libre instantanée (`vocab_embeddings`, **`20 000` tokens** pondérés IDF, zéro appel API au runtime) et voisinage cosinus (`/api/embeddings/verse-neighbors`).
+9. **Accessibilité Inclusive & Export d'Étude** : menu `♿` (espacement typographique Dyslexie + contraste élevé **WCAG AAA**), synthèse vocale multilingue Web Speech API (`🔊 Écouter` chapitre ou verset), tables tabulaires **ARIA** (`📋 Table accessible`) sur le graphe 2D et l'espace 3D, export direct en **Markdown** (`GET /api/export/markdown`, `📥 Fiche .md`) et feuille de style d'impression **PDF** (`@media print`).
 
-> Voir la documentation complète dans **[docs/METHODOLOGIE_ET_EVOLUTIONS.md](docs/METHODOLOGIE_ET_EVOLUTIONS.md)** pour le détail des formules, le pipeline LangExtract et les pistes d'évolution.
+> Voir la documentation complète dans **[docs/METHODOLOGIE_ET_EVOLUTIONS.md](docs/METHODOLOGIE_ET_EVOLUTIONS.md)** (formules, LangExtract, embeddings) et **[docs/ANALYSE_COMPARATIVE_ET_CAS_USAGE.md](docs/ANALYSE_COMPARATIVE_ET_CAS_USAGE.md)** (projets similaires, bilan critique, cas d'usage théologiques et accessibilité des Commandements).
 
 ---
 
@@ -85,13 +92,16 @@ python3 -m bible_analysis ingest --tier full
 # 3. Générer et ancrer les divergences LangExtract (JSONL, HTML & tables SQLite)
 .venv/bin/python -m bible_analysis build-divergences
 
-# 4. Générer les embeddings 256-D & la projection 3D (Vertex AI gemini-embedding-001 ou --backend svd hors ligne)
+# 4. Ingérer le lexique Strong's (14 197), MorphHB, MorphGNT SBLGNT et variantes TR ↔ SBLGNT
+.venv/bin/python -m bible_analysis build-morphology
+
+# 5. Générer les embeddings 256-D & UMAP 3D 64-D sur 36 812 versets (Vertex AI ou --backend svd)
 .venv/bin/python -m bible_analysis build-embeddings --backend vertex --project VOTRE_PROJECT_ID
 
-# 5. Auditer l'homogénéité MT-TR-66, les traditions (13), les livres (96), les personnages et l'espace 3D
+# 6. Auditer l'homogénéité MT-TR-66, les traditions (13), Strong/SBLGNT et l'espace UMAP 3D
 .venv/bin/python -m bible_analysis validate
 
-# 6. Lancer l'interface web interactive (port 8085 par défaut)
+# 7. Lancer l'interface web interactive (port 8085 par défaut)
 .venv/bin/python -m bible_analysis serve --port 8085
 ```
 
@@ -117,7 +127,8 @@ BIBLE_RUN_CORPUS_TESTS=1 .venv/bin/python -m unittest discover -s tests -p "test
 Le projet est prêt pour **Google Cloud Run Always Free Tier** sans dépendances Python externes au runtime (`python:3.12-slim`, base SQLite embarquée en lecture seule `BIBLE_DB_IMMUTABLE=1`, compression HTTP `gzip` activée au-dessus de `1 Ko` pour préserver le quota d'egress `1 Go/mois`) :
 
 - **Région & ressources** : `us-central1`, `min-instances=0`, `max-instances=1`, `1 vCPU`, `512Mi` RAM, `concurrency=40`, `--cpu-throttling`, port `$PORT` (`8080`).
-- **Stockage Artifact Registry Free Tier (`< 0,5 Go`)** : le script nettoie automatiquement les anciennes révisions d'image pour conserver l'image active (~`190 Mo` compressés, `< 0,5 Go` au total sur le dépôt).
+- **Stockage Artifact Registry Free Tier (`< 0,5 Go`)** : le script nettoie automatiquement les anciennes révisions d'image pour conserver un stockage sous le seuil gratuit (image active `~204 Mio` compressés).
+- **Instance publique déployée** : https://bible-analysis-lj6pnv7fna-uc.a.run.app
 
 ```bash
 # Se connecter une fois puis déployer en une commande :

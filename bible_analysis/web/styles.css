@@ -1161,3 +1161,242 @@ mark.lx-div { background: rgba(245, 158, 11, 0.28); box-shadow: inset 0 -2px 0 #
   .modal-card { padding: 0.85rem; }
   .lx-modal-dialog { width: 97vw; height: 88vh; padding: 0.65rem; }
 }
+
+/* --- ACCESSIBILITE INCLUSIVE (DYSLEXIE, CONTRASTE AAA, TABLES, TTS) --- */
+.a11y-menu-wrap {
+  position: relative;
+}
+
+.a11y-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 245px;
+  padding: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  z-index: 95;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+
+.a11y-popover .chip-btn {
+  width: 100%;
+  text-align: left;
+}
+
+html[data-a11y-font="dyslexic"] body {
+  font-family: "OpenDyslexic", "Lexend", "Comic Sans MS", "Verdana", "Noto Sans", sans-serif;
+  letter-spacing: 0.05em;
+  word-spacing: 0.14em;
+  line-height: 1.82;
+}
+
+html[data-a11y-font="dyslexic"] .parallel-col,
+html[data-a11y-font="dyslexic"] .fluid-verse-text {
+  letter-spacing: 0.055em;
+  word-spacing: 0.16em;
+  line-height: 1.9;
+}
+
+html[data-contrast="high"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --border: #0f172a;
+  --text: #000000;
+  --muted: #1e293b;
+  --accent: #0039cb;
+  --accent-soft: rgba(0, 57, 203, 0.14);
+}
+
+html[data-theme="dark"][data-contrast="high"] {
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --surface-alt: #171717;
+  --border: #facc15;
+  --text: #ffffff;
+  --muted: #e5e7eb;
+  --accent: #fde047;
+  --accent-soft: rgba(250, 204, 21, 0.22);
+}
+
+html[data-theme="dark"][data-contrast="high"] .chip-btn.active,
+html[data-theme="dark"][data-contrast="high"] .seg-btn.active,
+html[data-theme="dark"][data-contrast="high"] .primary-btn {
+  color: #000000;
+}
+
+html[data-contrast="high"] :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.a11y-table-wrap {
+  margin-top: 0.65rem;
+  max-height: 300px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.a11y-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.81rem;
+}
+
+.a11y-table th,
+.a11y-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 0.42rem 0.6rem;
+  text-align: left;
+}
+
+.a11y-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-alt);
+  font-weight: 700;
+  z-index: 1;
+}
+
+.a11y-table tbody tr:hover {
+  background: var(--accent-soft);
+}
+
+/* --- INTERLINEAIRE MOT A MOT (MORPHHB / SBLGNT / STRONG'S) --- */
+.interlinear-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+  margin-top: 0.55rem;
+  padding: 0.6rem;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  border: 1px dashed var(--border);
+}
+
+.il-token {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 68px;
+  padding: 0.35rem 0.48rem;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.il-surface {
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.il-lemma {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.il-strong-btn {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.il-strong-btn:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+.il-morph {
+  font-size: 0.69rem;
+  color: var(--muted);
+  max-width: 145px;
+  line-height: 1.25;
+}
+
+.variant-banner {
+  margin-top: 0.45rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: 7px;
+  border-left: 3px solid #d97706;
+  background: rgba(217, 119, 6, 0.1);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.strongs-modal-card {
+  max-width: 640px;
+}
+
+.strongs-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-size: 0.9rem;
+}
+
+.tts-speaking {
+  outline: 2px solid var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+  border-radius: 8px;
+}
+
+/* --- IMPRESSION PDF D'ETUDE --- */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 10.5pt;
+    line-height: 1.4;
+  }
+
+  .topbar,
+  .tradition-bar,
+  .mobile-bottom-nav,
+  .reader-toolbar,
+  .prism-panel,
+  .reader-bottom-nav,
+  .graph-toolbar,
+  .canvas-tooltip,
+  .modal,
+  #lxVizModal,
+  .verse-badges,
+  .verse-topics-row,
+  .verse-mini-actions,
+  .peak-chip,
+  #btnA11y,
+  .a11y-popover {
+    display: none !important;
+  }
+
+  .workspace {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .card,
+  .verse-card,
+  .fluid-chapter-sheet {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .interlinear-ribbon {
+    break-inside: avoid;
+    background: #f8fafc !important;
+  }
+}

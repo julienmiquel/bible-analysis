@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Bible Analysis — Atlas Thématique Multilingue (MT-TR-66)</title>
-  <link rel="stylesheet" href="/styles.css?v=5" />
+  <link rel="stylesheet" href="/styles.css?v=6" />
 </head>
 <body>
   <header class="topbar">
@@ -29,6 +29,13 @@
           <button class="chip-btn" data-ui-lang="en">EN</button>
         </div>
         <button id="btnCorpusInfo" class="ghost-btn" type="button" data-i18n="corpusBtn">📜 Corpus MT-TR-66</button>
+        <div class="a11y-menu-wrap">
+          <button id="btnA11y" class="ghost-btn" type="button" aria-expanded="false" aria-controls="a11yPopover" title="Accessibilité (Dyslexie / Contraste)">♿</button>
+          <div id="a11yPopover" class="a11y-popover card hidden" role="dialog" aria-label="Options d'accessibilité">
+            <button id="btnToggleDyslexic" class="chip-btn" type="button" aria-pressed="false" data-i18n="a11yDyslexic">Police Dyslexie (espacement élargi)</button>
+            <button id="btnToggleHighContrast" class="chip-btn" type="button" aria-pressed="false" data-i18n="a11yContrast">Contraste élevé WCAG AAA</button>
+          </div>
+        </div>
         <button id="btnTheme" class="ghost-btn" type="button" title="Thème clair / sombre">◐</button>
       </div>
     </div>
@@ -157,11 +164,13 @@
               <button id="btnResetZoom" class="ghost-btn" type="button" data-i18n="centerGraph">⌖ Centrer</button>
             </div>
             <button id="btnClearFocus" class="ghost-btn hidden" type="button" data-i18n="clearEgo">✕ Quitter l'ego-réseau</button>
+            <button id="btnNetworkTable" class="ghost-btn" type="button" aria-expanded="false" data-i18n="a11yTableBtn">📋 Table accessible</button>
             <span class="graph-hint" data-i18n="graphHint">Survolez pour isoler · Cliquez un nœud (sujet) ou une courbe (relation)</span>
           </div>
           <canvas id="networkCanvas"></canvas>
           <div id="graphTooltip" class="canvas-tooltip hidden"></div>
           <div id="domainLegend" class="domain-legend"></div>
+          <div id="networkA11yTableWrap" class="a11y-table-wrap hidden" role="region" aria-label="Tableau accessible du réseau"></div>
         </div>
 
         <aside id="inspectorDrawer" class="inspector-drawer">
@@ -184,9 +193,10 @@
         <div class="graph-stage space3d-stage">
           <div class="graph-toolbar space3d-toolbar">
             <select id="space3dModeSelect" title="Mode 3D">
-              <option value="topics" selected data-i18n="space3dModeTopics">Concepts / Sujets</option>
+              <option value="verses_umap" selected data-i18n="space3dModeVersesUmap">✨ Versets UMAP WebGL (36 812)</option>
+              <option value="topics" data-i18n="space3dModeTopics">Concepts / Sujets</option>
               <option value="chapters" data-i18n="space3dModeChapters">Chapitres du corpus (1 431)</option>
-              <option value="books_personas" data-i18n="space3dModeBooksPersonas">Livres & Penseurs</option>
+              <option value="books_personas" data-i18n="space3dModeBooksPersonas">Livres &amp; Penseurs</option>
               <option value="mixed" data-i18n="space3dModeMixed">Mixte Concepts + Livres</option>
             </select>
             <label class="inline-ctrl">
@@ -195,9 +205,10 @@
                 <option value="domain" selected data-i18n="space3dColorDomain">Domaine (16)</option>
                 <option value="tradition" data-i18n="space3dColorTradition">Tradition / Canon</option>
                 <option value="cluster" data-i18n="space3dColorCluster">Cluster IA (16)</option>
+                <option value="testament" data-i18n="space3dColorTestament">Testament / Corpus</option>
               </select>
             </label>
-            <label class="inline-ctrl">
+            <label class="inline-ctrl" id="space3dLimitWrap">
               <span data-i18n="space3dLimit">Densité :</span>
               <input id="space3dLimitSlider" type="range" min="100" max="600" step="25" value="320" />
               <strong id="space3dLimitVal">320</strong>
@@ -209,6 +220,7 @@
               <button id="btnSpace3dZoomOut" class="ghost-btn icon-btn" type="button" title="Zoom -">−</button>
               <button id="btnSpace3dZoomIn" class="ghost-btn icon-btn" type="button" title="Zoom +">+</button>
               <button id="btnSpace3dReset" class="ghost-btn" type="button" data-i18n="centerGraph">⌖ Centrer</button>
+              <button id="btnSpace3dTable" class="ghost-btn" type="button" aria-expanded="false" data-i18n="a11yTableBtn">📋 Table accessible</button>
             </div>
             <span id="space3dStatsBadge" class="status-pill space3d-badge">…</span>
             <span class="graph-hint" data-i18n="space3dHint">Glisser: pivoter 3D · Shift+glisser: déplacer · Clic: inspecter</span>
@@ -216,6 +228,7 @@
           <canvas id="space3dCanvas"></canvas>
           <div id="space3dTooltip" class="canvas-tooltip hidden"></div>
           <div id="space3dClusterLegend" class="domain-legend"></div>
+          <div id="space3dA11yTableWrap" class="a11y-table-wrap hidden" role="region" aria-label="Tableau accessible 3D"></div>
         </div>
 
         <aside id="space3dInspector" class="inspector-drawer">
@@ -280,9 +293,19 @@
           </div>
           <div class="reader-comfort-bar">
             <button id="btnReaderLayout" class="chip-btn active" type="button" data-i18n="modeFluid">📄 Fluide</button>
+            <button id="btnToggleInterlinear" class="chip-btn" type="button" aria-pressed="false" data-i18n="interlinearBtn">🔤 Interlinéaire</button>
             <button id="btnFontMinus" class="ghost-btn icon-btn" type="button" title="Réduire la police">A−</button>
             <button id="btnFontPlus" class="ghost-btn icon-btn" type="button" title="Agrandir la police">A+</button>
             <button id="btnToggleTopics" class="ghost-btn icon-btn" type="button" title="Afficher/masquer les sujets">🏷️</button>
+            <button id="btnTtsPlay" class="ghost-btn" type="button" data-i18n="ttsListenBtn">🔊 Écouter</button>
+            <button id="btnTtsStop" class="ghost-btn hidden" type="button" title="Arrêter la lecture">⏹</button>
+            <select id="ttsRateSelect" title="Vitesse vocale">
+              <option value="0.85">0.85×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.2">1.2×</option>
+            </select>
+            <button id="btnExportMd" class="ghost-btn" type="button" data-i18n="exportMdBtn">📥 Fiche .md</button>
+            <button id="btnPrintPdf" class="ghost-btn" type="button" data-i18n="printPdfBtn">🖨️ PDF</button>
             <button id="btnPersonaStream" class="ghost-btn" type="button" data-i18n="readPersonaStream">🗣️ Lire les versets du personnage filtré</button>
           </div>
           <div class="reader-quick-langs-row">
@@ -293,6 +316,7 @@
                 <option value="es">ES</option>
                 <option value="el">EL</option>
                 <option value="grc">GRC</option>
+                <option value="grc_sbl">SBLGNT</option>
                 <option value="en">EN</option>
               </select>
               <input id="ftsInput" type="search" placeholder="Recherche plein texte dans les versets (FTS5)..." />
@@ -370,6 +394,7 @@
               <option value="theological_tension" data-i18n="divCat_theological_tension">Tension / apparente contradiction</option>
               <option value="ot_nt_quote_shift" data-i18n="divCat_ot_nt_quote_shift">Divergence citation AT (MT/LXX) ↔ NT</option>
               <option value="idiom_literalism" data-i18n="divCat_idiom_literalism">Littéralisme idiomatique / hébraïsme</option>
+              <option value="textual_variant" data-i18n="divCat_textual_variant">Variante manuscrite TR ↔ SBLGNT</option>
             </select>
             <select id="divSeveritySelect">
               <option value="" data-i18n="allSeverities">Toutes sévérités</option>
@@ -441,6 +466,18 @@
     </div>
   </div>
 
+  <!-- MODAL LEXIQUE STRONG'S -->
+  <div id="strongsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="strongsModalTitle">
+    <div class="modal-backdrop" id="strongsModalBackdrop"></div>
+    <div class="modal-card strongs-modal-card">
+      <div class="modal-head">
+        <h2 id="strongsModalTitle">Lexique Strong's</h2>
+        <button id="btnCloseStrongsModal" class="ghost-btn" type="button">✕</button>
+      </div>
+      <div id="strongsModalBody" class="strongs-modal-body"></div>
+    </div>
+  </div>
+
   <nav class="mobile-bottom-nav" aria-label="Navigation principale mobile">
     <button type="button" class="tab-btn" data-tab="reader"><span class="m-tab-ico">📖</span><span data-i18n="tabShortReader">Lire</span></button>
     <button type="button" class="tab-btn active" data-tab="network"><span class="m-tab-ico">🕸️</span><span data-i18n="tabShortNetwork">Réseau</span></button>
@@ -450,10 +487,10 @@
     <button type="button" class="tab-btn" data-tab="compare"><span class="m-tab-ico">⚖️</span><span data-i18n="tabShortCompare">Comparer</span></button>
   </nav>
 
-  <script src="/i18n.js?v=5"></script>
-  <script src="/graph_canvas.js?v=5"></script>
-  <script src="/bible_map.js?v=5"></script>
-  <script src="/embeddings_3d.js?v=5"></script>
-  <script src="/app.js?v=5"></script>
+  <script src="/i18n.js?v=6"></script>
+  <script src="/graph_canvas.js?v=6"></script>
+  <script src="/bible_map.js?v=6"></script>
+  <script src="/embeddings_3d.js?v=6"></script>
+  <script src="/app.js?v=6"></script>
 </body>
 </html>

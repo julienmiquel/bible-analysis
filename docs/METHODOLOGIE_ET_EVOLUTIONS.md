@@ -206,10 +206,10 @@ Ces évolutions renforcent la précision linguistique et analytique tout en rest
 | Priorité | Piste | Type | Bénéfice utilisateur | Coût / Complexité | Impact Pi 3B |
 |---|---|---|---|---|---|
 | **1** | **L1** — Traduction & résumés de sujets | Agent custom *batch offline* | ✅ **Déployé (420 sujets prioritaires via `bible-topic-curator`)** — extensibles aux 7 713 | Très faible | Nul (statique en DB) |
-| **2** | **N1** — Lemmes Grec TR / Hébreu WLC + Strong | NLP déterministe | PMI & recherche par racines | Moyen | Nul (index SQLite) |
+| **2** | **N1** — Lemmes Grec TR / Hébreu WLC + Strong | NLP déterministe | ✅ **Déployé (`14 197` entrées Strong's, `31 097` versets MorphHB/SBLGNT + apparat `TR ↔ SBLGNT`)** | Moyen | Faible (index SQLite) |
 | **3** | **N3** — Renvois croisés TSK (AT ↔ NT) | Graphe déterministe | Vrais ponts inter-livres | Faible | Faible (~15 Mo DB) |
 | **4** | **L2 + L3** — Fusion doublons & typage des liens | Agent custom *batch offline* | ✅ **Déployé sur les 100 liens majeurs (`L3`)** · Fusion `L2` à faire | Moyen | Nul |
-| **5** | **N2** — Embeddings quantifiés `int8` | Sémantique *offline* | Recherche conceptuelle sans mot exact | Moyen | ~10 Mo RAM |
+| **5** | **N2** — Embeddings quantifiés `int8` & UMAP 3D WebGL | Sémantique *offline* | ✅ **Déployé (`256-D` entités + `36 812` versets `64-D` UMAP WebGL + `20 000` mots IDF)** | Moyen | ~6 Mo RAM cache |
 | **6** | **L4 + L5** — Péricopes LLM & `/api/ask` RAG | LLM hybride | Thèmes implicites & questions Q&R | Élevé + clé API pour RAG | Faible (API distante) |
 
 ---
@@ -265,4 +265,19 @@ L'architecture recommandée (**L1 + L3** en mode *batch offline*) est déployée
    - **16 Constellations & Index SQLite compact** : partitionnement par **K-Means sphérique** en `16` clusters (`cluster_id`), quantification **`int8` (`vec_q8`, 256 octets/entité)** pour calcul cosinus instantané en Python stdlib (`_q8_cosine`), et pré-calcul des **`137 570` voisins sémantiques** dans `embedding_neighbors` (tables `embedding_meta`, `concept_embeddings`, `embedding_neighbors`).
 3. **API Stdlib & Rendu 3D natif ([embeddings_3d.js](../bible_analysis/web/embeddings_3d.js))** :
    - **Endpoints zéro dépendance ([repository.py](../bible_analysis/repository.py) & [server.py](../bible_analysis/server.py))** : `GET /api/embeddings/space` (modes `topics`, `chapters`, `books_personas`, `mixed`, recherche cosinus `?q=...` contextualisée avec ses voisins, filtrage transversal par tradition/testament/domaine) et `GET /api/embeddings/neighbors` (sujets, chapitres, livres et penseurs les plus proches avec aperçu textuel).
-   - **Moteur Canvas 3D (`ConceptSpace3DCanvas`)** : projection perspective pure HTML5 Canvas 2D (zéro WebGL/Three.js externe), orbite sphérique, zoom molette/pincement, déplacement panoramique, inertie, vol animé fluide (`flyToPoint`), sphères ombrées et losanges pour les penseurs, coloration par domaine, constellation K-Means ou tradition, et inspecteur latéral des correspondances inter-traditions.
+   - **Moteur Canvas 3D (`ConceptSpace3DCanvas`)** : projection perspective HTML5 Canvas 2D et WebGL, orbite sphérique, zoom molette/pincement, déplacement panoramique, inertie, vol animé fluide (`flyToPoint`), sphères ombrées et losanges pour les penseurs, coloration par domaine, constellation K-Means, tradition ou testament, et inspecteur latéral des correspondances inter-traditions.
+
+---
+
+## 9. UMAP 3D par Verset en WebGL, Interlinéaire Strong/SBLGNT & Accessibilité
+
+1. **Projection UMAP 3D individuelle des `36 812` versets ([build_embeddings.py](../bible_analysis/etl/build_embeddings.py)) & Rendu WebGL ([embeddings_3d.js](../bible_analysis/web/embeddings_3d.js))** :
+   - **Embeddings `64-D` (`gemini-embedding-001`)** générés en parallèle par lots avec reprise sur disque sur les `36 812` versets du corpus multi-traditions, fusionnés avec l'ancre chapitre et le barycentre thématique puis quantifiés en `int8` (`vec_q8`, `64 o/verset`).
+   - **UMAP 3D déterministe (NumPy)** : graphe symétrisé `12-NN` pondéré (`sigma`), initialisation spectrale par laplacien normalisé (accélérée par `np.bincount`), optimisation SGD attractive/répulsive par arêtes, puis regroupement en **`24` constellations K-Means sphériques** (`verse_umap`, `verse_umap_clusters`).
+   - **Transfert binaire compact & WebGL 60 FPS** : `GET /api/embeddings/verses-umap` sérialise chaque verset sur `16 octets` (`<IhhhHBBBB` en Base64 gzippé) ; le shader WebGL natif (avec HUD 2D superposé et repli 2D Canvas) affiche l'ensemble des `36 812` versets et les éclaire instantanément lors des requêtes libres.
+   - **Projection de requêtes libres en Python stdlib (`vocab_embeddings`)** : les **`20 000` mots les plus informatifs** (`fr`, `es`, `el`, `en`) portent le barycentre pondéré IDF de leurs vecteurs verset `64-D` quantifiés `int8`. Une requête libre arbitraire (`?q=aimer+ses+ennemis+pardon`) est vectorisée à la volée en stdlib sans appel Vertex AI ni LLM au runtime.
+2. **Interlinéaire Hébreu/Grec (`MorphHB` + `MorphGNT SBLGNT`) & Apparat `TR ↔ SBLGNT` ([morphology.py](../bible_analysis/morphology.py), [build_morphology.py](../bible_analysis/etl/build_morphology.py))** :
+   - Indexation complète de **`14 197` entrées Strong's** (`H1..H8674`, `G1..G5624`) et **`31 097` versets analysés** (`verse_morphology`) avec décodage grammatical français (`Qal`, `Hiphil`, `aoriste actif indicatif`, etc.) en 100 % stdlib.
+   - Ajout de la 15e édition **`grc_sbl`** (*SBLGNT*, `7 925` versets NT) en parallèle de `grc` (*Textus Receptus*) et création automatique de **`40` divergences `textual_variant`** ancrées (`249` divergences et `801` spans `CharInterval` au total).
+3. **Accessibilité Inclusive & Export d'Étude ([repository.py](../bible_analysis/repository.py), [app.js](../bible_analysis/web/app.js))** :
+   - Menu `♿` (typographie adaptée dyslexie + thème contraste élevé **WCAG AAA**), lecteur audio multilingue **Web Speech API** (`🔊`), vues tabulaires **ARIA** pour le Graphe 2D et l'Espace 3D (`📋 Table accessible`), export direct en **Markdown** (`GET /api/export/markdown` classant les lemmes pleins clés, divergences et échos UMAP 3D) et feuille `@media print` optimisée pour PDF.

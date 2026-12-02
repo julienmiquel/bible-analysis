@@ -2,22 +2,28 @@
 
 from __future__ import annotations
 
+import gc
 import json
 import math
 import os
 import re
 import shutil
 import sqlite3
+import struct
 import subprocess
+import threading
 import time
+import unicodedata
 import zlib
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from bible_analysis.config import PACKAGE_DIR, resolve_data_dir, resolve_db_path
 from bible_analysis.etl.build_db import EMBEDDINGS_SCHEMA_SQL
+from bible_analysis.topic_lexicon import MACRO_DOMAINS_BY_ID
 from bible_analysis.traditions import BOOK_TRADITION_IDS
 
 try:
@@ -29,7 +35,33 @@ except ImportError:
     HAS_NUMPY = False
 
 EMBED_DIM = 256
+VERSE_DIM = 64
 _TOKEN_RE = re.compile(r"[^\W_]{2,}", re.UNICODE)
+_FOLD_TR = str.maketrans({
+    "à": "a", "á": "a", "â": "a", "ä": "a", "ã": "a", "å": "a",
+    "é": "e", "è": "e", "ê": "e", "ë": "e",
+    "í": "i", "ì": "i", "î": "i", "ï": "i",
+    "ó": "o", "ò": "o", "ô": "o", "ö": "o", "õ": "o",
+    "ú": "u", "ù": "u", "û": "u", "ü": "u",
+    "ç": "c", "ñ": "n", "ý": "y", "ÿ": "y",
+    "œ": "oe", "æ": "ae",
+})
+
+
+def _fold_vocab_token(tok: str) -> str:
+    nfd = unicodedata.normalize("NFD", tok.lower())
+    stripped = "".join("σ" if c == "ς" else c for c in nfd if unicodedata.category(c) != "Mn")
+    return stripped.translate(_FOLD_TR)
+
+
+def _dequantize_q8(blob: bytes, out_dim: int = EMBED_DIM) -> list[float]:
+    n = min(len(blob), out_dim)
+    if n <= 0:
+        return [1.0] + [0.0] * (out_dim - 1)
+    vals = [float(x) for x in struct.unpack(f"{len(blob)}b", blob)[:n]]
+    if len(vals) < out_dim:
+        vals.extend([0.0] * (out_dim - len(vals)))
+    return _norm_vec(vals)
 
 
 def _primary_tradition_for_book(book_id: int) -> str:
@@ -51,12 +83,59 @@ def _fetch_gcloud_token() -> str:
     return subprocess.check_output([gcloud_bin, "auth", "print-access-token"], env=env, text=True).strip()
 
 
+def _embed_batch_resilient(
+    client: Any,
+    creds: Any,
+    creds_lock: threading.Lock,
+    types_mod: Any,
+    model_name: str,
+    batch: list[str],
+    out_dim: int,
+) -> list[list[float]]:
+    last_exc: Exception | None = None
+    for attempt in range(5):
+        with creds_lock:
+            if not creds.valid:
+                creds.refresh(None)
+        try:
+            resp = client.models.embed_content(
+                model=model_name,
+                contents=batch,
+                config=types_mod.EmbedContentConfig(output_dimensionality=out_dim),
+            )
+            res: list[list[float]] = []
+            for emb in resp.embeddings:
+                vals = list(emb.values)
+                norm = math.sqrt(sum(v * v for v in vals)) or 1.0
+                res.append([v / norm for v in vals[:out_dim]])
+            return res
+        except Exception as exc:  # noqa: BLE001
+            last_exc = exc
+            msg = str(exc)
+            if ("INVALID_ARGUMENT" in msg or "400" in msg) and len(batch) > 1:
+                mid = len(batch) // 2
+                return _embed_batch_resilient(
+                    client, creds, creds_lock, types_mod, model_name, batch[:mid], out_dim
+                ) + _embed_batch_resilient(
+                    client, creds, creds_lock, types_mod, model_name, batch[mid:], out_dim
+                )
+            if "401" in msg or "UNAUTHENTICATED" in msg:
+                with creds_lock:
+                    creds.refresh(None)
+            if attempt < 4:
+                time.sleep(min(20.0, (1.8 ** (attempt + 1))))
+    raise RuntimeError(f"Échec Vertex AI (batch={len(batch)}): {last_exc}") from last_exc
+
+
 def _embed_vertex_ai(
     texts: list[str],
     project_id: str,
     location: str,
     model_name: str = "gemini-embedding-001",
     batch_size: int = 100,
+    out_dim: int = EMBED_DIM,
+    max_workers: int = 1,
+    checkpoint_dir: Path | None = None,
 ) -> list[list[float]]:
     import google.auth.credentials  # type: ignore[import-untyped]
     from google import genai  # type: ignore[import-untyped]
@@ -77,44 +156,72 @@ def _embed_vertex_ai(
             return bool(self.token) and (time.monotonic() - self._fetched_at) < 2400
 
     creds = _GcloudTokenCreds()
+    creds_lock = threading.Lock()
     client = genai.Client(vertexai=True, project=project_id, location=location, credentials=creds)
-    out: list[list[float]] = []
     total = len(texts)
+    batches: list[tuple[int, list[str]]] = [
+        (b_idx, texts[s : s + batch_size])
+        for b_idx, s in enumerate(range(0, total, batch_size))
+    ]
+    if checkpoint_dir is not None:
+        checkpoint_dir.mkdir(parents=True, exist_ok=True)
 
-    for start in range(0, total, batch_size):
-        batch = texts[start : start + batch_size]
-        if not creds.valid:
-            creds.refresh(None)
-        last_exc: Exception | None = None
-        for attempt in range(3):
-            try:
-                resp = client.models.embed_content(
-                    model=model_name,
-                    contents=batch,
-                    config=types.EmbedContentConfig(output_dimensionality=EMBED_DIM),
-                )
-                for emb in resp.embeddings:
-                    vals = list(emb.values)
-                    norm = math.sqrt(sum(v * v for v in vals)) or 1.0
-                    out.append([v / norm for v in vals[:EMBED_DIM]])
-                break
-            except Exception as exc:  # noqa: BLE001
-                last_exc = exc
-                if attempt < 2:
-                    if "401" in str(exc) or "UNAUTHENTICATED" in str(exc):
-                        creds.refresh(None)
-                    time.sleep(2 ** (attempt + 1))
-        else:
-            raise RuntimeError(f"Échec Vertex AI batch {start}: {last_exc}") from last_exc
+    results_by_batch: dict[int, list[list[float]]] = {}
+    pending: list[tuple[int, list[str]]] = []
+    for b_idx, batch in batches:
+        if checkpoint_dir is not None:
+            ckpt = checkpoint_dir / f"b_{b_idx:05d}.bin"
+            expected_bytes = len(batch) * out_dim * 4
+            if ckpt.is_file() and ckpt.stat().st_size == expected_bytes:
+                raw_b = ckpt.read_bytes()
+                flat = struct.unpack(f"{len(batch) * out_dim}f", raw_b)
+                results_by_batch[b_idx] = [
+                    list(flat[i * out_dim : (i + 1) * out_dim]) for i in range(len(batch))
+                ]
+                continue
+        pending.append((b_idx, batch))
 
-        done = min(start + batch_size, total)
-        if done % 500 == 0 or done == total:
-            print(f"    -> Vertex AI {done}/{total} embeddings générés...", flush=True)
+    if checkpoint_dir is not None and results_by_batch:
+        reused_cnt = sum(len(v) for v in results_by_batch.values())
+        print(f"    -> Reprise checkpoint Vertex AI: {reused_cnt}/{total} vecteurs déjà présents.", flush=True)
+
+    done_lock = threading.Lock()
+    done_cnt = sum(len(v) for v in results_by_batch.values())
+
+    def _run_batch(b_idx: int, batch: list[str]) -> tuple[int, list[list[float]]]:
+        nonlocal done_cnt
+        vecs = _embed_batch_resilient(client, creds, creds_lock, types, model_name, batch, out_dim)
+        if checkpoint_dir is not None:
+            ckpt = checkpoint_dir / f"b_{b_idx:05d}.bin"
+            tmp = ckpt.with_name(ckpt.name + ".tmp")
+            flat_vals = [x for v in vecs for x in v]
+            tmp.write_bytes(struct.pack(f"{len(flat_vals)}f", *flat_vals))
+            os.replace(tmp, ckpt)
+        with done_lock:
+            done_cnt += len(vecs)
+            if done_cnt % 1200 < len(vecs) or done_cnt == total:
+                print(f"    -> Vertex AI {done_cnt}/{total} embeddings ({out_dim}D) générés...", flush=True)
+        return b_idx, vecs
+
+    if max_workers <= 1:
+        for b_idx, batch in pending:
+            bi, vecs = _run_batch(b_idx, batch)
+            results_by_batch[bi] = vecs
+    else:
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futs = [pool.submit(_run_batch, b_idx, batch) for b_idx, batch in pending]
+            for fut in as_completed(futs):
+                bi, vecs = fut.result()
+                results_by_batch[bi] = vecs
+
+    out: list[list[float]] = []
+    for b_idx, _ in batches:
+        out.extend(results_by_batch[b_idx])
     return out
 
 
-def _embed_svd_offline(texts: list[str]) -> list[list[float]]:
-    """Fallback déterministe hors ligne : n-grammes + TF-IDF hachés -> 256-D (SVD numpy ou projection stdlib)."""
+def _embed_svd_offline(texts: list[str], out_dim: int = EMBED_DIM) -> list[list[float]]:
+    """Fallback déterministe hors ligne : n-grammes + TF-IDF hachés -> out_dim (SVD numpy ou stdlib)."""
     n_docs = len(texts)
     if n_docs == 0:
         return []
@@ -137,41 +244,209 @@ def _embed_svd_offline(texts: list[str]) -> list[list[float]]:
     idf = [math.log((1.0 + n_docs) / (1.0 + df[b])) + 1.0 for b in range(bins)]
 
     if HAS_NUMPY and n_docs >= 4:
-        mat = np.zeros((n_docs, bins), dtype=np.float32)
-        for row_i, tf_map in enumerate(doc_tf):
-            for b, cnt in tf_map.items():
-                mat[row_i, b] = math.log1p(cnt) * idf[b]
-        norms = np.linalg.norm(mat, axis=1, keepdims=True)
-        norms[norms == 0.0] = 1.0
-        mat /= norms
-
-        # Projection aléatoire orthogonale rapide -> SVD 256D
         rng = np.random.default_rng(42)
-        q_dim = min(bins, max(EMBED_DIM, min(384, n_docs)))
+        q_dim = min(bins, max(out_dim, min(320, n_docs)))
         proj = rng.normal(0.0, 1.0 / math.sqrt(q_dim), size=(bins, q_dim)).astype(np.float32)
-        sub = mat @ proj
-        u, s, _ = np.linalg.svd(sub, full_matrices=False)
-        k = min(EMBED_DIM, u.shape[1])
-        coords = u[:, :k] * np.sqrt(np.maximum(s[:k], 1e-6))
-        if k < EMBED_DIM:
-            coords = np.pad(coords, ((0, 0), (0, EMBED_DIM - k)))
+        sub = np.zeros((n_docs, q_dim), dtype=np.float32)
+        for row_i, tf_map in enumerate(doc_tf):
+            if not tf_map:
+                continue
+            idxs = np.fromiter(tf_map.keys(), dtype=np.int32)
+            vals = np.array([math.log1p(cnt) * idf[b] for b, cnt in tf_map.items()], dtype=np.float32)
+            nrm = float(np.linalg.norm(vals)) or 1.0
+            vals /= nrm
+            sub[row_i] = vals @ proj[idxs]
+
+        # SVD rapide sur matrice réduite (D x D) si n_docs grand pour économiser RAM
+        cov = sub.T @ sub
+        evals, evecs = np.linalg.eigh(cov)
+        order = np.argsort(evals)[::-1]
+        k = min(out_dim, evecs.shape[1])
+        coords = sub @ evecs[:, order[:k]]
+        if k < out_dim:
+            coords = np.pad(coords, ((0, 0), (0, out_dim - k)))
         cn = np.linalg.norm(coords, axis=1, keepdims=True)
         cn[cn == 0.0] = 1.0
-        coords = (coords / cn).astype(np.float32)
-        return coords.tolist()
+        return (coords / cn).astype(np.float32).tolist()
 
     # Fallback 100% pure stdlib si numpy absent
     out: list[list[float]] = []
     for tf_map in doc_tf:
-        vec = [0.0] * EMBED_DIM
+        vec = [0.0] * out_dim
         for b, cnt in tf_map.items():
             w = math.log1p(cnt) * idf[b]
             h1 = (b * 2654435761) & 0xFFFFFFFF
-            vec[h1 % EMBED_DIM] += w
-            vec[(h1 >> 8) % EMBED_DIM] += w if ((h1 >> 16) & 1) else -w
+            vec[h1 % out_dim] += w
+            vec[(h1 >> 8) % out_dim] += w if ((h1 >> 16) & 1) else -w
         norm = math.sqrt(sum(x * x for x in vec)) or 1.0
         out.append([x / norm for x in vec])
     return out
+
+
+def _project_umap_3d(vecs: Any, n_neighbors: int = 15, n_epochs: int = 140) -> Any:
+    """Projette N vecteurs haute dimension vers R^3 via UMAP cosinus borné en mémoire (Pi 3B safe)."""
+    n = int(vecs.shape[0]) if HAS_NUMPY else len(vecs)
+    if not HAS_NUMPY:
+        out: list[list[float]] = []
+        for idx, v in enumerate(vecs):
+            x, y, z = sum(v[0:21]), sum(v[21:42]), sum(v[42:])
+            rm = math.sqrt(x * x + y * y + z * z) or 1.0
+            out.append([max(-0.98, min(0.98, x / rm)), max(-0.98, min(0.98, y / rm)), max(-0.98, min(0.98, z / rm))])
+        return out
+
+    if n <= 5:
+        out = np.zeros((n, 3), dtype=np.float32)
+        for i in range(n):
+            ang = (2.0 * math.pi * i) / max(1, n)
+            out[i] = [0.75 * math.cos(ang), 0.75 * math.sin(ang), 0.35 * ((i % 3) - 1)]
+        return out
+
+    mat = np.asarray(vecs, dtype=np.float32)
+    norms = np.linalg.norm(mat, axis=1, keepdims=True)
+    norms[norms == 0.0] = 1.0
+    mat = mat / norms
+
+    # 1. PCA 3D rapide via covariance (D x D)
+    centered = mat - mat.mean(axis=0, keepdims=True)
+    cov = (centered.T @ centered) / max(1, n)
+    evals, evecs = np.linalg.eigh(cov)
+    top3 = np.argsort(evals)[::-1][: min(3, cov.shape[0])]
+    pca_3d = np.zeros((n, 3), dtype=np.float32)
+    pca_3d[:, : len(top3)] = centered @ evecs[:, top3]
+    p_std = float(np.std(pca_3d)) or 1.0
+    pca_3d /= p_std
+
+    # 2. Graphe k-NN cosinus exact en blocs (128 lignes/bloc = ~19 Mo pic sur 36 812 versets)
+    k = min(n_neighbors, n - 1)
+    knn_idx = np.zeros((n, k), dtype=np.int32)
+    knn_dist = np.zeros((n, k), dtype=np.float32)
+    chunk = 128
+    for s in range(0, n, chunk):
+        e = min(n, s + chunk)
+        sims = mat[s:e] @ mat.T
+        rows_local = np.arange(e - s)
+        sims[rows_local, rows_local + s] = -2.0
+        cand_idx = np.argpartition(sims, -k, axis=1)[:, -k:]
+        cand_sims = sims[rows_local[:, None], cand_idx]
+        ord_local = np.argsort(cand_sims, axis=1)[:, ::-1]
+        best_idx = cand_idx[rows_local[:, None], ord_local]
+        best_sims = np.clip(cand_sims[rows_local[:, None], ord_local], -1.0, 1.0)
+        knn_idx[s:e] = best_idx
+        knn_dist[s:e] = np.maximum(0.0, 1.0 - best_sims)
+    del sims, cand_idx, cand_sims, ord_local, best_idx, best_sims
+    gc.collect()
+
+    # 3. Calibration locale rho & sigma (32 itérations dichotomiques vectorisées)
+    rho = knn_dist[:, 0]
+    target = math.log2(max(2, k))
+    lo = np.full(n, 1e-4, dtype=np.float32)
+    hi = np.full(n, 10.0, dtype=np.float32)
+    mid = np.ones(n, dtype=np.float32)
+    delta = np.maximum(0.0, knn_dist - rho[:, None])
+    for _ in range(32):
+        mid = 0.5 * (lo + hi)
+        psum = np.exp(-delta / mid[:, None]).sum(axis=1)
+        too_high = psum > target
+        hi = np.where(too_high, mid, hi)
+        lo = np.where(too_high, lo, mid)
+
+    p_dir = np.exp(-delta / np.maximum(mid[:, None], 1e-4)).astype(np.float32)
+
+    # 4. Union floue symétrique sans dictionnaire Python
+    src_flat = np.repeat(np.arange(n, dtype=np.int64), k)
+    dst_flat = knn_idx.reshape(-1).astype(np.int64)
+    w_flat = p_dir.reshape(-1)
+    u_min = np.minimum(src_flat, dst_flat)
+    v_max = np.maximum(src_flat, dst_flat)
+    keys = u_min * np.int64(n) + v_max
+    order = np.argsort(keys)
+    keys_s = keys[order]
+    u_s = u_min[order].astype(np.int32)
+    v_s = v_max[order].astype(np.int32)
+    w_s = w_flat[order]
+
+    dup_prev = np.empty(len(keys_s), dtype=bool)
+    dup_prev[0] = False
+    dup_prev[1:] = keys_s[1:] == keys_s[:-1]
+    keep = ~dup_prev
+    dup_idx = np.flatnonzero(dup_prev)
+    if len(dup_idx) > 0:
+        w_s[dup_idx - 1] = w_s[dup_idx - 1] + w_s[dup_idx] - (w_s[dup_idx - 1] * w_s[dup_idx])
+
+    e_u = u_s[keep]
+    e_v = v_s[keep]
+    e_w = np.clip(w_s[keep], 1e-4, 1.0).astype(np.float32)
+
+    # 5. Initialisation spectrale creuse via bincount rapide sur D^(-1/2) W D^(-1/2)
+    deg = np.bincount(e_u, weights=e_w, minlength=n).astype(np.float32) + np.bincount(e_v, weights=e_w, minlength=n).astype(np.float32)
+    inv_sq = np.where(deg > 1e-6, 1.0 / np.sqrt(np.maximum(deg, 1e-6)), 0.0).astype(np.float32)
+    w_sym = (e_w * inv_sq[e_u] * inv_sq[e_v]).astype(np.float32)
+
+    rng = np.random.default_rng(42)
+    spec_4 = np.zeros((n, 4), dtype=np.float32)
+    spec_4[:, 0] = 1.0 / math.sqrt(n)
+    spec_4[:, 1:] = pca_3d * 0.05 + rng.normal(0.0, 0.01, size=(n, 3)).astype(np.float32)
+    spec_4, _ = np.linalg.qr(spec_4)
+
+    for _ in range(24):
+        acc = 0.5 * spec_4
+        for c_dim in range(4):
+            msg_u = spec_4[e_v, c_dim] * w_sym
+            msg_v = spec_4[e_u, c_dim] * w_sym
+            acc[:, c_dim] += 0.5 * (
+                np.bincount(e_u, weights=msg_u, minlength=n) + np.bincount(e_v, weights=msg_v, minlength=n)
+            )
+        spec_4, _ = np.linalg.qr(acc)
+
+    spec_3d = spec_4[:, 1:4]
+    s_std = float(np.std(spec_3d)) or 1.0
+    spec_3d /= s_std
+    pos = (0.76 * spec_3d + 0.24 * pca_3d).astype(np.float32)
+    pos *= 3.5
+
+    # 6. Optimisation UMAP Cross-Entropy vectorisée via bincount (a=1.521, b=0.895, min_dist=0.12)
+    a_coef, b_coef = 1.521, 0.895
+    eff_epochs = min(n_epochs, 70) if n > 400 else 55
+    neg_k = 4
+    w_mean = float(np.mean(e_w)) or 1.0
+    e_w_norm = (e_w / w_mean).astype(np.float32)
+
+    for epoch in range(eff_epochs):
+        lr = 0.9 * (1.0 - (epoch / eff_epochs)) + 0.03
+        diff = pos[e_u] - pos[e_v]
+        d2 = np.maximum(1e-5, (diff * diff).sum(axis=1))
+        att = (-2.0 * a_coef * b_coef * (d2 ** (b_coef - 1.0))) / (1.0 + a_coef * (d2 ** b_coef))
+        grad = np.clip(diff * (att * lr * e_w_norm * 0.55)[:, None], -1.8, 1.8)
+        for c_dim in range(3):
+            pos[:, c_dim] += (
+                np.bincount(e_u, weights=grad[:, c_dim], minlength=n)
+                - np.bincount(e_v, weights=grad[:, c_dim], minlength=n)
+            )
+
+        # Répulsion stochastique (4 cibles négatives par point)
+        neg_targets = rng.integers(0, n, size=(n, neg_k), dtype=np.int32)
+        for ni in range(neg_k):
+            nv = neg_targets[:, ni]
+            diff_r = pos - pos[nv]
+            d2_r = (diff_r * diff_r).sum(axis=1)
+            rep = (2.0 * b_coef) / ((0.002 + d2_r) * (1.0 + a_coef * (d2_r ** b_coef)))
+            grad_r = np.clip(diff_r * (rep * lr * 0.45)[:, None], -1.2, 1.2)
+            pos += grad_r
+        pos -= pos.mean(axis=0, keepdims=True)
+
+    # Normalisation uniforme dans [-1.0, 1.0] préservant les proportions UMAP 3D
+    pos -= pos.mean(axis=0, keepdims=True)
+    radii = np.linalg.norm(pos, axis=1)
+    scale = float(np.percentile(radii, 99.2)) if n >= 20 else (float(np.max(radii)) or 1.0)
+    if scale <= 1e-6:
+        scale = 1.0
+    pos /= scale
+    pos = np.where(
+        np.abs(pos) > 0.92,
+        np.sign(pos) * (0.92 + 0.08 * np.tanh((np.abs(pos) - 0.92) / 0.15)),
+        pos,
+    )
+    return np.clip(pos, -1.0, 1.0).astype(np.float32)
 
 
 def _project_3d_numpy(anchor_mat: Any) -> Any:
@@ -318,19 +593,321 @@ def _load_curated_topic_keys() -> set[str]:
     return set()
 
 
+def _atomic_replace_db(work_db: Path, eff_db: Path) -> None:
+    for ext in ("-wal", "-shm"):
+        old_p = Path(str(eff_db) + ext)
+        if old_p.exists():
+            old_p.unlink()
+    if work_db.parent == eff_db.parent:
+        os.replace(work_db, eff_db)
+    else:
+        tmp_db = eff_db.with_name(eff_db.name + ".tmp")
+        shutil.copyfile(work_db, tmp_db)
+        work_db.unlink()
+        os.replace(tmp_db, eff_db)
+
+
+def _build_verse_umap_and_vocab(
+    conn: sqlite3.Connection,
+    books_meta: dict[int, dict[str, Any]],
+    domains_meta: dict[str, dict[str, Any]],
+    all_topics: dict[int, dict[str, Any]],
+    ch_vec_by_bc: dict[tuple[int, int], list[float]],
+    topic_vec_by_id: dict[int, list[float]],
+    v_texts: dict[int, str],
+    backend: str,
+    eff_project: str,
+    location: str,
+    ckpt_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Génère les embeddings 64-D des 36 812 versets, la projection UMAP 3D, 24 clusters et vocab_embeddings."""
+    ordered_domains = conn.execute(
+        "SELECT domain_id, color_hex FROM macro_domains ORDER BY sort_order ASC"
+    ).fetchall()
+    dom_to_idx = {str(r[0]): i for i, r in enumerate(ordered_domains)}
+    dom_colors = [str(r[1]) for r in ordered_domains]
+
+    verses_rows = conn.execute(
+        "SELECT verse_id, book_id, chapter, verse, usfm_ref FROM verses ORDER BY verse_id ASC"
+    ).fetchall()
+    n_v = len(verses_rows)
+    if n_v == 0:
+        return {"verse_count_umap": "0", "verse_umap_dim": str(VERSE_DIM), "vocab_token_count": "0"}
+
+    # Meilleur sujet & domaine par verset
+    best_topic_for_v: dict[int, tuple[int, int]] = {}
+    for tid_r, vid_r, w_r in conn.execute("SELECT topic_id, verse_id, weight FROM verse_topics"):
+        iv, it, iw = int(vid_r), int(tid_r), int(w_r)
+        cur = best_topic_for_v.get(iv)
+        if cur is None or iw > cur[0]:
+            best_topic_for_v[iv] = (iw, it)
+
+    verse_cards: list[str] = []
+    for vid_r, _bid_r, _ch_r, _vnum_r, usfm_r in verses_rows:
+        txt = v_texts.get(int(vid_r), "")
+        verse_cards.append(f"{usfm_r} | {txt[:320]}"[:400])
+    v_texts.clear()
+
+    print(
+        f"[UMAP 1/3] Génération des embeddings {VERSE_DIM}D individuels pour {n_v} versets (backend={backend})...",
+        flush=True,
+    )
+    eff_ckpt = ckpt_dir or Path("/tmp/verse_ckpt_64")
+    if backend != "svd" and eff_project:
+        try:
+            raw_v = _embed_vertex_ai(
+                verse_cards,
+                project_id=eff_project,
+                location=location,
+                batch_size=120,
+                out_dim=VERSE_DIM,
+                max_workers=4,
+                checkpoint_dir=eff_ckpt,
+            )
+        except Exception as exc:  # noqa: BLE001
+            if backend == "vertex":
+                raise
+            print(f"  [!] Vertex AI versets indisponible ({exc}), repli SVD hors ligne.", flush=True)
+            raw_v = _embed_svd_offline(verse_cards, out_dim=VERSE_DIM)
+    else:
+        raw_v = _embed_svd_offline(verse_cards, out_dim=VERSE_DIM)
+
+    del verse_cards
+    gc.collect()
+
+    # Mélange contextuel Matryoshka (82 % verset direct + 12 % chapitre + 6 % sujet principal)
+    ch_64_map = {bc: _norm_vec(v[:VERSE_DIM]) for bc, v in ch_vec_by_bc.items()}
+    tp_64_map = {tid: _norm_vec(v[:VERSE_DIM]) for tid, v in topic_vec_by_id.items()}
+    fallback_64 = [1.0] + [0.0] * (VERSE_DIM - 1)
+
+    v_dom_indices: list[int] = []
+    vid_to_row: dict[int, int] = {}
+    if HAS_NUMPY:
+        v_mat = np.empty((n_v, VERSE_DIM), dtype=np.float32)
+        blended_v: list[list[float]] = []
+    else:
+        v_mat = None
+        blended_v = []
+
+    for row_i, (vid_r, bid_r, ch_r, _vnum_r, _usfm_r) in enumerate(verses_rows):
+        iv, ib, ic = int(vid_r), int(bid_r), int(ch_r)
+        vid_to_row[iv] = row_i
+        dv = raw_v[row_i]
+        cv = ch_64_map.get((ib, ic))
+        bt = best_topic_for_v.get(iv)
+        tv = tp_64_map.get(bt[1]) if bt is not None else None
+        if cv is None and tv is None:
+            vec = dv
+        else:
+            c_use = cv if cv is not None else fallback_64
+            t_use = tv if tv is not None else c_use
+            vec = _norm_vec([0.82 * dv[j] + 0.12 * c_use[j] + 0.06 * t_use[j] for j in range(VERSE_DIM)])
+
+        if HAS_NUMPY:
+            v_mat[row_i] = vec
+        else:
+            blended_v.append(vec)
+
+        dom_id = str(all_topics[bt[1]]["domain_id"]) if (bt is not None and bt[1] in all_topics) else ""
+        if dom_id in dom_to_idx:
+            v_dom_indices.append(dom_to_idx[dom_id])
+        else:
+            b_cat = str(books_meta.get(ib, {}).get("category_key") or "")
+            v_dom_indices.append(dom_to_idx.get(b_cat, 0))
+
+    del raw_v, ch_64_map, tp_64_map, best_topic_for_v
+    gc.collect()
+
+    print(f"[UMAP 2/3] Projection UMAP 3D ({n_v} versets) & clustering 24 constellations...", flush=True)
+    if HAS_NUMPY:
+        umap_xyz = _project_umap_3d(v_mat, n_neighbors=12, n_epochs=70)
+        k_clusters = min(24, max(2, n_v // 4))
+        anc_step = max(1, n_v // min(4000, n_v))
+        anc_idx = np.arange(0, n_v, anc_step, dtype=np.int32)
+        v_clusters = _spherical_kmeans_numpy(v_mat, anc_idx, k=k_clusters, iters=20)
+        v_q8_mat = np.clip(np.rint(v_mat * 127.0), -127, 127).astype(np.int8)
+    else:
+        umap_xyz = _project_umap_3d(blended_v)
+        k_clusters = min(24, max(2, n_v // 4))
+        v_clusters = [i % k_clusters for i in range(n_v)]
+        v_q8_mat = None
+
+    verse_umap_rows: list[tuple[Any, ...]] = []
+    cluster_dom_counts: list[Counter[int]] = [Counter() for _ in range(k_clusters)]
+    cluster_xyz_acc: list[list[float]] = [[0.0, 0.0, 0.0, 0.0] for _ in range(k_clusters)]
+
+    for row_i, (vid_r, bid_r, ch_r, vnum_r, _usfm_r) in enumerate(verses_rows):
+        cid = int(v_clusters[row_i])
+        didx = int(v_dom_indices[row_i])
+        xyz = umap_xyz[row_i]
+        fx, fy, fz = float(xyz[0]), float(xyz[1]), float(xyz[2])
+        xq = max(-32767, min(32767, int(round(fx * 32767.0))))
+        yq = max(-32767, min(32767, int(round(fy * 32767.0))))
+        zq = max(-32767, min(32767, int(round(fz * 32767.0))))
+        q8_b = v_q8_mat[row_i].tobytes() if HAS_NUMPY else _quantize_q8_bytes(blended_v[row_i])
+        verse_umap_rows.append((
+            int(vid_r), int(bid_r), int(ch_r), int(vnum_r), didx, cid, xq, yq, zq, q8_b
+        ))
+        cluster_dom_counts[cid][didx] += 1
+        acc = cluster_xyz_acc[cid]
+        acc[0] += fx
+        acc[1] += fy
+        acc[2] += fz
+        acc[3] += 1.0
+
+    del umap_xyz, verses_rows, v_dom_indices
+    if HAS_NUMPY:
+        del v_q8_mat
+    gc.collect()
+
+    # Nommage enrichi des clusters depuis les sujets des versets
+    cluster_topic_counts: list[Counter[int]] = [Counter() for _ in range(k_clusters)]
+    for tid_r, vid_r, _w_r in conn.execute("SELECT topic_id, verse_id, weight FROM verse_topics"):
+        r_idx = vid_to_row.get(int(vid_r))
+        if r_idx is not None:
+            cluster_topic_counts[v_clusters[r_idx]][int(tid_r)] += 1
+
+    v_cluster_rows: list[tuple[Any, ...]] = []
+    for cid in range(k_clusters):
+        acc = cluster_xyz_acc[cid]
+        vc_cnt = int(acc[3])
+        if vc_cnt <= 0:
+            continue
+        cx, cy, cz = acc[0] / vc_cnt, acc[1] / vc_cnt, acc[2] / vc_cnt
+        dom_idx = cluster_dom_counts[cid].most_common(1)[0][0] if cluster_dom_counts[cid] else 0
+        col = dom_colors[dom_idx] if dom_idx < len(dom_colors) else "#3b82f6"
+        t_scores = [
+            (cnt / math.sqrt(max(1, all_topics[tid]["verse_count"]) + 10.0), tid)
+            for tid, cnt in cluster_topic_counts[cid].items()
+            if tid in all_topics
+        ]
+        t_scores.sort(reverse=True)
+        top_tids = [tid for _sc, tid in t_scores[:2]]
+        if top_tids:
+            l_fr = " · ".join(str(all_topics[t]["label_fr"]) for t in top_tids)
+            l_es = " · ".join(str(all_topics[t]["label_es"] or all_topics[t]["label_fr"]) for t in top_tids)
+            l_el = " · ".join(str(all_topics[t]["label_el"] or all_topics[t]["label_fr"]) for t in top_tids)
+            l_en = " · ".join(str(all_topics[t]["label_en"] or all_topics[t]["label_fr"]) for t in top_tids)
+        else:
+            l_fr = l_es = l_el = l_en = f"Constellation {cid + 1}"
+        v_cluster_rows.append((cid, vc_cnt, col, l_fr, l_es, l_el, l_en, round(cx, 5), round(cy, 5), round(cz, 5)))
+
+    # Vocabulaire sémantique libre (vocab_embeddings, 64-D int8)
+    print("[UMAP 3/3] Indexation du vocabulaire sémantique libre (vocab_embeddings)...", flush=True)
+    df_toks: Counter[str] = Counter()
+    cur_vid = -1
+    cur_set: set[str] = set()
+    for vid_r, txt_r in conn.execute(
+        "SELECT verse_id, text FROM verse_texts WHERE lang_code IN ('fr', 'en', 'es', 'el', 'grc', 'he') ORDER BY verse_id ASC"
+    ):
+        iv = int(vid_r)
+        if iv != cur_vid:
+            for tok in cur_set:
+                df_toks[tok] += 1
+            cur_vid = iv
+            cur_set = set()
+        for raw_t in _TOKEN_RE.findall(str(txt_r)):
+            ft = _fold_vocab_token(raw_t)
+            if len(ft) >= 3:
+                cur_set.add(ft)
+    for tok in cur_set:
+        df_toks[tok] += 1
+
+    min_df = 4 if n_v > 500 else 1
+    max_df = max(8, int(n_v * 0.45)) if n_v > 500 else n_v
+    scored_toks = [
+        (df_cnt * (math.log((n_v + 1.0) / (df_cnt + 1.0)) + 1.0), tok, df_cnt)
+        for tok, df_cnt in df_toks.items()
+        if min_df <= df_cnt <= max_df
+    ]
+    scored_toks.sort(reverse=True)
+    kept_toks = scored_toks[:20000]
+    tok_to_idx = {tok: idx for idx, (_sc, tok, _df) in enumerate(kept_toks)}
+
+    vocab_rows: list[tuple[str, float, bytes]] = []
+    if kept_toks:
+        if HAS_NUMPY:
+            v_sum = np.zeros((len(kept_toks), VERSE_DIM), dtype=np.float32)
+        else:
+            v_sum = [[0.0] * VERSE_DIM for _ in kept_toks]
+
+        cur_vid = -1
+        cur_indices: set[int] = set()
+
+        def _flush_vid(vid_val: int, idxs: set[int]) -> None:
+            r_idx = vid_to_row.get(vid_val)
+            if r_idx is None or not idxs:
+                return
+            if HAS_NUMPY:
+                v_sum[list(idxs)] += v_mat[r_idx]
+            else:
+                bv = blended_v[r_idx]
+                for ti in idxs:
+                    row_arr = v_sum[ti]
+                    for d_i in range(VERSE_DIM):
+                        row_arr[d_i] += bv[d_i]
+
+        for vid_r, txt_r in conn.execute(
+            "SELECT verse_id, text FROM verse_texts WHERE lang_code IN ('fr', 'en', 'es', 'el', 'grc', 'he') ORDER BY verse_id ASC"
+        ):
+            iv = int(vid_r)
+            if iv != cur_vid:
+                _flush_vid(cur_vid, cur_indices)
+                cur_vid = iv
+                cur_indices = set()
+            for raw_t in _TOKEN_RE.findall(str(txt_r)):
+                ft = _fold_vocab_token(raw_t)
+                ti = tok_to_idx.get(ft)
+                if ti is not None:
+                    cur_indices.add(ti)
+        _flush_vid(cur_vid, cur_indices)
+
+        for idx, (_sc, tok, df_cnt) in enumerate(kept_toks):
+            vec_raw = v_sum[idx].tolist() if HAS_NUMPY else v_sum[idx]
+            idf_val = round(math.log((n_v + 1.0) / (df_cnt + 1.0)) + 1.0, 4)
+            vocab_rows.append((tok, idf_val, _quantize_q8_bytes(_norm_vec(vec_raw))))
+
+    conn.execute("DROP TABLE IF EXISTS verse_umap")
+    conn.execute("DROP TABLE IF EXISTS verse_umap_clusters")
+    conn.execute("DROP TABLE IF EXISTS vocab_embeddings")
+    conn.executescript(EMBEDDINGS_SCHEMA_SQL)
+    conn.executemany("INSERT INTO verse_umap VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", verse_umap_rows)
+    conn.executemany("INSERT INTO verse_umap_clusters VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", v_cluster_rows)
+    conn.executemany("INSERT INTO vocab_embeddings VALUES (?, ?, ?)", vocab_rows)
+    conn.execute("ANALYZE verse_umap")
+    conn.execute("ANALYZE verse_umap_clusters")
+    conn.execute("ANALYZE vocab_embeddings")
+
+    return {
+        "verse_count_umap": str(len(verse_umap_rows)),
+        "verse_umap_dim": str(VERSE_DIM),
+        "verse_cluster_count": str(len(v_cluster_rows)),
+        "vocab_token_count": str(len(vocab_rows)),
+    }
+
+
 def run_build_embeddings(
     db_path: Path | None = None,
     backend: str = "auto",
     project_id: str = "",
     location: str = "us-central1",
+    reuse_anchors: bool = True,
 ) -> dict[str, Any]:
-    """Construit atomiquement concept_embeddings, embedding_neighbors et embedding_meta."""
+    """Construit atomiquement concept_embeddings, embedding_neighbors, verse_umap et vocab_embeddings."""
     eff_db = db_path if db_path is not None else resolve_db_path(data_dir=resolve_data_dir())
     if not eff_db.exists():
         raise FileNotFoundError(f"Base introuvable: {eff_db}")
 
+    eff_project = (
+        project_id
+        or os.environ.get("GOOGLE_CLOUD_PROJECT")
+        or os.environ.get("GCP_PROJECT_ID")
+        or ""
+    )
+
     t0 = time.monotonic()
-    work_db = Path("/tmp/bible_emb.db")
+    work_db = eff_db.with_name(eff_db.name + ".work")
+    ckpt_dir = eff_db.parent / ".verse_ckpt_64"
     for sidecar in (work_db, Path(str(work_db) + "-wal"), Path(str(work_db) + "-shm")):
         if sidecar.exists():
             sidecar.unlink()
@@ -344,13 +921,13 @@ def run_build_embeddings(
         conn.execute("PRAGMA journal_mode = DELETE")
         conn.execute("PRAGMA synchronous = OFF")
         conn.execute("PRAGMA temp_store = MEMORY")
-        conn.execute("PRAGMA cache_size = -24000")
+        conn.execute("PRAGMA cache_size = -16000")
 
         print("[2/5] Extraction des cartes textuelles (chapitres, sujets, personnages)...", flush=True)
         books_meta = {int(r["book_id"]): dict(r) for r in conn.execute("SELECT * FROM books ORDER BY book_id ASC")}
         domains_meta = {str(r["domain_id"]): dict(r) for r in conn.execute("SELECT * FROM macro_domains")}
 
-        # Textes de référence par verset (fr prioritaire, en/grc fallback)
+        # Textes de référence par verset (fr prioritaire, en/grc/es fallback)
         v_texts: dict[int, str] = {}
         for vid, lc, txt in conn.execute(
             "SELECT verse_id, lang_code, text FROM verse_texts WHERE lang_code IN ('fr', 'en', 'grc', 'es')"
@@ -358,6 +935,59 @@ def run_build_embeddings(
             iv = int(vid)
             if lc == "fr" or iv not in v_texts:
                 v_texts[iv] = str(txt)
+
+        all_topics = {
+            int(r["topic_id"]): dict(r)
+            for r in conn.execute("SELECT * FROM topics ORDER BY verse_count DESC, topic_id ASC").fetchall()
+        }
+
+        # Réutilisation rapide des ancres 256D gemini-embedding-001 si déjà présentes
+        if reuse_anchors and backend != "svd":
+            try:
+                existing_meta = {str(r[0]): str(r[1]) for r in conn.execute("SELECT key, value FROM embedding_meta")}
+                has_ce = conn.execute("SELECT 1 FROM concept_embeddings LIMIT 1").fetchone() is not None
+            except sqlite3.OperationalError:
+                existing_meta, has_ce = {}, False
+
+            if has_ce and existing_meta.get("model_name") == "gemini-embedding-001":
+                print("  -> Réutilisation des 9 293 ancres gemini-embedding-001 existantes.", flush=True)
+                ch_vec_by_bc: dict[tuple[int, int], list[float]] = {}
+                topic_vec_by_id: dict[int, list[float]] = {}
+                for etype, eid, bid_r, ch_r, blob in conn.execute(
+                    "SELECT entity_type, entity_id, book_id, chapter, vec_q8 FROM concept_embeddings WHERE entity_type IN ('chapter', 'topic')"
+                ):
+                    if etype == "chapter":
+                        ch_vec_by_bc[(int(bid_r), int(ch_r))] = _dequantize_q8(bytes(blob), VERSE_DIM)
+                    else:
+                        topic_vec_by_id[int(eid)] = _dequantize_q8(bytes(blob), VERSE_DIM)
+
+                umap_meta = _build_verse_umap_and_vocab(
+                    conn=conn,
+                    books_meta=books_meta,
+                    domains_meta=domains_meta,
+                    all_topics=all_topics,
+                    ch_vec_by_bc=ch_vec_by_bc,
+                    topic_vec_by_id=topic_vec_by_id,
+                    v_texts=v_texts,
+                    backend=backend,
+                    eff_project=eff_project,
+                    location=location,
+                    ckpt_dir=ckpt_dir,
+                )
+                merged_meta = {**existing_meta, **umap_meta, "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+                conn.executemany("INSERT OR REPLACE INTO embedding_meta VALUES (?, ?)", list(merged_meta.items()))
+                conn.commit()
+                conn.close()
+                _atomic_replace_db(work_db, eff_db)
+                if ckpt_dir.exists():
+                    shutil.rmtree(ckpt_dir, ignore_errors=True)
+                elapsed = time.monotonic() - t0
+                print(
+                    f"[OK] UMAP 3D ({umap_meta['verse_count_umap']} versets, {umap_meta['vocab_token_count']} mots) "
+                    f"construit en {elapsed:.1f}s -> {eff_db}",
+                    flush=True,
+                )
+                return {**merged_meta, "elapsed_s": round(elapsed, 2)}
 
         # Chapitres
         chap_vids: dict[tuple[int, int], list[int]] = defaultdict(list)
@@ -373,11 +1003,6 @@ def run_build_embeddings(
             bc = vid_to_bc.get(int(vid))
             if bc is not None:
                 chap_topic_scores[bc][int(tid)] += int(w)
-
-        all_topics = {
-            int(r["topic_id"]): dict(r)
-            for r in conn.execute("SELECT * FROM topics ORDER BY verse_count DESC, topic_id ASC").fetchall()
-        }
 
         chapter_keys = sorted(chap_vids.keys())
         chapter_cards: list[str] = []
@@ -932,7 +1557,7 @@ def run_build_embeddings(
                     for rnk, (sc, j) in enumerate(scored[:top_k], start=1):
                         neighbor_rows.append((src_e["entity_type"], src_e["entity_id"], n_type, entities[j]["entity_id"], rnk, round(sc, 5)))
 
-        print("[5/5] Écriture SQLite & ANALYZE...", flush=True)
+        print("[5/5] Écriture SQLite & UMAP versets...", flush=True)
         conn.execute("DROP TABLE IF EXISTS embedding_neighbors")
         conn.execute("DROP TABLE IF EXISTS concept_embeddings")
         conn.execute("DROP TABLE IF EXISTS embedding_meta")
@@ -947,6 +1572,21 @@ def run_build_embeddings(
             neighbor_rows,
         )
 
+        ch_vec_by_bc = {bc: ch_vecs[i] for i, bc in enumerate(chapter_keys)}
+        umap_meta = _build_verse_umap_and_vocab(
+            conn=conn,
+            books_meta=books_meta,
+            domains_meta=domains_meta,
+            all_topics=all_topics,
+            ch_vec_by_bc=ch_vec_by_bc,
+            topic_vec_by_id=all_topic_vecs,
+            v_texts=v_texts,
+            backend=backend,
+            eff_project=eff_project,
+            location=location,
+            ckpt_dir=ckpt_dir,
+        )
+
         meta_items = {
             "model_name": model_used,
             "dimensions": str(EMBED_DIM),
@@ -957,6 +1597,7 @@ def run_build_embeddings(
             "persona_count": str(len(personas_rows)),
             "neighbor_links": str(len(neighbor_rows)),
             "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            **umap_meta,
         }
         conn.executemany("INSERT INTO embedding_meta VALUES (?, ?)", list(meta_items.items()))
         conn.execute("ANALYZE concept_embeddings")
@@ -965,18 +1606,13 @@ def run_build_embeddings(
     finally:
         conn.close()
 
-    tmp_db = eff_db.with_name(eff_db.name + ".tmp")
-    shutil.copyfile(work_db, tmp_db)
-    work_db.unlink()
-    for ext in ("-wal", "-shm"):
-        old_p = Path(str(eff_db) + ext)
-        if old_p.exists():
-            old_p.unlink()
-    os.replace(tmp_db, eff_db)
+    _atomic_replace_db(work_db, eff_db)
+    if ckpt_dir.exists():
+        shutil.rmtree(ckpt_dir, ignore_errors=True)
 
     elapsed = time.monotonic() - t0
     print(
-        f"[OK] Embeddings ({model_used}, {EMBED_DIM}D) construits en {elapsed:.1f}s : "
+        f"[OK] Embeddings ({model_used}, {EMBED_DIM}D + UMAP {umap_meta['verse_count_umap']} versets) construits en {elapsed:.1f}s : "
         f"{len(entities)} entités, {len(neighbor_rows)} liens sémantiques -> {eff_db}",
         flush=True,
     )

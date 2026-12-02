@@ -31,7 +31,7 @@
     divQuery: "",
     meta: null,
     graph: null,
-    space3dMode: "topics",
+    space3dMode: "verses_umap",
     space3dColorBy: "domain",
     space3dLimit: 320,
     space3dShowEdges: true,
@@ -40,6 +40,17 @@
     space3dCanvas: null,
     space3dData: null,
     space3dSelected: null,
+    interlinearOpen: false,
+    interlinearByVerse: new Map(),
+    interlinearLexicon: {},
+    verseIlOpen: new Set(),
+    a11yDyslexic: localStorage.getItem("bibleA11yDyslexic") === "1",
+    a11yContrast: localStorage.getItem("bibleA11yContrast") === "1",
+    networkTableOpen: false,
+    space3dTableOpen: false,
+    lastNetworkData: null,
+    lastReaderVerses: [],
+    ttsRunId: 0,
   };
 
   function t(key) {
@@ -106,17 +117,41 @@
     badge.classList.toggle("hidden", count === 0);
   }
 
+  function syncA11yState() {
+    document.documentElement.setAttribute("data-a11y-font", state.a11yDyslexic ? "dyslexic" : "default");
+    document.documentElement.setAttribute("data-contrast", state.a11yContrast ? "high" : "normal");
+    const dysBtn = document.getElementById("btnToggleDyslexic");
+    if (dysBtn) {
+      dysBtn.classList.toggle("active", state.a11yDyslexic);
+      dysBtn.setAttribute("aria-pressed", String(state.a11yDyslexic));
+    }
+    const hcBtn = document.getElementById("btnToggleHighContrast");
+    if (hcBtn) {
+      hcBtn.classList.toggle("active", state.a11yContrast);
+      hcBtn.setAttribute("aria-pressed", String(state.a11yContrast));
+    }
+    const a11yBtn = document.getElementById("btnA11y");
+    if (a11yBtn) a11yBtn.classList.toggle("active", state.a11yDyslexic || state.a11yContrast);
+    try {
+      localStorage.setItem("bibleA11yDyslexic", state.a11yDyslexic ? "1" : "0");
+      localStorage.setItem("bibleA11yContrast", state.a11yContrast ? "1" : "0");
+    } catch (_e) {
+      // ignore storage errors
+    }
+  }
+
   function renderReaderQuickLangs() {
     const wrap = document.getElementById("readerQuickLangs");
     if (!wrap || !state.meta) return;
-    const priorityOrder = ["fr", "es", "el", "grc", "he", "en"];
+    const priorityOrder = ["fr", "es", "el", "grc", "grc_sbl", "he", "en"];
     const byCode = new Map((state.meta.languages || []).map((l) => [l.lang_code, l]));
     wrap.innerHTML = priorityOrder
       .filter((lc) => byCode.has(lc))
       .map((lc) => {
         const meta = byCode.get(lc);
         const active = state.parallelLangs.includes(lc);
-        return `<button type="button" class="chip-btn lang-chip ${active ? "active" : ""}" data-quick-lang="${lc}" title="${esc(meta.edition_title)}">${esc(lc.toUpperCase())}</button>`;
+        const shortLbl = lc === "grc_sbl" ? "SBLGNT" : lc.toUpperCase();
+        return `<button type="button" class="chip-btn lang-chip ${active ? "active" : ""}" data-quick-lang="${lc}" title="${esc(meta.edition_title)}">${esc(shortLbl)}</button>`;
       })
       .join("");
   }
@@ -127,6 +162,11 @@
       const isFluid = state.readerLayout === "fluid";
       layoutBtn.classList.toggle("active", isFluid);
       layoutBtn.textContent = isFluid ? t("modeFluid") : t("modeParallel");
+    }
+    const ilBtn = document.getElementById("btnToggleInterlinear");
+    if (ilBtn) {
+      ilBtn.classList.toggle("active", Boolean(state.interlinearOpen));
+      ilBtn.setAttribute("aria-pressed", String(Boolean(state.interlinearOpen)));
     }
     const topicsBtn = document.getElementById("btnToggleTopics");
     if (topicsBtn) {
@@ -447,6 +487,160 @@
     return out;
   }
 
+  const TTS_LANG_MAP = {
+    fr: "fr-FR",
+    es: "es-ES",
+    el: "el-GR",
+    grc: "el-GR",
+    grc_sbl: "el-GR",
+    en: "en-US",
+    de: "de-DE",
+    it: "it-IT",
+    pt: "pt-PT",
+    ru: "ru-RU",
+    ar: "ar-SA",
+    he: "he-IL",
+  };
+
+  function pickReadableTextForVerse(v) {
+    const texts = (v && v.texts) || {};
+    const pref = state.parallelLangs.find((lc) => texts[lc] && ["fr", "es", "en", "de", "it", "pt", "el"].includes(lc))
+      || state.parallelLangs.find((lc) => texts[lc])
+      || (texts.fr ? "fr" : Object.keys(texts)[0]);
+    if (!pref || !texts[pref]) return null;
+    return { langCode: pref, bcp47: TTS_LANG_MAP[pref] || pref, text: texts[pref] };
+  }
+
+  function stopTts() {
+    state.ttsRunId += 1;
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    document.querySelectorAll(".tts-speaking").forEach((el) => el.classList.remove("tts-speaking"));
+    document.getElementById("btnTtsStop")?.classList.add("hidden");
+    document.getElementById("btnTtsPlay")?.classList.remove("active");
+  }
+
+  function speakVerseSequence(versesList) {
+    if (!("speechSynthesis" in window)) {
+      const st = document.getElementById("readerStatus");
+      if (st) st.textContent = "Synthèse vocale (Web Speech API) non prise en charge sur ce navigateur.";
+      return;
+    }
+    const items = (versesList || [])
+      .map((v) => ({ v, picked: pickReadableTextForVerse(v) }))
+      .filter((x) => x.picked && x.picked.text);
+    if (!items.length) return;
+
+    stopTts();
+    const runId = state.ttsRunId;
+    const rate = Number(document.getElementById("ttsRateSelect")?.value || 1);
+    document.getElementById("btnTtsStop")?.classList.remove("hidden");
+    document.getElementById("btnTtsPlay")?.classList.add("active");
+
+    let idx = 0;
+    const speakNext = () => {
+      if (runId !== state.ttsRunId) return;
+      document.querySelectorAll(".tts-speaking").forEach((el) => el.classList.remove("tts-speaking"));
+      if (idx >= items.length) {
+        document.getElementById("btnTtsStop")?.classList.add("hidden");
+        document.getElementById("btnTtsPlay")?.classList.remove("active");
+        return;
+      }
+      const { v, picked } = items[idx];
+      idx += 1;
+      const cardEl = document.querySelector(`[data-verse-id="${v.verse_id}"]`);
+      if (cardEl) {
+        cardEl.classList.add("tts-speaking");
+        cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      const utter = new SpeechSynthesisUtterance(picked.text);
+      utter.lang = picked.bcp47;
+      utter.rate = rate;
+      utter.onend = speakNext;
+      utter.onerror = () => {
+        if (runId === state.ttsRunId) stopTts();
+      };
+      window.speechSynthesis.speak(utter);
+    };
+    speakNext();
+  }
+
+  async function ensureChapterInterlinear(bookId, chapter) {
+    if (!bookId || !chapter || Number(bookId) > 66) return;
+    const data = await apiGet(`/api/interlinear?book_id=${Number(bookId)}&chapter=${Number(chapter)}`);
+    Object.assign(state.interlinearLexicon, data.lexicon || {});
+    for (const mv of data.verses || []) {
+      state.interlinearByVerse.set(Number(mv.verse_id), mv);
+    }
+  }
+
+  async function ensureVerseInterlinear(verseId) {
+    const vid = Number(verseId);
+    if (!vid || state.interlinearByVerse.has(vid)) return;
+    const data = await apiGet(`/api/interlinear?verse_id=${vid}`);
+    Object.assign(state.interlinearLexicon, data.lexicon || {});
+    for (const mv of data.verses || []) {
+      state.interlinearByVerse.set(Number(mv.verse_id), mv);
+    }
+  }
+
+  function renderInterlinearRibbon(verseId) {
+    const mv = state.interlinearByVerse.get(Number(verseId));
+    if (!mv || !(mv.tokens || []).length) return "";
+    const dir = mv.src_lang === "he" ? "rtl" : "ltr";
+    const tokensHtml = mv.tokens
+      .map((tk) => {
+        const lex = tk.strong_id ? state.interlinearLexicon[tk.strong_id] : null;
+        const shortGloss = lex ? String(lex.translit || lex.strongs_def || "").slice(0, 26) : "";
+        const titleHint = lex ? `${lex.lemma || ""} (${lex.translit || ""}) — ${lex.strongs_def || lex.kjv_def || ""}` : tk.strong_id || "";
+        const strongBtn = tk.strong_id
+          ? `<button type="button" class="il-strong-btn" data-open-strongs="${esc(tk.strong_id)}" title="${esc(titleHint)}">${esc(tk.strong_id)}${shortGloss ? " · " + esc(shortGloss) : ""}</button>`
+          : "";
+        const lemmaHtml = tk.lemma && tk.lemma !== tk.surface ? `<span class="il-lemma">${esc(tk.lemma)}</span>` : "";
+        return `<div class="il-token">
+          <span class="il-surface">${esc(tk.surface)}</span>
+          ${lemmaHtml}
+          ${strongBtn}
+          <span class="il-morph">${esc(tk.morph_label_fr || tk.morph_fr || tk.morph || "")}</span>
+        </div>`;
+      })
+      .join("");
+    const variantHtml = mv.tr_sbl_diff
+      ? `<div class="variant-banner">⚖️ <strong>TR ↔ SBLGNT :</strong> ${esc(mv.tr_sbl_diff)}</div>`
+      : "";
+    return `<div class="interlinear-ribbon" dir="${dir}">${tokensHtml}</div>${variantHtml}`;
+  }
+
+  async function openStrongsModal(strongId) {
+    const sid = String(strongId || "").trim().toUpperCase();
+    if (!sid) return;
+    const data = await apiGet(`/api/strongs?id=${encodeURIComponent(sid)}`);
+    document.getElementById("strongsModalTitle").textContent =
+      `${data.strong_id} — ${data.lemma || ""}${data.translit ? ` (${data.translit})` : ""}`;
+    const occHtml = (data.occurrences_sample || []).length
+      ? `<div class="quick-topic-list">${data.occurrences_sample
+          .map(
+            (s) =>
+              `<button type="button" class="peak-chip" data-open-book-chap="${s.book_id}:${s.chapter}" title="${esc(s.preview || "")}">📖 ${esc(s.usfm_ref)}</button>`
+          )
+          .join("")}</div>`
+      : '<span class="muted">—</span>';
+    document.getElementById("strongsModalBody").innerHTML = `
+      <div class="multilang-box">
+        <div><strong>Langue :</strong> ${data.lang === "he" ? "Hébreu biblique (WLC)" : "Grec Koinè (NT)"} ${data.pron ? `· <strong>Prononciation :</strong> /${esc(data.pron)}/` : ""}</div>
+        ${data.derivation ? `<div><strong>Étymologie :</strong> ${esc(data.derivation)}</div>` : ""}
+        ${data.strongs_def ? `<div><strong>Définition Strong :</strong> ${esc(data.strongs_def)}</div>` : ""}
+        ${data.kjv_def ? `<div><strong>Usages KJV :</strong> <span class="muted">${esc(data.kjv_def)}</span></div>` : ""}
+      </div>
+      <div>
+        <h4 style="margin:0 0 0.35rem;">Occurrences bibliques</h4>
+        ${occHtml}
+      </div>
+    `;
+    document.getElementById("strongsModal").classList.remove("hidden");
+  }
+
   function renderVerseCard(v) {
     const langMeta = new Map((state.meta?.languages || []).map((l) => [l.lang_code, l]));
     const bookObj = (state.meta?.books || []).find((b) => b.book_id === v.book_id);
@@ -512,12 +706,19 @@
           .join("")}</div>`
       : "";
 
-    return `<article class="${cardClasses.join(" ")}">
+    const ilActive = (state.interlinearOpen || state.verseIlOpen.has(Number(v.verse_id))) && Number(v.book_id) <= 66;
+    const ilBtnHtml = Number(v.book_id) <= 66
+      ? `<button type="button" class="peak-chip verse-mini-actions ${ilActive ? "active" : ""}" data-toggle-verse-il="${v.verse_id}" title="Interlinéaire hébreu / grec">🔤</button>`
+      : "";
+    const speakBtnHtml = `<button type="button" class="peak-chip verse-mini-actions" data-speak-verse="${v.verse_id}" title="Écouter ce verset">🔊</button>`;
+
+    return `<article class="${cardClasses.join(" ")}" data-verse-id="${v.verse_id}">
       <div class="verse-header">
         <span class="verse-ref">${esc(refLabel)} <span class="muted">(${esc(v.usfm_ref)})</span></span>
-        <div class="verse-badges">${speakersHtml}</div>
+        <div class="verse-badges">${speakBtnHtml}${ilBtnHtml}${speakersHtml}</div>
       </div>
       <div class="parallel-grid">${colsHtml || '<span class="muted">Aucune traduction active pour ce verset.</span>'}</div>
+      <div id="il-slot-${v.verse_id}">${ilActive ? renderInterlinearRibbon(v.verse_id) : ""}</div>
       ${divAlertsHtml}
       ${state.showVerseTopics && topicsHtml ? `<div class="verse-topics-row">${topicsHtml}</div>` : ""}
     </article>`;
@@ -583,9 +784,13 @@
         const prefixHtml = showRefHeaders
           ? `<button type="button" class="fluid-ref-chip" data-open-book-chap="${v.book_id}:${v.chapter}">📖 ${esc(refLabel)}</button> `
           : `<sup class="verse-num">${v.verse}</sup>`;
+        const ilActive = (state.interlinearOpen || state.verseIlOpen.has(Number(v.verse_id))) && Number(v.book_id) <= 66;
+        const inlineBtns = `<button type="button" class="peak-chip verse-mini-actions" data-speak-verse="${v.verse_id}" title="Écouter">🔊</button>`
+          + (Number(v.book_id) <= 66 ? `<button type="button" class="peak-chip verse-mini-actions" data-toggle-verse-il="${v.verse_id}" title="Interlinéaire">🔤</button>` : "");
 
-        return `<div class="${vClasses.join(" ")}">
-          ${prefixHtml}${spokenHtml ? spokenHtml + " " : ""}<span class="fluid-verse-text">${renderTextWithSpans(txt, combinedSpans)}</span>
+        return `<div class="${vClasses.join(" ")}" data-verse-id="${v.verse_id}">
+          ${prefixHtml}${spokenHtml ? spokenHtml + " " : ""}<span class="fluid-verse-text">${renderTextWithSpans(txt, combinedSpans)}</span> ${inlineBtns}
+          <div id="il-slot-${v.verse_id}">${ilActive ? renderInterlinearRibbon(v.verse_id) : ""}</div>
           ${divAlertsHtml}
           ${topicsHtml}
         </div>`;
@@ -606,6 +811,48 @@
     return verses.map(renderVerseCard).join("");
   }
 
+  function renderNetworkA11yTable() {
+    const wrap = document.getElementById("networkA11yTableWrap");
+    if (!wrap) return;
+    wrap.classList.toggle("hidden", !state.networkTableOpen);
+    const btn = document.getElementById("btnNetworkTable");
+    if (btn) {
+      btn.classList.toggle("active", state.networkTableOpen);
+      btn.setAttribute("aria-expanded", String(state.networkTableOpen));
+    }
+    if (!state.networkTableOpen || !state.lastNetworkData) return;
+
+    const nodes = [...(state.lastNetworkData.nodes || [])]
+      .sort((a, b) => (b.filtered_verse_count || 0) - (a.filtered_verse_count || 0))
+      .slice(0, 80);
+    const edgeDeg = new Map();
+    for (const e of state.lastNetworkData.edges || []) {
+      edgeDeg.set(e.source, (edgeDeg.get(e.source) || 0) + 1);
+      edgeDeg.set(e.target, (edgeDeg.get(e.target) || 0) + 1);
+    }
+    const domMap = new Map((state.meta?.domains || []).map((d) => [d.domain_id, localized(d, "name")]));
+
+    wrap.innerHTML = `
+      <table class="a11y-table">
+        <caption class="muted" style="text-align:left;padding:0.4rem 0.6rem;">Sujets du graphe actif (${nodes.length} affichés)</caption>
+        <thead><tr><th>Sujet</th><th>Domaine</th><th>Versets</th><th>Liens</th><th>Action</th></tr></thead>
+        <tbody>
+          ${nodes
+            .map(
+              (n) => `<tr>
+                <td><strong>${esc(localized(n, "label"))}</strong></td>
+                <td>${esc(domMap.get(n.domain_id) || n.domain_id || "—")}</td>
+                <td>${(n.filtered_verse_count || 0).toLocaleString()}</td>
+                <td>${edgeDeg.get(n.topic_id) || 0}</td>
+                <td><button type="button" class="peak-chip" data-inspect-topic="${n.topic_id}">Inspecter</button></td>
+              </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>
+    `;
+  }
+
   async function refreshNetwork() {
     const q = buildFilterQuery({
       max_nodes: state.maxNodes,
@@ -613,6 +860,7 @@
       focus_topic_id: state.focusTopicId || "",
     });
     const data = await apiGet(`/api/network?${q}`);
+    state.lastNetworkData = data;
     state.graph.setData(data.nodes || [], data.edges || []);
 
     const summary = document.getElementById("activeSummaryPill");
@@ -632,6 +880,7 @@
 
     const clearBtn = document.getElementById("btnClearFocus");
     clearBtn.classList.toggle("hidden", !state.focusTopicId);
+    renderNetworkA11yTable();
   }
 
   async function inspectTopic(topicId) {
@@ -947,6 +1196,7 @@
   }
 
   async function refreshReader() {
+    stopTts();
     const streamEl = document.getElementById("readerVersesList");
     const statusEl = document.getElementById("readerStatus");
     const hasPrism = Boolean(state.prismId || state.customPrism);
@@ -963,8 +1213,13 @@
         offset: 0,
       });
       const data = await apiGet(`/api/prism-scan?${q}`);
-      statusEl.textContent = `Prisme « ${data.prism.name_fr} » : ${data.total_matched} passages trouvés (${data.verses.length} affichés, ${data.elapsed_ms} ms)`;
-      streamEl.innerHTML = renderVersesListHtml(data.verses || [], true);
+      const verses = data.verses || [];
+      state.lastReaderVerses = verses;
+      if (state.interlinearOpen) {
+        await Promise.all(verses.filter((v) => Number(v.book_id) <= 66).slice(0, 25).map((v) => ensureVerseInterlinear(v.verse_id)));
+      }
+      statusEl.textContent = `Prisme « ${data.prism.name_fr} » : ${data.total_matched} passages trouvés (${verses.length} affichés, ${data.elapsed_ms} ms)`;
+      streamEl.innerHTML = renderVersesListHtml(verses, true);
       return;
     }
 
@@ -972,8 +1227,13 @@
       updateBottomChapterNav(false, null);
       const q = buildFilterQuery({ limit: 80, offset: 0, prism_id: state.prismId, custom_prism: state.customPrism });
       const data = await apiGet(`/api/passage?${q}`);
+      const verses = data.verses || [];
+      state.lastReaderVerses = verses;
+      if (state.interlinearOpen) {
+        await Promise.all(verses.filter((v) => Number(v.book_id) <= 66).slice(0, 25).map((v) => ensureVerseInterlinear(v.verse_id)));
+      }
       statusEl.textContent = `${data.total} versets trouvés pour le personnage filtré (affichage des 80 premiers).`;
-      streamEl.innerHTML = renderVersesListHtml(data.verses || [], true);
+      streamEl.innerHTML = renderVersesListHtml(verses, true);
       return;
     }
 
@@ -990,6 +1250,10 @@
       hasPrism && state.readerMode === "chapter_filtered"
         ? (data.verses || []).filter((v) => v.prism && v.prism.matched)
         : data.verses || [];
+    state.lastReaderVerses = verses;
+    if (state.interlinearOpen && Number(state.readerBookId) <= 66) {
+      await ensureChapterInterlinear(state.readerBookId, state.readerChapter);
+    }
     const hitCount = (data.verses || []).filter((v) => v.prism && v.prism.matched).length;
     const prismNote = hasPrism ? ` · ${hitCount} versets du prisme` : "";
     statusEl.textContent = `${book ? localized(book, "name") : ""} ${state.readerChapter} · ${verses.length}/${data.total} ${t("versesUnit")}${prismNote} (${data.elapsed_ms} ms)`;
@@ -1082,6 +1346,7 @@
           )
           .join("")}</div></div>`
       : "";
+    state.lastReaderVerses = data.verses || [];
     document.getElementById("readerVersesList").innerHTML =
       topicsBar + (data.verses || []).map(renderVerseCard).join("");
   }
@@ -1222,26 +1487,217 @@
     `;
   }
 
+  async function inspectVerseUmapPoint(verseId, searchHits = null) {
+    if (!verseId) return;
+    state.space3dSelected = { entity_type: "verse", id: verseId };
+    if (state.space3dCanvas) state.space3dCanvas.setSelected("verse", verseId);
+    const data = await apiGet(
+      `/api/embeddings/verse-neighbors?${buildFilterQuery({ verse_id: verseId })}`
+    );
+    const v = data.verse;
+    const bookObj = (state.meta?.books || []).find((b) => b.book_id === v.book_id);
+    const title = bookObj ? `${localized(bookObj, "name")} ${v.chapter}:${v.verse}` : v.usfm_ref || `#${verseId}`;
+    const modelName = state.space3dData?.meta?.model_name || "gemini-embedding-001";
+
+    const textsHtml = state.parallelLangs
+      .filter((lc) => v.texts && v.texts[lc])
+      .map(
+        (lc) =>
+          `<div class="multilang-row"><span class="lang-badge">${esc(lc === "grc_sbl" ? "SBLGNT" : lc.toUpperCase())}</span><span>${esc(v.texts[lc])}</span></div>`
+      )
+      .join("")
+      || Object.entries(v.texts || {})
+        .slice(0, 3)
+        .map(
+          ([lc, txt]) =>
+            `<div class="multilang-row"><span class="lang-badge">${esc(lc.toUpperCase())}</span><span>${esc(txt)}</span></div>`
+        )
+        .join("");
+
+    const hitsHtml =
+      searchHits && searchHits.length
+        ? `<div class="insp-section">
+            <h4>${esc(t("space3dSemanticHits"))}</h4>
+            <div class="neighbor-list">${searchHits
+              .slice(0, 12)
+              .map(
+                (h) => `<div class="neighbor-item" data-jump-umap-verse="${h.verse_id}" data-umap-xyz="${h.x},${h.y},${h.z}">
+                  <div class="neighbor-row-top">
+                    <strong>${esc(h.usfm_ref)}</strong>
+                    <div class="neighbor-actions">
+                      <span class="sim-badge">${Math.round((h.cosine_sim || 0) * 100)}%</span>
+                      <button type="button" class="peak-chip" data-open-book-chap="${h.book_id}:${h.chapter}">📖</button>
+                    </div>
+                  </div>
+                  ${h.preview ? `<div class="neighbor-preview">« ${esc(h.preview)}… »</div>` : ""}
+                </div>`
+              )
+              .join("")}</div>
+          </div>`
+        : "";
+
+    const simHtml = (data.similar_verses || []).length
+      ? `<div class="neighbor-list">${data.similar_verses
+          .map(
+            (n) => `<div class="neighbor-item" data-jump-umap-verse="${n.verse_id}" data-umap-xyz="${n.x},${n.y},${n.z}">
+              <div class="neighbor-row-top">
+                <strong>${esc(n.book_name_fr ? `${n.book_name_fr} ${n.chapter}:${n.verse}` : n.usfm_ref)}</strong>
+                <div class="neighbor-actions">
+                  ${n.tradition_id ? `<span class="muted">${esc(n.tradition_id)}</span>` : ""}
+                  <span class="sim-badge">${Math.round((n.cosine_sim || 0) * 100)}%</span>
+                  <button type="button" class="peak-chip" data-open-book-chap="${n.book_id}:${n.chapter}">📖</button>
+                </div>
+              </div>
+              ${n.preview_fr ? `<div class="neighbor-preview">« ${esc(n.preview_fr)}… »</div>` : ""}
+            </div>`
+          )
+          .join("")}</div>`
+      : '<span class="muted">—</span>';
+
+    document.getElementById("space3dInspectorEmpty").classList.add("hidden");
+    const box = document.getElementById("space3dInspectorContent");
+    box.classList.remove("hidden");
+    box.innerHTML = `
+      <div class="insp-head">
+        <div>
+          <span class="domain-badge">Verset UMAP · ${esc(modelName)} · 64D→3D</span>
+          <h2>${esc(title)}</h2>
+          <p class="muted" style="margin:0.25rem 0;font-size:0.8rem;">
+            ${esc(v.usfm_ref || "")} · (${Number(v.x || 0).toFixed(2)}, ${Number(v.y || 0).toFixed(2)}, ${Number(v.z || 0).toFixed(2)}) · cluster #${v.cluster_id ?? 0}
+          </p>
+        </div>
+        <button type="button" class="ghost-btn" id="btnCloseSpace3dInspector">✕</button>
+      </div>
+      <div class="insp-actions" style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+        <button type="button" class="primary-btn" data-open-book-chap="${v.book_id}:${v.chapter}">${esc(t("space3dReadChapter"))}</button>
+        ${Number(v.book_id) <= 66 ? `<button type="button" class="ghost-btn" data-open-reader-il="${v.book_id}:${v.chapter}:${v.verse_id}">${esc(t("interlinearBtn"))}</button>` : ""}
+      </div>
+      <div class="multilang-box">${textsHtml}</div>
+      ${hitsHtml}
+      <div class="insp-section">
+        <h4>${esc(t("space3dSimilarVerses"))}</h4>
+        ${simHtml}
+      </div>
+    `;
+  }
+
+  function renderSpace3dA11yTable() {
+    const wrap = document.getElementById("space3dA11yTableWrap");
+    if (!wrap) return;
+    wrap.classList.toggle("hidden", !state.space3dTableOpen);
+    const btn = document.getElementById("btnSpace3dTable");
+    if (btn) {
+      btn.classList.toggle("active", state.space3dTableOpen);
+      btn.setAttribute("aria-expanded", String(state.space3dTableOpen));
+    }
+    if (!state.space3dTableOpen || !state.space3dData) return;
+
+    if (state.space3dMode === "verses_umap") {
+      const hits = state.space3dData.semantic_hits || [];
+      if (hits.length) {
+        wrap.innerHTML = `
+          <table class="a11y-table">
+            <caption class="muted" style="text-align:left;padding:0.4rem 0.6rem;">Top résultats sémantiques (${hits.length})</caption>
+            <thead><tr><th>Référence</th><th>Score</th><th>Extrait</th><th>Action</th></tr></thead>
+            <tbody>
+              ${hits
+                .map(
+                  (h) => `<tr>
+                    <td><strong>${esc(h.usfm_ref)}</strong></td>
+                    <td>${Math.round((h.cosine_sim || 0) * 100)}%</td>
+                    <td>${esc((h.preview || "").slice(0, 120))}</td>
+                    <td><button type="button" class="peak-chip" data-jump-umap-verse="${h.verse_id}" data-umap-xyz="${h.x},${h.y},${h.z}">3D</button> <button type="button" class="peak-chip" data-open-book-chap="${h.book_id}:${h.chapter}">📖</button></td>
+                  </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
+        `;
+        return;
+      }
+      const clusters = [...(state.space3dData.clusters || [])].sort((a, b) => (b.verse_count || 0) - (a.verse_count || 0));
+      wrap.innerHTML = `
+        <table class="a11y-table">
+          <caption class="muted" style="text-align:left;padding:0.4rem 0.6rem;">${clusters.length} constellations UMAP (${(state.space3dData.point_count || 0).toLocaleString()} versets)</caption>
+          <thead><tr><th>#</th><th>Constellation</th><th>Versets</th><th>Position (x, y, z)</th><th>Action</th></tr></thead>
+          <tbody>
+            ${clusters
+              .map(
+                (cl) => `<tr>
+                  <td>#${cl.cluster_id}</td>
+                  <td><strong>${esc(localized(cl, "label"))}</strong></td>
+                  <td>${(cl.verse_count || cl.count || 0).toLocaleString()}</td>
+                  <td>(${Number(cl.x).toFixed(2)}, ${Number(cl.y).toFixed(2)}, ${Number(cl.z).toFixed(2)})</td>
+                  <td><button type="button" class="peak-chip" data-focus-cluster="${cl.cluster_id}">Centrer</button></td>
+                </tr>`
+              )
+              .join("")}
+          </tbody>
+        </table>
+      `;
+      return;
+    }
+
+    const pts = [...(state.space3dData.points || [])].sort((a, b) => (b.weight || 0) - (a.weight || 0)).slice(0, 80);
+    wrap.innerHTML = `
+      <table class="a11y-table">
+        <caption class="muted" style="text-align:left;padding:0.4rem 0.6rem;">Entités 3D (${pts.length} affichées)</caption>
+        <thead><tr><th>Entité</th><th>Type</th><th>Versets</th><th>Cluster</th><th>Action</th></tr></thead>
+        <tbody>
+          ${pts
+            .map(
+              (p) => `<tr>
+                <td><strong>${esc(localized(p, "label"))}</strong></td>
+                <td>${esc(p.entity_type)}</td>
+                <td>${p.weight || 0}</td>
+                <td>#${p.cluster_id}</td>
+                <td><button type="button" class="peak-chip" data-jump-space3d="${esc(p.entity_type)}:${esc(p.id)}">Inspecter</button></td>
+              </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>
+    `;
+  }
+
   async function refreshSpace3d() {
     if (!state.space3dCanvas) return;
+    const isUmap = state.space3dMode === "verses_umap";
+    document.getElementById("space3dLimitWrap")?.classList.toggle("hidden", isUmap);
+    document.getElementById("btnSpace3dEdges")?.classList.toggle("hidden", isUmap);
+
     const badge = document.getElementById("space3dStatsBadge");
     if (badge) badge.textContent = "Chargement 3D…";
-    const q = buildFilterQuery({
-      mode: state.space3dMode,
-      limit: state.space3dLimit,
-      min_sim: 0.56,
-      q: state.space3dQuery,
-    });
-    const data = await apiGet(`/api/embeddings/space?${q}`);
+
+    const data = isUmap
+      ? await apiGet(`/api/embeddings/verses-umap?${buildFilterQuery({ q: state.space3dQuery })}`)
+      : await apiGet(
+          `/api/embeddings/space?${buildFilterQuery({
+            mode: state.space3dMode,
+            limit: state.space3dLimit,
+            min_sim: 0.56,
+            q: state.space3dQuery,
+          })}`
+        );
+
     state.space3dData = data;
     state.space3dCanvas.setColorBy(state.space3dColorBy);
-    state.space3dCanvas.setShowEdges(state.space3dShowEdges);
     state.space3dCanvas.setSearchQuery(state.space3dQuery);
-    state.space3dCanvas.setData(data);
 
-    if (badge) {
-      const m = data.meta?.model_name || "256D";
-      badge.textContent = `${data.point_count} points · ${data.edge_count} liens (${m}, ${data.elapsed_ms} ms)`;
+    if (isUmap) {
+      state.space3dCanvas.setVerseUmapData(data);
+      if (badge) {
+        const glLbl = state.space3dCanvas.isWebGLActive() ? "WebGL" : "Canvas 2D";
+        const m = data.meta?.model_name || "64D";
+        badge.textContent = `${glLbl} · ${(data.point_count || 0).toLocaleString()} versets UMAP (${m}, ${data.elapsed_ms} ms)`;
+      }
+    } else {
+      state.space3dCanvas.setShowEdges(state.space3dShowEdges);
+      state.space3dCanvas.setData(data);
+      if (badge) {
+        const m = data.meta?.model_name || "256D";
+        badge.textContent = `${data.point_count} points · ${data.edge_count} liens (${m}, ${data.elapsed_ms} ms)`;
+      }
     }
 
     const clusters = data.clusters || [];
@@ -1249,28 +1705,33 @@
     if (quickWrap) {
       quickWrap.innerHTML = clusters
         .slice(0, 12)
-        .map(
-          (cl) => `<button type="button" class="topic-pill" data-focus-cluster="${cl.cluster_id}">
+        .map((cl) => {
+          const cnt = cl.verse_count ?? cl.count ?? 0;
+          return `<button type="button" class="topic-pill" data-focus-cluster="${cl.cluster_id}">
             <span class="legend-dot" style="background:${cl.color_hex}"></span>
             <span>${esc(localized(cl, "label"))}</span>
-            <span class="muted">${cl.count}</span>
-          </button>`
-        )
+            <span class="muted">${cnt.toLocaleString()}</span>
+          </button>`;
+        })
         .join("");
     }
     const legWrap = document.getElementById("space3dClusterLegend");
     if (legWrap) {
       legWrap.innerHTML = clusters
-        .slice(0, 10)
-        .map(
-          (cl) => `<button type="button" class="legend-pill" data-focus-cluster="${cl.cluster_id}">
+        .slice(0, 12)
+        .map((cl) => {
+          const cnt = cl.verse_count ?? cl.count ?? 0;
+          return `<button type="button" class="legend-pill" data-focus-cluster="${cl.cluster_id}">
             <span class="legend-dot" style="background:${cl.color_hex}"></span>
-            <span>${esc(localized(cl, "label"))} (${cl.count})</span>
-          </button>`
-        )
+            <span>${esc(localized(cl, "label"))} (${cnt.toLocaleString()})</span>
+          </button>`;
+        })
         .join("");
     }
-    if (data.query_seed) {
+    renderSpace3dA11yTable();
+    if (isUmap && data.semantic_hits && data.semantic_hits.length) {
+      inspectVerseUmapPoint(data.semantic_hits[0].verse_id, data.semantic_hits);
+    } else if (!isUmap && data.query_seed) {
       inspectSpace3dPoint(data.query_seed.entity_type, data.query_seed.id);
     }
   }
@@ -1285,6 +1746,7 @@
   }
 
   function switchTab(tabName) {
+    if (tabName !== "reader") stopTts();
     state.activeTab = tabName;
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tabName}`));
@@ -1344,6 +1806,7 @@
 
   async function init() {
     syncFontCssVar();
+    syncA11yState();
     state.graph = new window.TopicGraphCanvas(
       document.getElementById("networkCanvas"),
       document.getElementById("graphTooltip"),
@@ -1357,7 +1820,10 @@
         document.getElementById("space3dCanvas"),
         document.getElementById("space3dTooltip"),
         {
-          onSelectPoint: (pt) => inspectSpace3dPoint(pt.entity_type, pt.id),
+          onSelectPoint: (pt) => {
+            if (pt.entity_type === "verse") inspectVerseUmapPoint(pt.verse_id || pt.id);
+            else inspectSpace3dPoint(pt.entity_type, pt.id);
+          },
         }
       );
     }
@@ -1656,6 +2122,7 @@
     }
     const openBookChap = ev.target.closest("[data-open-book-chap]");
     if (openBookChap) {
+      document.getElementById("strongsModal")?.classList.add("hidden");
       const [bid, chap] = openBookChap.dataset.openBookChap.split(":").map(Number);
       if (state.readerMode === "bible_top" || state.readerMode === "bible_both" || state.readerMode === "search" || state.readerMode === "persona") {
         state.readerMode = "chapter";
@@ -1707,6 +2174,60 @@
       const cid = Number(focCluster.dataset.focusCluster);
       const cl = (state.space3dData?.clusters || []).find((c) => c.cluster_id === cid);
       if (cl && state.space3dCanvas) state.space3dCanvas.flyToPoint(cl);
+      return;
+    }
+    const jumpUmap = ev.target.closest("[data-jump-umap-verse]");
+    if (jumpUmap && !ev.target.closest("button.peak-chip")) {
+      const vid = Number(jumpUmap.dataset.jumpUmapVerse);
+      const rawXyz = jumpUmap.dataset.umapXyz || "";
+      if (rawXyz && state.space3dCanvas) {
+        const [px, py, pz] = rawXyz.split(",").map(Number);
+        if (Number.isFinite(px) && Number.isFinite(py) && Number.isFinite(pz)) {
+          state.space3dCanvas.flyToPoint({ x: px, y: py, z: pz });
+        }
+      }
+      inspectVerseUmapPoint(vid);
+      return;
+    }
+    const openReaderIl = ev.target.closest("[data-open-reader-il]");
+    if (openReaderIl) {
+      const [bid, chap, vid] = openReaderIl.dataset.openReaderIl.split(":").map(Number);
+      state.interlinearOpen = true;
+      if (vid) state.verseIlOpen.add(vid);
+      syncReaderToolbarControls();
+      openBookInReader(bid, chap || 1);
+      return;
+    }
+    const toggleVerseIl = ev.target.closest("[data-toggle-verse-il]");
+    if (toggleVerseIl) {
+      const vid = Number(toggleVerseIl.dataset.toggleVerseIl);
+      const slot = document.getElementById(`il-slot-${vid}`);
+      if (state.verseIlOpen.has(vid) && !state.interlinearOpen) {
+        state.verseIlOpen.delete(vid);
+        toggleVerseIl.classList.remove("active");
+        if (slot) slot.innerHTML = "";
+      } else {
+        state.verseIlOpen.add(vid);
+        toggleVerseIl.classList.add("active");
+        if (slot) {
+          slot.innerHTML = '<div class="muted small-note">Chargement interlinéaire…</div>';
+          ensureVerseInterlinear(vid).then(() => {
+            slot.innerHTML = renderInterlinearRibbon(vid) || '<div class="muted small-note">Pas d’analyse morphologique pour ce verset.</div>';
+          });
+        }
+      }
+      return;
+    }
+    const openStrongs = ev.target.closest("[data-open-strongs]");
+    if (openStrongs) {
+      openStrongsModal(openStrongs.dataset.openStrongs);
+      return;
+    }
+    const speakBtn = ev.target.closest("[data-speak-verse]");
+    if (speakBtn) {
+      const vid = Number(speakBtn.dataset.speakVerse);
+      const vObj = (state.lastReaderVerses || []).find((x) => Number(x.verse_id) === vid);
+      if (vObj) speakVerseSequence([vObj]);
       return;
     }
     if (ev.target.closest("#btnCloseSpace3dInspector")) {
@@ -1918,7 +2439,76 @@
     });
   });
 
-  // Modal corpus
+  // Accessibilité, Tables ARIA, Interlinéaire, TTS & Exports
+  document.getElementById("btnA11y").addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const pop = document.getElementById("a11yPopover");
+    const isHidden = pop.classList.toggle("hidden");
+    ev.currentTarget.setAttribute("aria-expanded", String(!isHidden));
+  });
+  document.addEventListener("click", (ev) => {
+    if (!ev.target.closest(".a11y-menu-wrap")) {
+      const pop = document.getElementById("a11yPopover");
+      if (pop && !pop.classList.contains("hidden")) {
+        pop.classList.add("hidden");
+        document.getElementById("btnA11y")?.setAttribute("aria-expanded", "false");
+      }
+    }
+  });
+  document.getElementById("btnToggleDyslexic").addEventListener("click", () => {
+    state.a11yDyslexic = !state.a11yDyslexic;
+    syncA11yState();
+  });
+  document.getElementById("btnToggleHighContrast").addEventListener("click", () => {
+    state.a11yContrast = !state.a11yContrast;
+    syncA11yState();
+  });
+  document.getElementById("btnNetworkTable").addEventListener("click", () => {
+    state.networkTableOpen = !state.networkTableOpen;
+    renderNetworkA11yTable();
+  });
+  document.getElementById("btnSpace3dTable").addEventListener("click", () => {
+    state.space3dTableOpen = !state.space3dTableOpen;
+    renderSpace3dA11yTable();
+  });
+  document.getElementById("btnToggleInterlinear").addEventListener("click", () => {
+    state.interlinearOpen = !state.interlinearOpen;
+    syncReaderToolbarControls();
+    refreshReader();
+  });
+  document.getElementById("btnTtsPlay").addEventListener("click", () => {
+    speakVerseSequence(state.lastReaderVerses || []);
+  });
+  document.getElementById("btnTtsStop").addEventListener("click", stopTts);
+  document.getElementById("btnExportMd").addEventListener("click", () => {
+    const q = buildFilterQuery({
+      book_id: state.readerBookId,
+      chapter: state.readerChapter,
+      prism_id: state.prismId,
+      custom_prism: state.customPrism,
+    });
+    window.location.href = `/api/export/markdown?${q}`;
+  });
+  document.getElementById("btnPrintPdf").addEventListener("click", () => {
+    window.print();
+  });
+
+  // Modales Strong's & corpus
+  document.getElementById("btnCloseStrongsModal").addEventListener("click", () => {
+    document.getElementById("strongsModal").classList.add("hidden");
+  });
+  document.getElementById("strongsModalBackdrop").addEventListener("click", () => {
+    document.getElementById("strongsModal").classList.add("hidden");
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      document.getElementById("strongsModal")?.classList.add("hidden");
+      document.getElementById("corpusModal")?.classList.add("hidden");
+      document.getElementById("lxVizModal")?.classList.add("hidden");
+      document.getElementById("a11yPopover")?.classList.add("hidden");
+    }
+  });
+
   document.getElementById("btnCorpusInfo").addEventListener("click", () => {
     document.getElementById("corpusModal").classList.remove("hidden");
   });

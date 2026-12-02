@@ -2,19 +2,24 @@
 
 from __future__ import annotations
 
+import base64
+import heapq
 import math
 import os
 import re
 import sqlite3
 import struct
 import threading
+import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from itertools import combinations
+from operator import mul
 from pathlib import Path
 from typing import Any
 
 from bible_analysis.canon import BOOK_CATEGORIES
+from bible_analysis.morphology import unpack_verse_tokens
 from bible_analysis.prisms import (
     PRISMS,
     PrismSpec,
@@ -198,6 +203,8 @@ class BibleRepository:
         self._compare_cache: dict[tuple[str, str, str], dict[str, Any]] = {}
         self._prism_page_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
         self._embedding_space_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
+        self._verse_umap_cache: dict[str, Any] | None = None
+        self._verses_umap_resp_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
 
     def _get_verse_bc_and_books(
         self,
@@ -346,7 +353,7 @@ class BibleRepository:
             conn = sqlite3.connect(f"file:{self.db_path}?mode=ro{imm}", uri=True, check_same_thread=False)
             conn.row_factory = sqlite3.Row
             conn.execute("PRAGMA temp_store = MEMORY")
-            conn.execute("PRAGMA cache_size = -16000")
+            conn.execute("PRAGMA cache_size = -6000")
             self._local.conn = conn
             with self._lock:
                 self._all_conns.append(conn)
@@ -2892,3 +2899,642 @@ class BibleRepository:
             },
             **grouped,
         }
+
+    def _fold_query_token(self, tok: str) -> str:
+        nfd = unicodedata.normalize("NFD", tok.lower())
+        stripped = "".join("σ" if c == "ς" else c for c in nfd if unicodedata.category(c) != "Mn")
+        return stripped.translate(_LATIN_FOLD_TABLE)
+
+    def _load_verse_umap_store(self, conn: sqlite3.Connection) -> dict[str, Any] | None:
+        """Charge et met en cache les 36 812 coordonnées UMAP 3D + vecteurs q8 64D (~5,5 Mo RAM)."""
+        with self._lock:
+            if self._verse_umap_cache is not None:
+                return self._verse_umap_cache
+
+        try:
+            has_row = conn.execute("SELECT 1 FROM verse_umap LIMIT 1").fetchone()
+        except sqlite3.OperationalError:
+            return None
+        if not has_row:
+            return None
+
+        emb_meta = {
+            str(r[0]): str(r[1])
+            for r in conn.execute("SELECT key, value FROM embedding_meta").fetchall()
+        }
+        domains = [
+            {
+                "domain_idx": idx,
+                "domain_id": str(r["domain_id"]),
+                "color_hex": str(r["color_hex"]),
+                "name_fr": str(r["name_fr"]),
+                "name_es": str(r["name_es"]),
+                "name_el": str(r["name_el"]),
+                "name_en": str(r["name_en"]),
+            }
+            for idx, r in enumerate(
+                conn.execute("SELECT * FROM macro_domains ORDER BY sort_order ASC").fetchall()
+            )
+        ]
+        dom_id_to_idx = {d["domain_id"]: d["domain_idx"] for d in domains}
+
+        trad_colors: dict[str, str] = {}
+        try:
+            trad_colors = {
+                str(r[0]): str(r[1])
+                for r in conn.execute("SELECT tradition_id, color_hex FROM traditions").fetchall()
+            }
+        except sqlite3.OperationalError:
+            pass
+
+        books_palette: dict[str, dict[str, Any]] = {}
+        for r in conn.execute("SELECT book_id, testament, category_key, usfm_code, name_fr, name_es, name_el, name_en FROM books"):
+            bid = int(r["book_id"])
+            if 1 <= bid <= 66:
+                tr_id = "protestant"
+            elif 101 <= bid <= 107:
+                tr_id = "catholic"
+            elif 108 <= bid <= 112:
+                tr_id = "orthodox"
+            else:
+                tr_id = ""
+            books_palette[str(bid)] = {
+                "testament": str(r["testament"]),
+                "tradition_id": tr_id,
+                "color_hex": trad_colors.get(tr_id) or "#475569",
+                "usfm_code": str(r["usfm_code"]),
+                "name_fr": str(r["name_fr"]),
+                "name_es": str(r["name_es"]),
+                "name_el": str(r["name_el"]),
+                "name_en": str(r["name_en"]),
+            }
+
+        try:
+            for bid_r, tr_id_r in conn.execute(
+                "SELECT book_id, tradition_id FROM book_traditions WHERE tradition_id NOT IN ('christianity') ORDER BY book_id ASC"
+            ):
+                sb = str(bid_r)
+                if sb in books_palette and not books_palette[sb]["tradition_id"]:
+                    tid = str(tr_id_r)
+                    books_palette[sb]["tradition_id"] = tid
+                    if tid in trad_colors:
+                        books_palette[sb]["color_hex"] = trad_colors[tid]
+        except sqlite3.OperationalError:
+            pass
+
+        clusters = [
+            dict(r)
+            for r in conn.execute("SELECT * FROM verse_umap_clusters ORDER BY cluster_id ASC").fetchall()
+        ]
+
+        rows_list: list[tuple[int, int, int, int, int, int, int, int, int, memoryview, float]] = []
+        row_by_vid: dict[int, int] = {}
+        for idx, r in enumerate(
+            conn.execute(
+                "SELECT verse_id, book_id, chapter, verse, domain_idx, cluster_id, x_q16, y_q16, z_q16, vec_q8 "
+                "FROM verse_umap ORDER BY verse_id ASC"
+            )
+        ):
+            vid = int(r[0])
+            blob = bytes(r[9])
+            mv = memoryview(blob).cast("b")
+            nrm = math.sqrt(sum(x * x for x in mv)) or 1.0
+            rows_list.append((
+                vid, int(r[1]), int(r[2]), int(r[3]), int(r[4]), int(r[5]),
+                int(r[6]), int(r[7]), int(r[8]), mv, 1.0 / nrm,
+            ))
+            row_by_vid[vid] = idx
+
+        store = {
+            "meta": emb_meta,
+            "domains": domains,
+            "dom_id_to_idx": dom_id_to_idx,
+            "books_palette": books_palette,
+            "clusters": clusters,
+            "rows": rows_list,
+            "row_by_vid": row_by_vid,
+        }
+        with self._lock:
+            self._verse_umap_cache = store
+        return store
+
+    def _embed_free_query(self, conn: sqlite3.Connection, query: str, dim: int = 64) -> list[float] | None:
+        raw_toks = [self._fold_query_token(t) for t in _FTS_TOKEN_RE.findall(query)]
+        toks = [t for t in raw_toks if len(t) >= 3]
+        if not toks:
+            return None
+        ph = ",".join("?" for _ in toks)
+        try:
+            vrows = conn.execute(
+                f"SELECT token, idf, vec_q8 FROM vocab_embeddings WHERE token IN ({ph})",
+                toks,
+            ).fetchall()
+        except sqlite3.OperationalError:
+            return None
+        if not vrows:
+            return None
+        acc = [0.0] * dim
+        for _tok, idf_val, blob in vrows:
+            mv = memoryview(bytes(blob)).cast("b")
+            w = float(idf_val) / (math.sqrt(sum(x * x for x in mv)) or 1.0)
+            for j in range(min(dim, len(mv))):
+                acc[j] += float(mv[j]) * w
+        norm = math.sqrt(sum(x * x for x in acc))
+        if norm <= 1e-8:
+            return None
+        return [x / norm for x in acc]
+
+    def get_verses_umap_space(self, flt: FilterSpec, query: str = "") -> dict[str, Any]:
+        """Retourne les 36 812 versets UMAP encodés en binaire base64 (16 o/verset) + recherche sémantique libre."""
+        conn = self._conn()
+        store = self._load_verse_umap_store(conn)
+        if store is None:
+            return {
+                "meta": {},
+                "point_count": 0,
+                "packed_b64": "",
+                "clusters": [],
+                "domains": [],
+                "books_palette": {},
+                "semantic_hits": [],
+                "query_focus": None,
+            }
+
+        clean_q = query.strip()
+        all_rows = store["rows"]
+        dom_idx_flt = store["dom_id_to_idx"].get(flt.domain_id) if flt.domain_id else None
+
+        bf = self._resolve_book_only_filter(conn, flt)
+        if not flt.has_verse_filter() and dom_idx_flt is None:
+            active_rows = all_rows
+        elif bf is not None:
+            bid_set = set(bf[0])
+            if dom_idx_flt is not None:
+                active_rows = [r for r in all_rows if r[1] in bid_set and r[4] == dom_idx_flt]
+            else:
+                active_rows = [r for r in all_rows if r[1] in bid_set]
+        elif not flt.has_verse_filter() and dom_idx_flt is not None:
+            active_rows = [r for r in all_rows if r[4] == dom_idx_flt]
+        else:
+            fv_sql, fv_params = _filtered_verse_sql(flt)
+            allowed_vids = {int(r[0]) for r in conn.execute(fv_sql, fv_params)}
+            if dom_idx_flt is not None:
+                active_rows = [r for r in all_rows if r[0] in allowed_vids and r[4] == dom_idx_flt]
+            else:
+                active_rows = [r for r in all_rows if r[0] in allowed_vids]
+
+        with self._lock:
+            base_cached = self._verses_umap_resp_cache.get(flt)
+        if base_cached is None:
+            buf = bytearray(len(active_rows) * 16)
+            for i, r in enumerate(active_rows):
+                struct.pack_into(
+                    "<IhhhHBBBB",
+                    buf,
+                    i * 16,
+                    r[0],
+                    r[6],
+                    r[7],
+                    r[8],
+                    r[1],
+                    min(255, r[2]),
+                    min(255, r[3]),
+                    r[4],
+                    r[5],
+                )
+            base_cached = {
+                "meta": store["meta"],
+                "point_count": len(active_rows),
+                "packed_b64": base64.b64encode(buf).decode("ascii"),
+                "clusters": store["clusters"],
+                "domains": store["domains"],
+                "books_palette": store["books_palette"],
+            }
+            with self._lock:
+                if len(self._verses_umap_resp_cache) >= 24:
+                    self._verses_umap_resp_cache.pop(next(iter(self._verses_umap_resp_cache)))
+                self._verses_umap_resp_cache[flt] = base_cached
+
+        semantic_hits: list[dict[str, Any]] = []
+        query_focus: dict[str, float] | None = None
+        if clean_q:
+            q_vec = self._embed_free_query(conn, clean_q)
+            top_scored: list[tuple[float, tuple[Any, ...]]] = []
+            if q_vec is not None and active_rows:
+                scored_iter = ((sum(map(mul, q_vec, r[9])) * r[10], r) for r in active_rows)
+                top_scored = heapq.nlargest(25, scored_iter, key=lambda x: x[0])
+            else:
+                fts_q = sanitize_fts_query(clean_q, prefix=True)
+                if fts_q:
+                    active_vid_set = {r[0] for r in active_rows}
+                    row_by_vid = store["row_by_vid"]
+                    matched_vids: list[int] = []
+                    for vr in conn.execute(
+                        "SELECT verse_id FROM verses_fts WHERE lang_code IN ('fr', 'en') AND verses_fts MATCH ? LIMIT 80",
+                        [fts_q],
+                    ):
+                        iv = int(vr[0])
+                        if iv in active_vid_set and iv in row_by_vid and iv not in matched_vids:
+                            matched_vids.append(iv)
+                            if len(matched_vids) >= 25:
+                                break
+                    for idx_m, iv in enumerate(matched_vids):
+                        top_scored.append((max(0.4, 0.96 - idx_m * 0.02), all_rows[row_by_vid[iv]]))
+
+            if top_scored:
+                hit_vids = [r[0] for _sc, r in top_scored]
+                hph = ",".join("?" for _ in hit_vids)
+                usfm_map = {
+                    int(vr[0]): str(vr[1])
+                    for vr in conn.execute(f"SELECT verse_id, usfm_ref FROM verses WHERE verse_id IN ({hph})", hit_vids)
+                }
+                prev_map: dict[int, str] = {}
+                for vr in conn.execute(
+                    f"SELECT verse_id, lang_code, text FROM verse_texts WHERE verse_id IN ({hph}) AND lang_code IN ('fr', 'en')",
+                    hit_vids,
+                ):
+                    iv = int(vr[0])
+                    if str(vr[1]) == "fr" or iv not in prev_map:
+                        prev_map[iv] = str(vr[2])[:180]
+
+                for sc, r in top_scored:
+                    vid = r[0]
+                    semantic_hits.append({
+                        "verse_id": vid,
+                        "book_id": r[1],
+                        "chapter": r[2],
+                        "verse": r[3],
+                        "usfm_ref": usfm_map.get(vid, f"{r[1]} {r[2]}:{r[3]}"),
+                        "cosine_sim": round(float(sc), 4),
+                        "x": round(r[6] / 32767.0, 5),
+                        "y": round(r[7] / 32767.0, 5),
+                        "z": round(r[8] / 32767.0, 5),
+                        "preview": prev_map.get(vid, ""),
+                    })
+                top0 = semantic_hits[0]
+                query_focus = {"x": top0["x"], "y": top0["y"], "z": top0["z"]}
+
+        return {
+            **base_cached,
+            "semantic_hits": semantic_hits,
+            "query_focus": query_focus,
+        }
+
+    def get_verse_umap_neighbors(
+        self,
+        verse_id: int,
+        langs: list[str],
+        flt: FilterSpec | None = None,
+        top_k: int = 12,
+    ) -> dict[str, Any] | None:
+        """Retourne le verset ciblé hydraté et ses plus proches voisins cosinus 64D dans tout le corpus."""
+        conn = self._conn()
+        store = self._load_verse_umap_store(conn)
+        if store is None:
+            return None
+        row_idx = store["row_by_vid"].get(int(verse_id))
+        if row_idx is None:
+            return None
+
+        all_rows = store["rows"]
+        src_r = all_rows[row_idx]
+        src_mv = src_r[9]
+        src_unit = [float(x) * src_r[10] for x in src_mv]
+
+        top_cands = heapq.nlargest(
+            48,
+            ((sum(map(mul, src_unit, r[9])) * r[10], r) for r in all_rows if r[0] != src_r[0]),
+            key=lambda x: x[0],
+        )
+        cross_ch: list[tuple[float, tuple[Any, ...]]] = []
+        same_ch: list[tuple[float, tuple[Any, ...]]] = []
+        for sc, r in top_cands:
+            if r[1] == src_r[1] and r[2] == src_r[2]:
+                same_ch.append((sc, r))
+            else:
+                cross_ch.append((sc, r))
+
+        chosen = cross_ch[:8] + same_ch[: max(0, top_k - len(cross_ch[:8]))]
+        if len(chosen) < top_k:
+            seen_vids = {r[0] for _s, r in chosen}
+            for sc, r in top_cands:
+                if r[0] not in seen_vids:
+                    chosen.append((sc, r))
+                    seen_vids.add(r[0])
+                    if len(chosen) >= top_k:
+                        break
+        chosen.sort(key=lambda x: x[0], reverse=True)
+
+        vrow = conn.execute(
+            "SELECT verse_id, book_id, chapter, verse, usfm_ref, osis_ref FROM verses WHERE verse_id = ?",
+            [src_r[0]],
+        ).fetchall()
+        hydrated = self._hydrate_verses(conn, vrow, langs)
+        self._attach_divergences(conn, hydrated)
+        target_v = hydrated[0] if hydrated else {"verse_id": src_r[0], "book_id": src_r[1], "chapter": src_r[2], "verse": src_r[3], "texts": {}, "topics": [], "divergences": []}
+        target_v["x"] = round(src_r[6] / 32767.0, 5)
+        target_v["y"] = round(src_r[7] / 32767.0, 5)
+        target_v["z"] = round(src_r[8] / 32767.0, 5)
+        target_v["cluster_id"] = src_r[5]
+
+        nb_vids = [r[0] for _sc, r in chosen]
+        similar_verses: list[dict[str, Any]] = []
+        if nb_vids:
+            nph = ",".join("?" for _ in nb_vids)
+            usfm_map = {
+                int(vr[0]): str(vr[1])
+                for vr in conn.execute(f"SELECT verse_id, usfm_ref FROM verses WHERE verse_id IN ({nph})", nb_vids)
+            }
+            prev_map: dict[int, str] = {}
+            for vr in conn.execute(
+                f"SELECT verse_id, lang_code, text FROM verse_texts WHERE verse_id IN ({nph}) AND lang_code IN ('fr', 'en')",
+                nb_vids,
+            ):
+                iv = int(vr[0])
+                if str(vr[1]) == "fr" or iv not in prev_map:
+                    prev_map[iv] = str(vr[2])[:200]
+            b_pal = store["books_palette"]
+            for sc, r in chosen:
+                vid = r[0]
+                bmeta = b_pal.get(str(r[1]), {})
+                similar_verses.append({
+                    "verse_id": vid,
+                    "book_id": r[1],
+                    "chapter": r[2],
+                    "verse": r[3],
+                    "usfm_ref": usfm_map.get(vid, f"{r[1]} {r[2]}:{r[3]}"),
+                    "tradition_id": bmeta.get("tradition_id", ""),
+                    "book_name_fr": bmeta.get("name_fr", ""),
+                    "cosine_sim": round(float(sc), 4),
+                    "x": round(r[6] / 32767.0, 5),
+                    "y": round(r[7] / 32767.0, 5),
+                    "z": round(r[8] / 32767.0, 5),
+                    "preview_fr": prev_map.get(vid, ""),
+                })
+
+        return {"verse": target_v, "similar_verses": similar_verses}
+
+    def get_interlinear(
+        self,
+        verse_id: int | None = None,
+        book_id: int | None = None,
+        chapter: int | None = None,
+    ) -> dict[str, Any]:
+        """Retourne l'analyse interlinéaire mot à mot Strong + MorphHB/MorphGNT + écarts TR ↔ SBLGNT."""
+        conn = self._conn()
+        try:
+            if verse_id is not None:
+                m_rows = conn.execute(
+                    """
+                    SELECT v.verse_id, v.book_id, v.chapter, v.verse, v.usfm_ref,
+                           vm.src_lang, vm.tokens_tsv, vm.sblgnt_text, vm.tr_sbl_diff
+                    FROM verse_morphology vm
+                    JOIN verses v ON v.verse_id = vm.verse_id
+                    WHERE vm.verse_id = ?
+                    """,
+                    [int(verse_id)],
+                ).fetchall()
+            elif book_id is not None and chapter is not None:
+                m_rows = conn.execute(
+                    """
+                    SELECT v.verse_id, v.book_id, v.chapter, v.verse, v.usfm_ref,
+                           vm.src_lang, vm.tokens_tsv, vm.sblgnt_text, vm.tr_sbl_diff
+                    FROM verse_morphology vm
+                    JOIN verses v ON v.verse_id = vm.verse_id
+                    WHERE v.book_id = ? AND v.chapter = ?
+                    ORDER BY v.verse ASC
+                    """,
+                    [int(book_id), int(chapter)],
+                ).fetchall()
+            else:
+                return {"verses": [], "lexicon": {}}
+        except sqlite3.OperationalError:
+            return {"verses": [], "lexicon": {}}
+
+        if not m_rows:
+            return {"verses": [], "lexicon": {}}
+
+        vids = [int(r["verse_id"]) for r in m_rows]
+        vph = ",".join("?" for _ in vids)
+        src_texts: dict[tuple[int, str], str] = {}
+        for vid_r, lc_r, txt_r in conn.execute(
+            f"SELECT verse_id, lang_code, text FROM verse_texts WHERE verse_id IN ({vph}) AND lang_code IN ('he', 'grc')",
+            vids,
+        ):
+            src_texts[(int(vid_r), str(lc_r))] = str(txt_r)
+
+        unpacked: list[dict[str, Any]] = []
+        strong_ids: set[str] = set()
+        for r in m_rows:
+            vid = int(r["verse_id"])
+            sl = str(r["src_lang"])
+            toks = unpack_verse_tokens(str(r["tokens_tsv"]), sl)
+            for tk in toks:
+                if tk["strong_id"]:
+                    strong_ids.add(tk["strong_id"])
+            unpacked.append({
+                "verse_id": vid,
+                "book_id": int(r["book_id"]),
+                "chapter": int(r["chapter"]),
+                "verse": int(r["verse"]),
+                "usfm_ref": str(r["usfm_ref"]),
+                "src_lang": sl,
+                "source_text": src_texts.get((vid, sl), ""),
+                "sblgnt_text": str(r["sblgnt_text"] or ""),
+                "tr_sbl_diff": str(r["tr_sbl_diff"] or ""),
+                "tokens": toks,
+            })
+
+        lexicon: dict[str, dict[str, Any]] = {}
+        if strong_ids:
+            sid_list = sorted(strong_ids)
+            for s in range(0, len(sid_list), 400):
+                chunk = sid_list[s : s + 400]
+                sph = ",".join("?" for _ in chunk)
+                for lr in conn.execute(
+                    f"SELECT * FROM strongs_lexicon WHERE strong_id IN ({sph})",
+                    chunk,
+                ):
+                    lexicon[str(lr["strong_id"])] = dict(lr)
+
+        return {"verses": unpacked, "lexicon": lexicon}
+
+    def get_strongs_entry(self, strong_id: str) -> dict[str, Any] | None:
+        """Retourne la fiche lexicale Strong's complète et des versets exemples d'occurrence."""
+        sid = strong_id.strip().upper()
+        if not sid:
+            return None
+        conn = self._conn()
+        try:
+            row = conn.execute("SELECT * FROM strongs_lexicon WHERE strong_id = ?", [sid]).fetchone()
+        except sqlite3.OperationalError:
+            return None
+        if row is None:
+            return None
+
+        pat = f"%\t{sid}\t%"
+        sample_rows = conn.execute(
+            """
+            SELECT v.verse_id, v.book_id, v.chapter, v.verse, v.usfm_ref
+            FROM verse_morphology vm
+            JOIN verses v ON v.verse_id = vm.verse_id
+            WHERE vm.tokens_tsv LIKE ?
+            ORDER BY v.verse_id ASC
+            LIMIT 10
+            """,
+            [pat],
+        ).fetchall()
+
+        samples: list[dict[str, Any]] = []
+        if sample_rows:
+            svids = [int(r["verse_id"]) for r in sample_rows]
+            sph = ",".join("?" for _ in svids)
+            txt_map: dict[int, str] = {}
+            for vid_r, lc_r, txt_r in conn.execute(
+                f"SELECT verse_id, lang_code, text FROM verse_texts WHERE verse_id IN ({sph}) AND lang_code IN ('fr', 'en')",
+                svids,
+            ):
+                iv = int(vid_r)
+                if str(lc_r) == "fr" or iv not in txt_map:
+                    txt_map[iv] = str(txt_r)
+            for sr in sample_rows:
+                iv = int(sr["verse_id"])
+                samples.append({
+                    "verse_id": iv,
+                    "book_id": int(sr["book_id"]),
+                    "chapter": int(sr["chapter"]),
+                    "verse": int(sr["verse"]),
+                    "usfm_ref": str(sr["usfm_ref"]),
+                    "preview": txt_map.get(iv, ""),
+                })
+
+        return {**dict(row), "occurrences_sample": samples}
+
+    def export_study_markdown(
+        self,
+        flt: FilterSpec,
+        book_id: int,
+        chapter: int,
+        langs: list[str],
+        prism_id: str | None = None,
+        custom_prism: str = "",
+    ) -> tuple[str, str]:
+        """Génère une fiche d'étude théologique & pastorale complète en Markdown UTF-8."""
+        conn = self._conn()
+        passage = self.get_passage(
+            flt,
+            langs=langs,
+            book_id=book_id,
+            chapter=chapter,
+            limit=180,
+            offset=0,
+            prism_id=prism_id,
+            custom_prism=custom_prism,
+        )
+        book_row = conn.execute("SELECT * FROM books WHERE book_id = ?", [int(book_id)]).fetchone()
+        book_name = str(book_row["name_fr"]) if book_row else f"Livre {book_id}"
+        usfm_code = str(book_row["usfm_code"]) if book_row else f"B{book_id}"
+        safe_slug = re.sub(r"[^A-Za-z0-9_-]+", "_", usfm_code)
+        filename = f"{safe_slug}_ch{chapter}_etude.md"
+
+        inter = self.get_interlinear(book_id=book_id, chapter=chapter)
+        verses = passage.get("verses", [])
+        prism_info = passage.get("prism")
+
+        lines: list[str] = [
+            f"# {book_name} — Chapitre {chapter} ({usfm_code} {chapter})",
+            "",
+            f"- **Corpus** : `bible-analysis` (MT-TR-66 & Multi-Traditions)",
+            f"- **Traductions affichées** : {', '.join(lc.upper() for lc in langs)}",
+        ]
+        if flt.tradition not in ("", "all"):
+            lines.append(f"- **Filtre Tradition** : `{flt.tradition}`")
+        if flt.persona_id:
+            lines.append(f"- **Filtre Personnage** : `{flt.persona_id}` (`{flt.persona_scope}`)")
+        if prism_info:
+            lines.append(f"- **Prisme actif** : **{prism_info['name_fr']}** — _{prism_info['description_fr']}_")
+        lines.append("")
+
+        lines.append("## 1. Texte parallèle et repères thématiques")
+        lines.append("")
+        divs_collected: list[dict[str, Any]] = []
+        for v in verses:
+            p_tag = " `[PRISME]`" if (v.get("prism") and v["prism"].get("matched")) else ""
+            lines.append(f"### {v['usfm_ref']}{p_tag}")
+            for lc in langs:
+                txt = (v.get("texts") or {}).get(lc)
+                if txt:
+                    lines.append(f"- **{lc.upper()}** : {txt}")
+            if (v.get("topics") or []):
+                t_lbls = ", ".join(str(tp["label_fr"]) for tp in v["topics"][:6])
+                lines.append(f"- _Thèmes_ : {t_lbls}")
+            for d in v.get("divergences") or []:
+                divs_collected.append(d)
+            lines.append("")
+
+        # Lexique Strong's clé du chapitre (classé par fréquence puis ordre d'apparition)
+        lex = inter.get("lexicon") or {}
+        if lex:
+            sid_freq: Counter[str] = Counter()
+            first_seen: dict[str, int] = {}
+            is_content: dict[str, bool] = {}
+            seq = 0
+            for mv in inter.get("verses", []):
+                for tk in mv.get("tokens") or []:
+                    sid = str(tk.get("strong_id") or "")
+                    if sid and sid in lex:
+                        sid_freq[sid] += 1
+                        if sid not in first_seen:
+                            first_seen[sid] = seq
+                        mlbl = str(tk.get("morph_label_fr") or "")
+                        if sid not in ("G1510", "H1961") and any(k in mlbl for k in ("Nom", "Verbe", "Adj.")):
+                            is_content[sid] = True
+                        seq += 1
+            ordered_sids = sorted(
+                lex.keys(),
+                key=lambda s: (0 if is_content.get(s) else 1, -sid_freq.get(s, 0), first_seen.get(s, 999999), s),
+            )
+            lines.append("## 2. Mots clés hébreux / grecs (Strong's & Morphologie)")
+            lines.append("")
+            lines.append("| Strong | Lemme | Translittération | Occ. | Définition |")
+            lines.append("|---|---|---|---:|---|")
+            for sid in ordered_sids[:35]:
+                item = lex[sid]
+                defn = str(item.get("strongs_def") or item.get("kjv_def") or "").replace("|", "/").replace("\n", " ")[:120]
+                lem = str(item.get("lemma") or "").replace("|", "/")
+                xlit = str(item.get("translit") or "").replace("|", "/")
+                lines.append(f"| `{sid}` | {lem} | _{xlit}_ | {sid_freq.get(sid, 0)} | {defn} |")
+            lines.append("")
+
+        # Divergences & Apparat critique TR vs SBLGNT
+        tr_diffs = [
+            f"- **{mv['usfm_ref']}** : {mv['tr_sbl_diff']}"
+            for mv in inter.get("verses", [])
+            if mv.get("tr_sbl_diff")
+        ]
+        if divs_collected or tr_diffs:
+            lines.append("## 3. Audit philologique (`CharInterval`) & Apparat critique (`TR ↔ SBLGNT`)")
+            lines.append("")
+            seen_d: set[int] = set()
+            for d in divs_collected:
+                did = int(d["divergence_id"])
+                if did in seen_d:
+                    continue
+                seen_d.add(did)
+                lines.append(f"- **[{d['severity']}] {d['usfm_ref']} — {d['title_fr']}** (`{d['source_term']}`) : {d['analysis_fr']}")
+            for td in tr_diffs[:15]:
+                lines.append(td)
+            lines.append("")
+
+        # Échos sémantiques UMAP 3D sur les 2 premiers versets du chapitre
+        if verses:
+            nb_res = self.get_verse_umap_neighbors(int(verses[0]["verse_id"]), langs=["fr", "en"], top_k=6)
+            if nb_res and nb_res.get("similar_verses"):
+                lines.append(f"## 4. Échos sémantiques UMAP 3D depuis {verses[0]['usfm_ref']}")
+                lines.append("")
+                for sv in nb_res["similar_verses"]:
+                    pct = round(sv["cosine_sim"] * 100)
+                    lines.append(f"- **{sv['usfm_ref']}** ({pct}%) : _{sv['preview_fr']}_")
+                lines.append("")
+
+        return filename, "\n".join(lines)

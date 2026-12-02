@@ -189,6 +189,60 @@ CREATE TABLE IF NOT EXISTS embedding_neighbors (
     cosine_sim REAL NOT NULL,
     PRIMARY KEY (entity_type, entity_id, neighbor_type, rank)
 ) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS verse_umap (
+    verse_id   INTEGER PRIMARY KEY,
+    book_id    INTEGER NOT NULL,
+    chapter    INTEGER NOT NULL,
+    verse      INTEGER NOT NULL,
+    domain_idx INTEGER NOT NULL,
+    cluster_id INTEGER NOT NULL,
+    x_q16      INTEGER NOT NULL,
+    y_q16      INTEGER NOT NULL,
+    z_q16      INTEGER NOT NULL,
+    vec_q8     BLOB NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_verse_umap_book ON verse_umap(book_id, verse_id);
+
+CREATE TABLE IF NOT EXISTS verse_umap_clusters (
+    cluster_id INTEGER PRIMARY KEY,
+    verse_count INTEGER NOT NULL,
+    color_hex  TEXT NOT NULL,
+    label_fr   TEXT NOT NULL,
+    label_es   TEXT NOT NULL,
+    label_el   TEXT NOT NULL,
+    label_en   TEXT NOT NULL,
+    x          REAL NOT NULL,
+    y          REAL NOT NULL,
+    z          REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS vocab_embeddings (
+    token      TEXT PRIMARY KEY,
+    idf        REAL NOT NULL,
+    vec_q8     BLOB NOT NULL
+) WITHOUT ROWID;
+"""
+
+MORPHOLOGY_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS strongs_lexicon (
+    strong_id   TEXT PRIMARY KEY,
+    lang        TEXT NOT NULL,
+    lemma       TEXT NOT NULL,
+    translit    TEXT NOT NULL,
+    pron        TEXT NOT NULL,
+    derivation  TEXT NOT NULL,
+    strongs_def TEXT NOT NULL,
+    kjv_def     TEXT NOT NULL
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS verse_morphology (
+    verse_id    INTEGER PRIMARY KEY,
+    src_lang    TEXT NOT NULL,
+    tokens_tsv  TEXT NOT NULL,
+    sblgnt_text TEXT NOT NULL DEFAULT '',
+    tr_sbl_diff TEXT NOT NULL DEFAULT ''
+) WITHOUT ROWID;
 """
 
 SCHEMA_SQL = (
@@ -273,6 +327,7 @@ CREATE TABLE macro_domains (
     + DIVERGENCES_SCHEMA_SQL
     + TRADITIONS_SCHEMA_SQL
     + EMBEDDINGS_SCHEMA_SQL
+    + MORPHOLOGY_SCHEMA_SQL
     + """
 CREATE TABLE personas (
     persona_id TEXT PRIMARY KEY,

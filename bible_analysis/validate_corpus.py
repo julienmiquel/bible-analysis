@@ -72,6 +72,9 @@ def validate_database(db_path: Path) -> ValidationReport:
             lc = lang["lang_code"]
             scope = lang["scope"]
             vc = lang["verse_count"]
+            if str(lang["source_tradition"]) == "Alexandrian-Critical":
+                tr_summary[lc] = f"Alexandrin({vc})"
+                continue
             if scope == "ALL" and vc < 30000:
                 report.ok = False
                 report.errors.append(f"{lc}: couverture trop faible ({vc} versets)")
@@ -158,6 +161,23 @@ def validate_database(db_path: Path) -> ValidationReport:
                 f"Espace sémantique 3D actif ({emb_model}): {emb_counts}"
             )
 
+        # 7. Audit optionnel morphologie Strong, SBLGNT et versets UMAP
+        morph_stats: dict[str, int] = {}
+        for tbl, key in (
+            ("strongs_lexicon", "strongs"),
+            ("verse_morphology", "morph_verses"),
+            ("verse_umap", "umap_verses"),
+            ("vocab_embeddings", "vocab_tokens"),
+        ):
+            try:
+                cnt = int(conn.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0])
+                if cnt > 0:
+                    morph_stats[key] = cnt
+            except sqlite3.OperationalError:
+                pass
+        if morph_stats:
+            report.checks.append(f"Interlinéaire Strong / UMAP Versets : {morph_stats}")
+
         report.stats = {
             "languages": len(langs),
             "books": books_cnt,
@@ -169,6 +189,7 @@ def validate_database(db_path: Path) -> ValidationReport:
             "persona_propos_counts": persona_counts,
             "traditions": trad_summary,
             "embeddings": emb_counts,
+            "morphology_umap": morph_stats,
         }
     finally:
         conn.close()
