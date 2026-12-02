@@ -178,6 +178,24 @@ def validate_database(db_path: Path) -> ValidationReport:
         if morph_stats:
             report.checks.append(f"Interlinéaire Strong / UMAP Versets : {morph_stats}")
 
+        # 8. Audit optionnel contexte historique, vecteurs purs et profils 2026
+        ctx_stats: dict[str, int] = {}
+        for tbl, key in (
+            ("historical_contexts", "historical_contexts"),
+            ("modern_contexts_2026", "modern_2026"),
+            ("verse_umap_pure", "umap_pure_verses"),
+            ("polar_axes_embeddings", "polar_axes"),
+            ("cross_context_links", "cross_links"),
+        ):
+            try:
+                cnt = int(conn.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0])
+                if cnt > 0:
+                    ctx_stats[key] = cnt
+            except sqlite3.OperationalError:
+                pass
+        if ctx_stats:
+            report.checks.append(f"Contextes historiques & Hors-Contexte 2026 : {ctx_stats}")
+
         report.stats = {
             "languages": len(langs),
             "books": books_cnt,
@@ -190,6 +208,7 @@ def validate_database(db_path: Path) -> ValidationReport:
             "traditions": trad_summary,
             "embeddings": emb_counts,
             "morphology_umap": morph_stats,
+            "context_layer": ctx_stats,
         }
     finally:
         conn.close()

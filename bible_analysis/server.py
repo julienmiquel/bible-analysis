@@ -36,6 +36,8 @@ def parse_filter_spec(qs: dict[str, list[str]]) -> FilterSpec:
         persona_scope = "propos"
     domain_id = (qs.get("domain_id", [""])[0] or "").strip() or None
     tradition = (qs.get("tradition", ["all"])[0] or "all").strip() or "all"
+    era_slug = (qs.get("era", [""])[0] or "").strip() or None
+    region_slug = (qs.get("region", [""])[0] or "").strip() or None
 
     return FilterSpec(
         testament=testament,
@@ -45,6 +47,8 @@ def parse_filter_spec(qs: dict[str, list[str]]) -> FilterSpec:
         persona_scope=persona_scope,
         domain_id=domain_id,
         tradition=tradition,
+        era_slug=era_slug,
+        region_slug=region_slug,
     )
 
 
@@ -156,16 +160,38 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
                 return
 
             if path.startswith("/api/topic/"):
-                raw_id = path.removeprefix("/api/topic/").strip("/")
-                if not raw_id.isdigit():
+                sub_path = path.removeprefix("/api/topic/").strip("/")
+                parts = [p for p in sub_path.split("/") if p]
+                if len(parts) == 2 and parts[1] == "storyline" and parts[0].isdigit():
+                    modern_profile = qs.get("modern_profile", [""])[0].strip()
+                    res = repo.get_topic_storyline(
+                        int(parts[0]), flt, langs=langs, modern_profile=modern_profile
+                    )
+                    if res is None:
+                        self._send_json({"error": "Sujet introuvable"}, HTTPStatus.NOT_FOUND)
+                        return
+                    res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                    self._send_json(res)
+                    return
+                if len(parts) != 1 or not parts[0].isdigit():
                     self._send_json({"error": "topic_id invalide"}, HTTPStatus.BAD_REQUEST)
                     return
                 limit = int(qs.get("limit", ["35"])[0])
                 offset = int(qs.get("offset", ["0"])[0])
-                res = repo.get_topic_detail(int(raw_id), flt, langs=langs, limit=limit, offset=offset)
+                res = repo.get_topic_detail(int(parts[0]), flt, langs=langs, limit=limit, offset=offset)
                 if res is None:
                     self._send_json({"error": "Sujet introuvable"}, HTTPStatus.NOT_FOUND)
                     return
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/context":
+                book_raw = (qs.get("book_id", ["1"])[0] or "1").strip()
+                chap_raw = (qs.get("chapter", ["1"])[0] or "1").strip()
+                bid = int(book_raw) if book_raw.isdigit() else 1
+                ch = int(chap_raw) if chap_raw.isdigit() else 1
+                res = repo.get_historical_context(book_id=bid, chapter=ch)
                 res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
                 self._send_json(res)
                 return
@@ -203,6 +229,8 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
                 offset = int(qs.get("offset", ["0"])[0])
                 prism_id = qs.get("prism_id", [""])[0].strip() or None
                 custom_prism = qs.get("custom_prism", [""])[0].strip()
+                modern_profile = qs.get("modern_profile", [""])[0].strip()
+                alpha_raw = (qs.get("alpha", ["0.0"])[0] or "0.0").strip()
                 res = repo.get_passage(
                     flt,
                     langs=langs,
@@ -212,6 +240,8 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
                     offset=offset,
                     prism_id=prism_id,
                     custom_prism=custom_prism,
+                    modern_profile=modern_profile,
+                    alpha=float(alpha_raw),
                 )
                 res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
                 self._send_json(res)
@@ -288,6 +318,22 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
                 self._send_json(res)
                 return
 
+            if path == "/api/compare/decontextualized":
+                left_spec = qs.get("left", ["testament:OT"])[0]
+                right_spec = qs.get("right", ["testament:NT"])[0]
+                alpha = float(qs.get("alpha", ["1.0"])[0] or "1.0")
+                modern_profile = qs.get("modern_profile", [""])[0].strip()
+                res = repo.get_compare_decontextualized(
+                    left_spec,
+                    right_spec,
+                    persona_scope=flt.persona_scope,
+                    alpha=alpha,
+                    modern_profile=modern_profile,
+                )
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
             if path == "/api/embeddings/space":
                 mode = (qs.get("mode", ["topics"])[0] or "topics").strip()
                 limit = int(qs.get("limit", ["320"])[0])
@@ -319,12 +365,31 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
                 self._send_json(res)
                 return
 
+            if path == "/api/embeddings/verses-umap-pure":
+                q = qs.get("q", [""])[0]
+                alpha = float(qs.get("alpha", ["1.0"])[0] or "1.0")
+                modern_profile = qs.get("modern_profile", [""])[0].strip()
+                res = repo.get_verses_umap_pure(
+                    flt, query=q, alpha=alpha, modern_profile=modern_profile
+                )
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
             if path == "/api/embeddings/verse-neighbors":
                 vid_raw = (qs.get("verse_id", [""])[0] or "").strip()
                 if not vid_raw.isdigit():
                     self._send_json({"error": "Paramètre verse_id entier requis"}, HTTPStatus.BAD_REQUEST)
                     return
-                res = repo.get_verse_umap_neighbors(int(vid_raw), langs=langs, flt=flt)
+                alpha = float(qs.get("alpha", ["0.0"])[0] or "0.0")
+                modern_profile = qs.get("modern_profile", [""])[0].strip()
+                res = repo.get_verse_umap_neighbors(
+                    int(vid_raw),
+                    langs=langs,
+                    flt=flt,
+                    alpha=alpha,
+                    modern_profile=modern_profile,
+                )
                 if res is None:
                     self._send_json({"error": "Verset introuvable dans l'espace UMAP"}, HTTPStatus.NOT_FOUND)
                     return
@@ -365,10 +430,17 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
                 ch_raw = (qs.get("chapter", ["1"])[0] or "1").strip()
                 prism_id = qs.get("prism_id", [""])[0].strip() or None
                 custom_prism = qs.get("custom_prism", [""])[0].strip()
+                modern_profile = qs.get("modern_profile", [""])[0].strip()
                 bid = int(bid_raw) if bid_raw.isdigit() else 1
                 ch = int(ch_raw) if ch_raw.isdigit() else 1
                 filename, md_text = repo.export_study_markdown(
-                    flt, book_id=bid, chapter=ch, langs=langs, prism_id=prism_id, custom_prism=custom_prism
+                    flt,
+                    book_id=bid,
+                    chapter=ch,
+                    langs=langs,
+                    prism_id=prism_id,
+                    custom_prism=custom_prism,
+                    modern_profile=modern_profile,
                 )
                 raw_md = md_text.encode("utf-8")
                 self.send_response(HTTPStatus.OK)

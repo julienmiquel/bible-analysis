@@ -73,6 +73,11 @@ L'application combine un **socle déterministe et SQLite/FTS5** (zéro LLM en te
    - **Niveau entités (`256-D`, `gemini-embedding-001`)** : **`9 293` entités** (`1 431` chapitres, `7 713` sujets, `96` livres, `53` personnages/penseurs) et **`137 570` ponts cosinus**, projetés sur `16` constellations K-Means ;
    - **Niveau verset UMAP WebGL (`64-D`, `gemini-embedding-001`)** : les **`36 812` versets du corpus** projetés individuellement par **UMAP 3D** et regroupés en **`24` constellations**, transférés en binaire compact (`16 o/verset` Base64 `<IhhhHBBBB` via `/api/embeddings/verses-umap`) et rendus en **WebGL** natif à 60 FPS avec recherche sémantique libre instantanée (`vocab_embeddings`, **`20 000` tokens** pondérés IDF, zéro appel API au runtime) et voisinage cosinus (`/api/embeddings/verse-neighbors`).
 9. **Accessibilité Inclusive & Export d'Étude** : menu `♿` (espacement typographique Dyslexie + contraste élevé **WCAG AAA**), synthèse vocale multilingue Web Speech API (`🔊 Écouter` chapitre ou verset), tables tabulaires **ARIA** (`📋 Table accessible`) sur le graphe 2D et l'espace 3D, export direct en **Markdown** (`GET /api/export/markdown`, `📥 Fiche .md`) et feuille de style d'impression **PDF** (`@media print`).
+10. **Contexte Historique Wikipédia, Récit & Mode Hors-Contexte 2026** ([historical_data.py](bible_analysis/historical_data.py), [context_transposer.py](bible_analysis/context_transposer.py), [build_context.py](bible_analysis/etl/build_context.py), [context_map.js](bible_analysis/web/context_map.js)) :
+    - **Fiches historiques & carte SVG (`103` segments, `96` livres)** : résumés Wikipédia FR (`CC BY-SA 4.0`), datation, lieu géographique, régime politique, auditoire et crise historique dans le lecteur (`/api/context`) ;
+    - **Appropriation & Storyline du concept (`🧭 Récit & Appropriation`, `/api/topic/<id>/storyline`)** : décomposition en 4 facettes (*Fondations, Pratique, Accomplissement, Tensions*), trajectoire chrono-géographique SVG et séparation **Noyau invariant vs Enseignement situé** ;
+    - **Décontextualisation mathématique (`α ∈ [0, 1]`)** : soustraction orthogonale SVD + Gram-Schmidt sur les `36 812` versets (`verse_umap_pure`) et `9 293` entités (`concept_embeddings_pure`), alignement Procrustes SO(3) avec morphing WebGL 60 FPS, `28 371` liens convergents/opposés trans-époques et **Labo Hors-Contexte** sur `12` axes axiomatiques (`/api/compare/decontextualized`) ;
+    - **Lecture actualisée 2026 (`fr_2026`, `us_2026`, `cn_2026`, `es_latam_2026`, `el_med_2026`, `neutral_2026`)** : transposition contemporaine sans jamais modifier les éditions `MT-TR-66` originales, avec indicateurs `% contexte antique` et `% résonance 2026`.
 
 > Voir la documentation complète dans **[docs/METHODOLOGIE_ET_EVOLUTIONS.md](docs/METHODOLOGIE_ET_EVOLUTIONS.md)** (formules, LangExtract, embeddings) et **[docs/ANALYSE_COMPARATIVE_ET_CAS_USAGE.md](docs/ANALYSE_COMPARATIVE_ET_CAS_USAGE.md)** (projets similaires, bilan critique, cas d'usage théologiques et accessibilité des Commandements).
 
@@ -98,10 +103,13 @@ python3 -m bible_analysis ingest --tier full
 # 5. Générer les embeddings 256-D & UMAP 3D 64-D sur 36 812 versets (Vertex AI ou --backend svd)
 .venv/bin/python -m bible_analysis build-embeddings --backend vertex --project VOTRE_PROJECT_ID
 
-# 6. Auditer l'homogénéité MT-TR-66, les traditions (13), Strong/SBLGNT et l'espace UMAP 3D
+# 6. Construire le contexte Wikipédia FR, la décontextualisation mathématique et les profils 2026
+.venv/bin/python -m bible_analysis build-context --backend vertex --project VOTRE_PROJECT_ID
+
+# 7. Auditer l'homogénéité MT-TR-66, les traditions (13), Strong/SBLGNT, l'UMAP 3D et les contextes
 .venv/bin/python -m bible_analysis validate
 
-# 7. Lancer l'interface web interactive (port 8085 par défaut)
+# 8. Lancer l'interface web interactive (port 8085 par défaut)
 .venv/bin/python -m bible_analysis serve --port 8085
 ```
 

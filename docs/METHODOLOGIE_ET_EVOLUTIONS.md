@@ -281,3 +281,16 @@ L'architecture recommandée (**L1 + L3** en mode *batch offline*) est déployée
    - Ajout de la 15e édition **`grc_sbl`** (*SBLGNT*, `7 925` versets NT) en parallèle de `grc` (*Textus Receptus*) et création automatique de **`40` divergences `textual_variant`** ancrées (`249` divergences et `801` spans `CharInterval` au total).
 3. **Accessibilité Inclusive & Export d'Étude ([repository.py](../bible_analysis/repository.py), [app.js](../bible_analysis/web/app.js))** :
    - Menu `♿` (typographie adaptée dyslexie + thème contraste élevé **WCAG AAA**), lecteur audio multilingue **Web Speech API** (`🔊`), vues tabulaires **ARIA** pour le Graphe 2D et l'Espace 3D (`📋 Table accessible`), export direct en **Markdown** (`GET /api/export/markdown` classant les lemmes pleins clés, divergences et échos UMAP 3D) et feuille `@media print` optimisée pour PDF.
+
+---
+
+## 10. Contextualisation Historique, Décontextualisation Orthogonale & Actualisation 2026
+
+1. **Référentiel chrono-géographique & Wikipédia FR ([historical_data.py](../bible_analysis/historical_data.py), [build_context.py](../bible_analysis/etl/build_context.py))** :
+   - Les **96 livres** (`103` segments incluant les découpages internes tels Ésaïe `1–39`/`40–55`/`56–66`, Daniel `1–6`/`7–12`, `217`/`218`) sont rattachés à **12 époques** et **10 foyers géographiques** avec coordonnées, régime politique, auditoire, crise historique et résumés Wikipédia FR (`CC BY-SA 4.0`, instantané hors-ligne dans `historical_contexts.json`).
+   - L'endpoint `/api/topic/<id>/storyline` décompose tout thème en **anatomie fonctionnelle** (*Fondations, Pratique, Accomplissement, Tensions*), **étapes chrono-géographiques** rendues par [context_map.js](../bible_analysis/web/context_map.js) et **séparation Noyau invariant vs Enseignement situé**.
+2. **Soustraction mathématique du contexte & Procrustes SO(3)** :
+   - Les `133` cartes (`103` contextes + `6` profils 2026 + `24` pôles des `12` axes axiomatiques) sont encodées en `256-D`/`64-D` (`gemini-embedding-001` ou SVD aligné). Sur chaque verset `64-D` et entité `256-D`, on soustrait `v_proj = 0.65 (v·c_k)c_k + 0.35 U_ctx(U_ctx^T v)` suivie d'une ré-orthogonalisation locale de Gram-Schmidt contre `c_k` (`verse_umap_pure`, `concept_embeddings_pure`), garantissant l'orthogonalité au contexte source (`|v_pure · c_k| < 1e-4`).
+   - La projection UMAP pure 3D est alignée sur le nuage brut par **rotation propre Procrustes `SO(3)`** ($\det R = +1$), permettant un morphing GPU WebGL 60 FPS `mix(aPos, aPosPure, uAlpha)` via le curseur `α` et l'extraction de `28 371` liens de convergences trans-époques et d'oppositions sur `12` axes polaires.
+3. **Actualisation contemporaine 2026 (`fr_2026`, `us_2026`, `cn_2026`, `es_latam_2026`, `el_med_2026`, `neutral_2026`, [context_transposer.py](../bible_analysis/context_transposer.py))** :
+   - Détection déterministe des schémas culturels antiques (`16` schémas : travail subordonné, sabbat, cheptel, étranger, idoles, temple, etc.), mesure de la charge contextuelle (`ctx_load_pct`) et projection de résonance `64-D` (`resonance_2026_pct`), offrant une lecture transposée en 2026 sans jamais altérer les textes originaux `MT-TR-66`.

@@ -245,6 +245,104 @@ CREATE TABLE IF NOT EXISTS verse_morphology (
 ) WITHOUT ROWID;
 """
 
+CONTEXT_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS historical_contexts (
+    context_id          INTEGER PRIMARY KEY,
+    book_id             INTEGER NOT NULL,
+    chapter_start       INTEGER NOT NULL DEFAULT 1,
+    chapter_end         INTEGER NOT NULL DEFAULT 999,
+    era_slug            TEXT NOT NULL,
+    era_label_fr        TEXT NOT NULL,
+    era_label_es        TEXT NOT NULL DEFAULT '',
+    era_label_el        TEXT NOT NULL DEFAULT '',
+    era_label_en        TEXT NOT NULL DEFAULT '',
+    date_start          INTEGER NOT NULL,
+    date_end            INTEGER NOT NULL,
+    region_slug         TEXT NOT NULL,
+    place_label_fr      TEXT NOT NULL,
+    place_label_en      TEXT NOT NULL DEFAULT '',
+    latitude            REAL NOT NULL DEFAULT 0.0,
+    longitude           REAL NOT NULL DEFAULT 0.0,
+    political_regime_fr TEXT NOT NULL DEFAULT '',
+    audience_fr         TEXT NOT NULL DEFAULT '',
+    historical_crisis_fr TEXT NOT NULL DEFAULT '',
+    wiki_title_fr       TEXT NOT NULL DEFAULT '',
+    wiki_url_fr         TEXT NOT NULL DEFAULT '',
+    wiki_extract_fr     TEXT NOT NULL DEFAULT '',
+    license_note        TEXT NOT NULL DEFAULT 'Wikipédia (CC BY-SA 4.0)',
+    vec_256_q8          BLOB NOT NULL DEFAULT X'',
+    vec_64_q8           BLOB NOT NULL DEFAULT X''
+);
+CREATE INDEX IF NOT EXISTS idx_hc_book ON historical_contexts(book_id, chapter_start, chapter_end);
+
+CREATE TABLE IF NOT EXISTS modern_contexts_2026 (
+    profile_id         TEXT PRIMARY KEY,
+    sort_order         INTEGER NOT NULL,
+    flag_emoji         TEXT NOT NULL,
+    label_fr           TEXT NOT NULL,
+    label_es           TEXT NOT NULL,
+    label_el           TEXT NOT NULL,
+    label_en           TEXT NOT NULL,
+    society_summary_fr TEXT NOT NULL,
+    key_tensions_fr    TEXT NOT NULL,
+    institutions_fr    TEXT NOT NULL,
+    vec_256_q8         BLOB NOT NULL DEFAULT X'',
+    vec_64_q8          BLOB NOT NULL DEFAULT X''
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS verse_umap_pure (
+    verse_id    INTEGER PRIMARY KEY,
+    x_pure_q16  INTEGER NOT NULL,
+    y_pure_q16  INTEGER NOT NULL,
+    z_pure_q16  INTEGER NOT NULL,
+    ctx_load_u8 INTEGER NOT NULL,
+    era_idx     INTEGER NOT NULL,
+    region_idx  INTEGER NOT NULL,
+    vec_pure_q8 BLOB NOT NULL
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS concept_embeddings_pure (
+    entity_type TEXT NOT NULL,
+    entity_id   TEXT NOT NULL,
+    x_pure      REAL NOT NULL,
+    y_pure      REAL NOT NULL,
+    z_pure      REAL NOT NULL,
+    ctx_load    REAL NOT NULL,
+    era_slug    TEXT NOT NULL DEFAULT '',
+    region_slug TEXT NOT NULL DEFAULT '',
+    date_mid    INTEGER NOT NULL DEFAULT 0,
+    vec_pure_q8 BLOB NOT NULL,
+    PRIMARY KEY (entity_type, entity_id)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS polar_axes_embeddings (
+    axis_key    TEXT PRIMARY KEY,
+    sort_order  INTEGER NOT NULL,
+    label_fr    TEXT NOT NULL,
+    label_es    TEXT NOT NULL,
+    label_el    TEXT NOT NULL,
+    label_en    TEXT NOT NULL,
+    pole_neg_fr TEXT NOT NULL,
+    pole_pos_fr TEXT NOT NULL,
+    vec_256_q8  BLOB NOT NULL,
+    vec_64_q8   BLOB NOT NULL
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS cross_context_links (
+    src_type      TEXT NOT NULL,
+    src_id        TEXT NOT NULL,
+    dst_type      TEXT NOT NULL,
+    dst_id        TEXT NOT NULL,
+    relation_kind TEXT NOT NULL,
+    rank          INTEGER NOT NULL,
+    raw_sim       REAL NOT NULL,
+    pure_sim      REAL NOT NULL,
+    polarity      REAL NOT NULL,
+    axis_key      TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (src_type, src_id, relation_kind, rank)
+) WITHOUT ROWID;
+"""
+
 SCHEMA_SQL = (
     """
 PRAGMA journal_mode = DELETE;
@@ -328,6 +426,7 @@ CREATE TABLE macro_domains (
     + TRADITIONS_SCHEMA_SQL
     + EMBEDDINGS_SCHEMA_SQL
     + MORPHOLOGY_SCHEMA_SQL
+    + CONTEXT_SCHEMA_SQL
     + """
 CREATE TABLE personas (
     persona_id TEXT PRIMARY KEY,

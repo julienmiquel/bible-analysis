@@ -9,6 +9,7 @@ from pathlib import Path
 
 from bible_analysis.config import resolve_data_dir, resolve_db_path, resolve_default_port
 from bible_analysis.etl.build_db import run_build_divergences, run_ingest, run_refresh_topics
+from bible_analysis.etl.build_context import run_build_context
 from bible_analysis.etl.build_embeddings import run_build_embeddings
 from bible_analysis.etl.build_morphology import run_build_morphology
 from bible_analysis.etl.build_traditions import run_build_traditions
@@ -43,6 +44,12 @@ def main(argv: list[str] | None = None) -> int:
     p_emb.add_argument("--backend", choices=("auto", "vertex", "svd"), default="auto")
     p_emb.add_argument("--project", default="", help="ID du projet GCP Vertex AI (défaut: $GOOGLE_CLOUD_PROJECT)")
     p_emb.add_argument("--location", default="us-central1", help="Région Vertex AI")
+
+    p_ctx = sub.add_parser("build-context", help="Ingère le contexte Wikipédia FR, décontextualise les vecteurs et prépare le mode 2026")
+    p_ctx.add_argument("--offline", action="store_true", help="N'effectue aucun appel réseau Wikipédia")
+    p_ctx.add_argument("--backend", choices=("auto", "vertex", "svd"), default="auto")
+    p_ctx.add_argument("--project", default="", help="ID du projet GCP Vertex AI (défaut: $GOOGLE_CLOUD_PROJECT)")
+    p_ctx.add_argument("--location", default="us-central1", help="Région Vertex AI")
 
     p_lx = sub.add_parser("langextract-run", help="Exécute google/langextract (lx.extract) sur une référence USFM")
     p_lx.add_argument("--ref", default="JHN 21:15", help="Référence USFM à analyser (ex: 'JHN 21:15')")
@@ -90,6 +97,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "build-embeddings":
         run_build_embeddings(
             db_path=db_path,
+            backend=args.backend,
+            project_id=args.project,
+            location=args.location,
+        )
+        return 0
+
+    if args.command == "build-context":
+        run_build_context(
+            db_path=db_path,
+            data_dir=data_dir,
+            offline_only=args.offline,
             backend=args.backend,
             project_id=args.project,
             location=args.location,

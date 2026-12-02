@@ -51,6 +51,16 @@
     lastNetworkData: null,
     lastReaderVerses: [],
     ttsRunId: 0,
+    modernProfile: localStorage.getItem("bibleModernProfile") || "",
+    contextBannerOpen: false,
+    space3dAlpha: 0.0,
+    space3dPureKey: "",
+    cmpMode: "theme",
+    cmpAlpha: 1.0,
+    cmpModernProfile: "",
+    activeStorylineTopicId: null,
+    storylineModernProfile: "",
+    storylineActiveStageIdx: 0,
   };
 
   function t(key) {
@@ -389,8 +399,24 @@
           .join("") +
         "</optgroup>"
       : "";
+    const eraGroupOpts = (state.meta.eras || []).length
+      ? `<optgroup label="${esc(t("cmpEraGroup"))}">` +
+        state.meta.eras
+          .map((er) => `<option value="era:${esc(er.era_slug)}">${esc(localized(er, "label") || er.label_fr)} (${esc(er.date_range_str)})</option>`)
+          .join("") +
+        "</optgroup>"
+      : "";
+    const regGroupOpts = (state.meta.regions || []).length
+      ? `<optgroup label="${esc(t("cmpRegionGroup"))}">` +
+        state.meta.regions
+          .map((rg) => `<option value="region:${esc(rg.region_slug)}">${esc(localized(rg, "label") || rg.label_fr)}</option>`)
+          .join("") +
+        "</optgroup>"
+      : "";
     const cmpOpts =
       tradGroupOpts +
+      eraGroupOpts +
+      regGroupOpts +
       `<optgroup label="${esc(t("filterTestament"))}">
         <option value="testament:OT">${esc(t("oldTestament"))}</option>
         <option value="testament:NT">${esc(t("newTestament"))}</option>
@@ -421,6 +447,28 @@
       cmpR.innerHTML = cmpOpts;
       cmpL.value = lv;
       cmpR.value = rv;
+    }
+
+    // Horizon 2026 sélecteurs (Lecteur, Comparateur, Storyline)
+    if ((state.meta.modern_profiles_2026 || []).length) {
+      const profOpts = state.meta.modern_profiles_2026
+        .map((m) => `<option value="${esc(m.profile_id)}">${esc(m.flag_emoji)} ${esc(localized(m, "label") || m.label_fr)}</option>`)
+        .join("");
+      const readerMp = document.getElementById("modernProfileSelect");
+      if (readerMp) {
+        readerMp.innerHTML = `<option value="">${esc(t("modernProfileOriginal"))}</option>${profOpts}`;
+        readerMp.value = state.modernProfile || "";
+      }
+      const cmpMp = document.getElementById("cmpModernSelect");
+      if (cmpMp) {
+        cmpMp.innerHTML = `<option value="">🌐 2026</option>${profOpts}`;
+        cmpMp.value = state.cmpModernProfile || "";
+      }
+      const stMp = document.getElementById("storylineModernSelect");
+      if (stMp) {
+        stMp.innerHTML = `<option value="">${esc(t("modernProfileOriginal"))}</option>${profOpts}`;
+        stMp.value = state.storylineModernProfile || "";
+      }
     }
   }
 
@@ -641,6 +689,29 @@
     document.getElementById("strongsModal").classList.remove("hidden");
   }
 
+  function renderActualizedBox(v) {
+    const act = v && v.actualized;
+    if (!act) return "";
+    const markers = (act.detected_markers || [])
+      .map(
+        (m) =>
+          `<span class="term-pill" title="${esc(m.ancient_role_fr)}">« ${esc(m.matched_text)} » → ${esc(m.modern_equivalent)}</span>`
+      )
+      .join("");
+    return `<div class="actualized-2026-box">
+      <div class="actualized-head">
+        <strong>${esc(act.flag_emoji)} ${esc(t("actualizedReadingLabel"))} · ${esc(act.profile_label_fr)}</strong>
+        <div class="actualized-badges">
+          <span class="ctx-meter-pill">${esc(t("ctxLoadBadge"))} ${Number(act.ctx_load_pct || 0).toFixed(0)}%</span>
+          <span class="ctx-meter-pill res">${esc(t("resonanceBadge"))} ${Number(act.resonance_2026_pct || 0).toFixed(0)}%</span>
+        </div>
+      </div>
+      <div class="actualized-principle"><strong>${esc(t("invariantPrincipleLabel"))} :</strong> ${esc(act.invariant_principle_fr)}</div>
+      <div class="actualized-text">${esc(act.actualized_text_fr)}</div>
+      ${markers ? `<div class="actualized-markers">${markers}</div>` : ""}
+    </div>`;
+  }
+
   function renderVerseCard(v) {
     const langMeta = new Map((state.meta?.languages || []).map((l) => [l.lang_code, l]));
     const bookObj = (state.meta?.books || []).find((b) => b.book_id === v.book_id);
@@ -718,6 +789,7 @@
         <div class="verse-badges">${speakBtnHtml}${ilBtnHtml}${speakersHtml}</div>
       </div>
       <div class="parallel-grid">${colsHtml || '<span class="muted">Aucune traduction active pour ce verset.</span>'}</div>
+      ${renderActualizedBox(v)}
       <div id="il-slot-${v.verse_id}">${ilActive ? renderInterlinearRibbon(v.verse_id) : ""}</div>
       ${divAlertsHtml}
       ${state.showVerseTopics && topicsHtml ? `<div class="verse-topics-row">${topicsHtml}</div>` : ""}
@@ -790,6 +862,7 @@
 
         return `<div class="${vClasses.join(" ")}" data-verse-id="${v.verse_id}">
           ${prefixHtml}${spokenHtml ? spokenHtml + " " : ""}<span class="fluid-verse-text">${renderTextWithSpans(txt, combinedSpans)}</span> ${inlineBtns}
+          ${renderActualizedBox(v)}
           <div id="il-slot-${v.verse_id}">${ilActive ? renderInterlinearRibbon(v.verse_id) : ""}</div>
           ${divAlertsHtml}
           ${topicsHtml}
@@ -944,7 +1017,8 @@
       ${tp.nave_summary ? `<p class="muted" style="font-size:0.8rem;"><em>Nave's:</em> ${esc(tp.nave_summary)}</p>` : ""}
 
       <div class="inspector-actions">
-        <button type="button" class="primary-btn" data-focus-ego="${tp.topic_id}">${esc(t("focusEgo"))}</button>
+        <button type="button" class="primary-btn" data-open-storyline="${tp.topic_id}">${esc(t("storylineBtn"))}</button>
+        <button type="button" class="chip-btn" data-focus-ego="${tp.topic_id}">${esc(t("focusEgo"))}</button>
         <button type="button" class="chip-btn ${isPinned ? "active" : ""}" data-pin-topic="${tp.topic_id}">${esc(t("pinToMap"))}</button>
       </div>
 
@@ -1195,6 +1269,81 @@
     }
   }
 
+  function formatDateSpan(d0, d1) {
+    const fmt = (y) => (y < 0 ? `${Math.abs(y)} av. J.-C.` : `${y} apr. J.-C.`);
+    return d0 === d1 ? fmt(d0) : `${fmt(d0)} → ${fmt(d1)}`;
+  }
+
+  async function loadAndRenderReaderContext(bookId, chapter) {
+    const card = document.getElementById("readerContextCard");
+    if (!card || !bookId) {
+      card?.classList.add("hidden");
+      return;
+    }
+    try {
+      const data = await apiGet(`/api/context?book_id=${bookId}&chapter=${chapter}`);
+      const ctx = data.historical_context;
+      if (!ctx) {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+      const eraBadge = document.getElementById("ctxEraBadge");
+      if (eraBadge) {
+        eraBadge.textContent = ctx.era_label_fr || "";
+        eraBadge.style.borderColor = ctx.era_color || "var(--accent)";
+      }
+      const dateBadge = document.getElementById("ctxDateBadge");
+      if (dateBadge) dateBadge.textContent = `⏳ ${formatDateSpan(ctx.date_start, ctx.date_end)}`;
+      const placeBadge = document.getElementById("ctxPlaceBadge");
+      if (placeBadge) placeBadge.textContent = `📍 ${ctx.place_label_fr || ""}`;
+      const quickSum = document.getElementById("ctxQuickSummary");
+      if (quickSum) quickSum.textContent = ctx.historical_crisis_fr || ctx.political_regime_fr || "";
+
+      const bodyEl = document.getElementById("readerContextBody");
+      bodyEl?.classList.toggle("hidden", !state.contextBannerOpen);
+      const toggleBtn = document.getElementById("btnToggleContextBanner");
+      if (toggleBtn) {
+        toggleBtn.setAttribute("aria-expanded", String(state.contextBannerOpen));
+        toggleBtn.textContent = state.contextBannerOpen ? "▴ Masquer contexte" : "▾ Contexte & Carte";
+      }
+
+      const metaGrid = document.getElementById("readerCtxMetaGrid");
+      if (metaGrid) {
+        metaGrid.innerHTML = `
+          <div class="context-meta-cell"><strong>Régime / Milieu</strong><div>${esc(ctx.political_regime_fr || "—")}</div></div>
+          <div class="context-meta-cell"><strong>Auditoire</strong><div>${esc(ctx.audience_fr || "—")}</div></div>
+          <div class="context-meta-cell"><strong>Enjeu historique</strong><div>${esc(ctx.historical_crisis_fr || "—")}</div></div>
+        `;
+      }
+      const wikiBox = document.getElementById("readerCtxWiki");
+      if (wikiBox) {
+        wikiBox.innerHTML = `
+          <div>${esc(ctx.wiki_extract_fr || "")}</div>
+          <div class="muted small-note" style="margin-top:4px;">
+            Source : <a href="${esc(ctx.wiki_url_fr || "#")}" target="_blank" rel="noopener">${esc(ctx.wiki_title_fr || "Wikipédia")}</a> · ${esc(ctx.license_note || "CC BY-SA 4.0")}
+          </div>
+        `;
+      }
+      const linksRow = document.getElementById("readerCtxLinksRow");
+      if (linksRow) {
+        const conv = (data.convergent_chapters || []).slice(0, 3)
+          .map((c) => `<button type="button" class="peak-chip" data-open-book-chap="${c.book_id}:${c.chapter}" title="${esc(c.era_label_fr || "")}">🤝 Convergence pur ${Math.round((c.pure_sim || 0) * 100)}% · ${esc(c.label_fr)}</button>`)
+          .join("");
+        const opp = (data.opposing_targets || []).slice(0, 2)
+          .map((c) => `<button type="button" class="peak-chip" ${c.book_id > 0 ? `data-open-book-chap="${c.book_id}:${c.chapter}"` : ""}>⚡ Tension · ${esc(c.label_fr)} (${esc(c.axis_label_fr || "")})</button>`)
+          .join("");
+        linksRow.innerHTML = conv + opp;
+      }
+      const mapEl = document.getElementById("readerCtxMap");
+      if (mapEl && window.ContextGeoMap) {
+        window.ContextGeoMap.renderChapter(mapEl, ctx);
+      }
+    } catch (_e) {
+      card.classList.add("hidden");
+    }
+  }
+
   async function refreshReader() {
     stopTts();
     const streamEl = document.getElementById("readerVersesList");
@@ -1204,6 +1353,7 @@
     updatePrismModeButtons(Boolean((state.prismsMeta || []).find((p) => p.prism_id === state.prismId)?.is_dual || state.customPrism.includes("vs")));
 
     if (hasPrism && (state.readerMode === "bible_top" || state.readerMode === "bible_both")) {
+      document.getElementById("readerContextCard")?.classList.add("hidden");
       updateBottomChapterNav(false, null);
       const q = buildFilterQuery({
         prism_id: state.prismId,
@@ -1224,8 +1374,15 @@
     }
 
     if (state.readerMode === "persona" && state.personaId) {
+      document.getElementById("readerContextCard")?.classList.add("hidden");
       updateBottomChapterNav(false, null);
-      const q = buildFilterQuery({ limit: 80, offset: 0, prism_id: state.prismId, custom_prism: state.customPrism });
+      const q = buildFilterQuery({
+        limit: 80,
+        offset: 0,
+        prism_id: state.prismId,
+        custom_prism: state.customPrism,
+        modern_profile: state.modernProfile,
+      });
       const data = await apiGet(`/api/passage?${q}`);
       const verses = data.verses || [];
       state.lastReaderVerses = verses;
@@ -1242,8 +1399,10 @@
       chapter: state.readerChapter,
       prism_id: state.prismId,
       custom_prism: state.customPrism,
+      modern_profile: state.modernProfile,
       limit: 180,
     });
+    loadAndRenderReaderContext(state.readerBookId, state.readerChapter);
     const data = await apiGet(`/api/passage?${q}`);
     const book = state.meta.books.find((b) => b.book_id === Number(state.readerBookId));
     const verses =
@@ -1354,6 +1513,86 @@
   async function refreshCompare() {
     const left = document.getElementById("compareLeftSelect").value || "persona:moses";
     const right = document.getElementById("compareRightSelect").value || "persona:jesus";
+    const isLab = state.cmpMode === "lab";
+    document.getElementById("btnCmpModeTheme")?.classList.toggle("active", !isLab);
+    document.getElementById("btnCmpModeLab")?.classList.toggle("active", isLab);
+    document.getElementById("cmpAlphaWrap")?.classList.toggle("hidden", !isLab);
+    document.getElementById("cmpModernSelect")?.classList.toggle("hidden", !isLab);
+
+    if (isLab) {
+      const data = await apiGet(
+        `/api/compare/decontextualized?left=${encodeURIComponent(left)}&right=${encodeURIComponent(right)}&persona_scope=${state.personaScope}&alpha=${state.cmpAlpha}&modern_profile=${encodeURIComponent(state.cmpModernProfile)}`
+      );
+      const rawPct = Math.round((data.raw_similarity || 0) * 100);
+      const purePct = Math.round((data.pure_similarity || 0) * 100);
+      const gainPct = Math.round((data.context_gain || 0) * 100);
+      const gainSign = gainPct >= 0 ? "+" : "";
+
+      const polarRows = (data.polar_profile || [])
+        .map((ax) => {
+          const lPos = Math.max(4, Math.min(96, 50 + (ax.left_score || 0) * 120));
+          const rPos = Math.max(4, Math.min(96, 50 + (ax.right_score || 0) * 120));
+          return `<div class="polar-axis-row">
+            <div><strong>${esc(localized(ax, "label"))}</strong><div class="muted small-note">${esc(ax.pole_neg_fr.split(" ").slice(0, 3).join(" "))} ↔ ${esc(ax.pole_pos_fr.split(" ").slice(0, 3).join(" "))}</div></div>
+            <div class="polar-track" title="A=${ax.left_score} · B=${ax.right_score}">
+              <div class="polar-mid"></div>
+              <div class="polar-dot left" style="left:${lPos}%" title="Profil A (${ax.left_score})"></div>
+              <div class="polar-dot right" style="left:${rPos}%" title="Profil B (${ax.right_score})"></div>
+            </div>
+            <div class="muted small-note">Δ ${(ax.delta >= 0 ? "+" : "") + Number(ax.delta || 0).toFixed(2)}</div>
+          </div>`;
+        })
+        .join("");
+
+      const convHtml = (data.convergences || [])
+        .map(
+          (c) => `<button type="button" class="topic-pill" data-open-storyline="${c.topic_id}">
+            <span>${esc(localized(c, "label"))}</span>
+            <span class="sim-badge">${Math.round((c.pure_alignment || 0) * 100)}%</span>
+          </button>`
+        )
+        .join("");
+
+      const oppHtml = (data.oppositions || [])
+        .map(
+          (o) => `<div class="neighbor-item">
+            <div class="neighbor-row-top">
+              <strong>${esc(o.left_label_fr)} ⚡ ${esc(o.right_label_fr)}</strong>
+              <span class="severity-badge sev-major">${esc(o.axis_label_fr || o.axis_key)}</span>
+            </div>
+            <div class="muted small-note">Polarité ${Number(o.polarity || 0).toFixed(2)} · Brut ${Math.round((o.raw_sim || 0) * 100)}% → Pur ${Math.round((o.pure_sim || 0) * 100)}%</div>
+          </div>`
+        )
+        .join("");
+
+      const sampL = ((data.samples_2026 || {}).left || []).map(renderVerseCard).join("");
+      const sampR = ((data.samples_2026 || {}).right || []).map(renderVerseCard).join("");
+      const samplesHtml = (sampL || sampR)
+        ? `<div class="storyline-split-grid" style="margin-top:0.85rem;">
+            <div class="card"><h3>${esc(t("actualizedBadge"))} · A</h3>${sampL || '<span class="muted">—</span>'}</div>
+            <div class="card"><h3>${esc(t("actualizedBadge"))} · B</h3>${sampR || '<span class="muted">—</span>'}</div>
+          </div>`
+        : "";
+
+      document.getElementById("compareResult").innerHTML = `
+        <div class="lab-kpi-grid">
+          <div class="lab-kpi-card"><div class="muted small-note">Similarité brute (avec décor)</div><div class="lab-kpi-val">${rawPct}%</div><div class="muted small-note">A: ${data.left_verse_count} v. (ctx ${data.left_ctx_load_pct}%)</div></div>
+          <div class="lab-kpi-card"><div class="muted small-note">Similarité pure (α=${Math.round((data.alpha || 1) * 100)}%)</div><div class="lab-kpi-val">${purePct}%</div><div class="muted small-note">B: ${data.right_verse_count} v. (ctx ${data.right_ctx_load_pct}%)</div></div>
+          <div class="lab-kpi-card"><div class="muted small-note">Écart révélé par décontextualisation</div><div class="lab-kpi-val">${gainSign}${gainPct}%</div><div class="muted small-note">${gainPct >= 0 ? "Convergence masquée par les contextes" : "Divergence structurelle confirmée"}</div></div>
+        </div>
+        <div class="card" style="margin-bottom:0.85rem;">
+          <div class="card-head"><h3>${esc(t("cmpPolarAxesTitle"))}</h3><span class="muted small-note"><span style="color:#2563eb;">● A</span> · <span style="color:#e11d48;">● B</span></span></div>
+          ${polarRows}
+        </div>
+        <div class="storyline-split-grid">
+          <div class="card"><h3>🤝 ${esc(t("cmpConvergencesTitle"))}</h3><div class="quick-topic-list">${convHtml || '<span class="muted">—</span>'}</div></div>
+          <div class="card"><h3>⚡ ${esc(t("cmpOppositionsTitle"))}</h3><div class="neighbor-list">${oppHtml || '<span class="muted">—</span>'}</div></div>
+        </div>
+        ${samplesHtml}
+      `;
+      return;
+    }
+
     const data = await apiGet(
       `/api/compare?left=${encodeURIComponent(left)}&right=${encodeURIComponent(right)}&persona_scope=${state.personaScope}`
     );
@@ -1415,7 +1654,8 @@
     let actionBtns = "";
     if (e.entity_type === "topic") {
       actionBtns = `
-        <button type="button" class="primary-btn" data-inspect-topic="${esc(e.id)}">🕸️ Graphe</button>
+        <button type="button" class="primary-btn" data-open-storyline="${esc(e.id)}">${esc(t("storylineBtn"))}</button>
+        <button type="button" class="chip-btn" data-inspect-topic="${esc(e.id)}">🕸️ Graphe</button>
         <button type="button" class="ghost-btn" data-pin-topic="${esc(e.id)}">📌 Carte</button>`;
     } else if (e.entity_type === "chapter") {
       actionBtns = `<button type="button" class="primary-btn" data-open-book-chap="${e.book_id}:${e.chapter}">${esc(t("space3dReadChapter"))}</button>`;
@@ -1455,6 +1695,33 @@
     document.getElementById("space3dInspectorEmpty").classList.add("hidden");
     const box = document.getElementById("space3dInspectorContent");
     box.classList.remove("hidden");
+    const ctxInfoHtml = data.historical_context
+      ? `<div class="context-wiki-box" style="margin-bottom:0.65rem;">
+          <strong>📍 ${esc(data.historical_context.place_label_fr)}</strong> · ${esc(data.historical_context.era_label_fr)} (${formatDateSpan(data.historical_context.date_start, data.historical_context.date_end)})
+          <div class="muted small-note">${esc(data.historical_context.historical_crisis_fr || "")}</div>
+        </div>`
+      : "";
+    const convCrossHtml = (data.convergent_cross_era || []).length
+      ? `<div class="insp-section"><h4>🤝 ${esc(t("convergentCrossEraTitle"))}</h4><div class="neighbor-list">${data.convergent_cross_era
+          .slice(0, 4)
+          .map(
+            (c) => `<div class="neighbor-item" data-jump-space3d="${esc(c.entity_type)}:${esc(c.id)}">
+              <div class="neighbor-row-top"><strong>${esc(c.label_fr)}</strong><span class="sim-badge">${Math.round((c.pure_sim || 0) * 100)}% pur</span></div>
+            </div>`
+          )
+          .join("")}</div></div>`
+      : "";
+    const oppTargetsHtml = (data.opposing_targets || []).length
+      ? `<div class="insp-section"><h4>⚡ ${esc(t("opposingVersesTitle"))}</h4><div class="neighbor-list">${data.opposing_targets
+          .slice(0, 4)
+          .map(
+            (c) => `<div class="neighbor-item" data-jump-space3d="${esc(c.entity_type)}:${esc(c.id)}">
+              <div class="neighbor-row-top"><strong>${esc(c.label_fr)}</strong><span class="severity-badge sev-notable">${esc(c.axis_label_fr || "")}</span></div>
+            </div>`
+          )
+          .join("")}</div></div>`
+      : "";
+
     box.innerHTML = `
       <div class="insp-head">
         <div>
@@ -1468,6 +1735,9 @@
         <button type="button" class="ghost-btn" id="btnCloseSpace3dInspector">✕</button>
       </div>
       <div class="insp-actions">${actionBtns}</div>
+      ${ctxInfoHtml}
+      ${convCrossHtml}
+      ${oppTargetsHtml}
       <div class="insp-section">
         <h4>${esc(t("space3dSimilarTopics"))}</h4>
         ${renderNeighborList((data.similar_topics || []).slice(0, 8), false)}
@@ -1492,7 +1762,11 @@
     state.space3dSelected = { entity_type: "verse", id: verseId };
     if (state.space3dCanvas) state.space3dCanvas.setSelected("verse", verseId);
     const data = await apiGet(
-      `/api/embeddings/verse-neighbors?${buildFilterQuery({ verse_id: verseId })}`
+      `/api/embeddings/verse-neighbors?${buildFilterQuery({
+        verse_id: verseId,
+        alpha: state.space3dAlpha,
+        modern_profile: state.modernProfile,
+      })}`
     );
     const v = data.verse;
     const bookObj = (state.meta?.books || []).find((b) => b.book_id === v.book_id);
@@ -1557,10 +1831,49 @@
     document.getElementById("space3dInspectorEmpty").classList.add("hidden");
     const box = document.getElementById("space3dInspectorContent");
     box.classList.remove("hidden");
+    const vCtxHtml = data.historical_context
+      ? `<div class="context-wiki-box" style="margin:0.5rem 0;">
+          <strong>📍 ${esc(data.historical_context.place_label_fr)}</strong> · ${esc(data.historical_context.era_label_fr)} · <span class="ctx-meter-pill">${esc(t("ctxLoadBadge"))} ${Number(v.ctx_load_pct || 0).toFixed(0)}%</span>
+          <div class="muted small-note">${esc(data.historical_context.historical_crisis_fr || "")}</div>
+        </div>`
+      : "";
+    const convHtml = (data.convergent_cross_era || []).length
+      ? `<div class="insp-section">
+          <h4>🤝 ${esc(t("convergentCrossEraTitle"))}</h4>
+          <div class="neighbor-list">${data.convergent_cross_era
+            .map(
+              (c) => `<div class="neighbor-item" data-jump-umap-verse="${c.verse_id}">
+                <div class="neighbor-row-top">
+                  <strong>${esc(c.usfm_ref)}</strong>
+                  <span class="sim-badge">${Math.round((c.pure_sim || 0) * 100)}% pur</span>
+                </div>
+                <div class="muted small-note">${esc(c.era_label_fr)} · ${esc(c.preview_fr || "")}</div>
+              </div>`
+            )
+            .join("")}</div>
+        </div>`
+      : "";
+    const oppHtml = (data.opposing_verses || []).length
+      ? `<div class="insp-section">
+          <h4>⚡ ${esc(t("opposingVersesTitle"))}</h4>
+          <div class="neighbor-list">${data.opposing_verses
+            .map(
+              (o) => `<div class="neighbor-item" data-jump-umap-verse="${o.verse_id}">
+                <div class="neighbor-row-top">
+                  <strong>${esc(o.usfm_ref)}</strong>
+                  <span class="severity-badge sev-notable">${esc(o.axis_label_fr || "")}</span>
+                </div>
+                <div class="muted small-note">${esc(o.era_label_fr)} · ${esc(o.preview_fr || "")}</div>
+              </div>`
+            )
+            .join("")}</div>
+        </div>`
+      : "";
+
     box.innerHTML = `
       <div class="insp-head">
         <div>
-          <span class="domain-badge">Verset UMAP · ${esc(modelName)} · 64D→3D</span>
+          <span class="domain-badge">Verset UMAP · ${esc(modelName)} · 64D→3D (α=${Math.round((state.space3dAlpha || 0) * 100)}%)</span>
           <h2>${esc(title)}</h2>
           <p class="muted" style="margin:0.25rem 0;font-size:0.8rem;">
             ${esc(v.usfm_ref || "")} · (${Number(v.x || 0).toFixed(2)}, ${Number(v.y || 0).toFixed(2)}, ${Number(v.z || 0).toFixed(2)}) · cluster #${v.cluster_id ?? 0}
@@ -1572,12 +1885,16 @@
         <button type="button" class="primary-btn" data-open-book-chap="${v.book_id}:${v.chapter}">${esc(t("space3dReadChapter"))}</button>
         ${Number(v.book_id) <= 66 ? `<button type="button" class="ghost-btn" data-open-reader-il="${v.book_id}:${v.chapter}:${v.verse_id}">${esc(t("interlinearBtn"))}</button>` : ""}
       </div>
+      ${vCtxHtml}
       <div class="multilang-box">${textsHtml}</div>
+      ${renderActualizedBox(v)}
       ${hitsHtml}
       <div class="insp-section">
         <h4>${esc(t("space3dSimilarVerses"))}</h4>
         ${simHtml}
       </div>
+      ${convHtml}
+      ${oppHtml}
     `;
   }
 
@@ -1660,6 +1977,111 @@
     `;
   }
 
+  async function ensurePureUmapLoaded(forceQuery = false) {
+    if (!state.space3dCanvas || state.space3dMode !== "verses_umap") return;
+    const fKey = buildFilterQuery({});
+    if (!forceQuery && state.space3dPureKey === fKey && state.space3dCanvas.umapPureCoords) return;
+    const pureData = await apiGet(
+      `/api/embeddings/verses-umap-pure?${buildFilterQuery({
+        q: state.space3dQuery,
+        alpha: state.space3dAlpha,
+        modern_profile: state.modernProfile,
+      })}`
+    );
+    state.space3dPureKey = fKey;
+    state.space3dCanvas.setVerseUmapPureData(pureData);
+  }
+
+  async function openTopicStorylineModal(topicId) {
+    if (!topicId) return;
+    state.activeStorylineTopicId = Number(topicId);
+    const modal = document.getElementById("storylineModal");
+    const bodyEl = document.getElementById("storylineModalBody");
+    const titleEl = document.getElementById("storylineModalTitle");
+    const subEl = document.getElementById("storylineModalSubtitle");
+    if (!modal || !bodyEl) return;
+    modal.classList.remove("hidden");
+    bodyEl.innerHTML = '<div class="muted">Construction du récit chrono-géographique et de l’anatomie conceptuelle…</div>';
+
+    const data = await apiGet(
+      `/api/topic/${topicId}/storyline?${buildFilterQuery({ modern_profile: state.storylineModernProfile })}`
+    );
+    const tp = data.topic || {};
+    if (titleEl) titleEl.textContent = `🧭 ${localized(tp, "label") || tp.label_fr}`;
+    if (subEl) subEl.textContent = `${data.total_filtered_verses || 0} versets analysés · ${(data.stages || []).length} étapes chrono-géographiques`;
+
+    const renderFacet = (title, items) => `
+      <div class="anatomy-card">
+        <h4>${esc(title)}</h4>
+        <div class="quick-topic-list">${
+          items && items.length
+            ? items
+                .map(
+                  (it) => `<button type="button" class="topic-pill" data-open-storyline="${it.topic_id}" title="${esc(it.rationale_fr || it.relation_type)}">
+                    <span class="legend-dot" style="background:${it.color_hex || "#2563eb"}"></span>
+                    <span>${esc(localized(it, "label"))}</span>
+                  </button>`
+                )
+                .join("")
+            : '<span class="muted small-note">—</span>'
+        }</div>
+      </div>
+    `;
+
+    const anat = data.anatomy || {};
+    const anatomyHtml = `
+      <div class="storyline-anatomy-grid">
+        ${renderFacet(t("anatomyFoundations"), anat.foundations)}
+        ${renderFacet(t("anatomyPractices"), anat.practices)}
+        ${renderFacet(t("anatomyFulfillments"), anat.fulfillments)}
+        ${renderFacet(t("anatomyTensions"), anat.tensions)}
+      </div>
+    `;
+
+    const stages = data.stages || [];
+    const stagesHtml = stages
+      .map(
+        (st, idx) => `<div class="storyline-stage-card ${idx === state.storylineActiveStageIdx ? "is-active" : ""}" id="story-stage-${idx}" style="border-left-color:${esc(st.era_color || "#2563eb")}">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+            <strong>${st.stage_order}. ${esc(st.place_label_fr)} · ${esc(st.era_label_fr)}</strong>
+            <span class="context-pill subtle">⏳ ${esc(formatDateSpan(st.date_start, st.date_end))} · ${st.verse_count} v.</span>
+          </div>
+          <div class="muted small-note" style="margin-bottom:4px;"><em>${esc(st.role_in_story_fr)}</em> — ${esc(st.historical_crisis_fr)}</div>
+          <div class="small-note" style="margin-bottom:6px;">${esc((st.wiki_extract_fr || "").slice(0, 220))}${(st.wiki_extract_fr || "").length > 220 ? "…" : ""} <a href="${esc(st.wiki_url_fr || "#")}" target="_blank" rel="noopener">Wikipédia</a></div>
+          <div class="verses-stream">${(st.sample_verses || []).map(renderVerseCard).join("")}</div>
+        </div>`
+      )
+      .join("");
+
+    const invHtml = (data.invariant_verses || []).map(renderVerseCard).join("") || '<span class="muted">—</span>';
+    const sitHtml = (data.situated_verses || [])
+      .map((v) => `${renderVerseCard(v)}${v.historical_context ? `<div class="muted small-note" style="margin:-4px 0 8px 8px;">↳ Contexte : ${esc(v.historical_context.place_label_fr)} (${esc(v.historical_context.historical_crisis_fr)})</div>` : ""}`)
+      .join("") || '<span class="muted">—</span>';
+
+    bodyEl.innerHTML = `
+      ${anatomyHtml}
+      <div class="card">
+        <div class="card-head"><h3>🗺️ ${esc(t("chronologicalStagesTitle"))}</h3><span class="muted small-note">Cliquez un repère numéroté</span></div>
+        <div id="storylineGeoMapSlot"></div>
+      </div>
+      <div class="storyline-split-grid">
+        <div class="card"><h3>💎 ${esc(t("invariantCoreTitle"))}</h3><div class="verses-stream">${invHtml}</div></div>
+        <div class="card"><h3>🏛️ ${esc(t("situatedTextsTitle"))}</h3><div class="verses-stream">${sitHtml}</div></div>
+      </div>
+      <div class="storyline-timeline">${stagesHtml}</div>
+    `;
+
+    const mapSlot = document.getElementById("storylineGeoMapSlot");
+    if (mapSlot && window.ContextGeoMap) {
+      window.ContextGeoMap.renderStoryline(mapSlot, stages, state.storylineActiveStageIdx, (idx) => {
+        state.storylineActiveStageIdx = idx;
+        bodyEl.querySelectorAll(".storyline-stage-card").forEach((el, j) => el.classList.toggle("is-active", j === idx));
+        document.getElementById(`story-stage-${idx}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        window.ContextGeoMap.renderStoryline(mapSlot, stages, idx, null);
+      });
+    }
+  }
+
   async function refreshSpace3d() {
     if (!state.space3dCanvas) return;
     const isUmap = state.space3dMode === "verses_umap";
@@ -1681,11 +2103,16 @@
         );
 
     state.space3dData = data;
+    state.space3dPureKey = "";
     state.space3dCanvas.setColorBy(state.space3dColorBy);
     state.space3dCanvas.setSearchQuery(state.space3dQuery);
+    state.space3dCanvas.setDecontextualizeAlpha(state.space3dAlpha);
 
     if (isUmap) {
       state.space3dCanvas.setVerseUmapData(data);
+      if (state.space3dAlpha > 0 || state.space3dColorBy === "era" || state.space3dColorBy === "region") {
+        await ensurePureUmapLoaded(true);
+      }
       if (badge) {
         const glLbl = state.space3dCanvas.isWebGLActive() ? "WebGL" : "Canvas 2D";
         const m = data.meta?.model_name || "64D";
@@ -2233,6 +2660,12 @@
     if (ev.target.closest("#btnCloseSpace3dInspector")) {
       document.getElementById("space3dInspectorContent").classList.add("hidden");
       document.getElementById("space3dInspectorEmpty").classList.remove("hidden");
+      return;
+    }
+    const openStory = ev.target.closest("[data-open-storyline]");
+    if (openStory) {
+      openTopicStorylineModal(Number(openStory.dataset.openStoryline));
+      return;
     }
   });
 
@@ -2241,9 +2674,29 @@
     state.space3dMode = ev.target.value;
     refreshSpace3d();
   });
-  document.getElementById("space3dColorSelect").addEventListener("change", (ev) => {
+  document.getElementById("space3dColorSelect").addEventListener("change", async (ev) => {
     state.space3dColorBy = ev.target.value;
+    if ((state.space3dColorBy === "era" || state.space3dColorBy === "region") && state.space3dMode === "verses_umap") {
+      await ensurePureUmapLoaded(false);
+    }
     if (state.space3dCanvas) state.space3dCanvas.setColorBy(state.space3dColorBy);
+  });
+  document.getElementById("spaceAlphaRange")?.addEventListener("input", (ev) => {
+    const val = Number(ev.target.value);
+    state.space3dAlpha = val;
+    document.getElementById("spaceAlphaVal").textContent = `${Math.round(val * 100)}%`;
+    if (val > 0 && state.space3dMode === "verses_umap" && !state.space3dCanvas?.umapPureCoords) {
+      ensurePureUmapLoaded(false);
+    }
+    state.space3dCanvas?.setDecontextualizeAlpha(val);
+  });
+  document.getElementById("spaceAlphaRange")?.addEventListener("change", async () => {
+    if (state.space3dMode === "verses_umap") {
+      await ensurePureUmapLoaded(Boolean(state.space3dQuery));
+    }
+    if (state.space3dSelected?.entity_type === "verse") {
+      inspectVerseUmapPoint(state.space3dSelected.id);
+    }
   });
   document.getElementById("space3dLimitSlider").addEventListener("input", (ev) => {
     state.space3dLimit = Number(ev.target.value);
@@ -2429,12 +2882,56 @@
     if (ev.target.id === "lxVizModal") document.getElementById("lxVizModal").classList.add("hidden");
   });
 
+  // Contexte historique & Horizon 2026 Lecteur + Modale Storyline + Labo Comparateur
+  document.getElementById("readerCtxToggleHead")?.addEventListener("click", () => {
+    state.contextBannerOpen = !state.contextBannerOpen;
+    document.getElementById("readerContextBody")?.classList.toggle("hidden", !state.contextBannerOpen);
+    const btn = document.getElementById("btnToggleContextBanner");
+    if (btn) {
+      btn.setAttribute("aria-expanded", String(state.contextBannerOpen));
+      btn.textContent = state.contextBannerOpen ? "▴ Masquer contexte" : "▾ Contexte & Carte";
+    }
+  });
+  document.getElementById("modernProfileSelect")?.addEventListener("change", (ev) => {
+    state.modernProfile = ev.target.value || "";
+    localStorage.setItem("bibleModernProfile", state.modernProfile);
+    refreshReader();
+  });
+  document.getElementById("storylineModernSelect")?.addEventListener("change", (ev) => {
+    state.storylineModernProfile = ev.target.value || "";
+    if (state.activeStorylineTopicId) openTopicStorylineModal(state.activeStorylineTopicId);
+  });
+  document.getElementById("btnCloseStorylineModal")?.addEventListener("click", () => {
+    document.getElementById("storylineModal")?.classList.add("hidden");
+  });
+  document.getElementById("storylineModalBackdrop")?.addEventListener("click", () => {
+    document.getElementById("storylineModal")?.classList.add("hidden");
+  });
+
   // Comparateur
+  document.getElementById("btnCmpModeTheme")?.addEventListener("click", () => {
+    state.cmpMode = "theme";
+    refreshCompare();
+  });
+  document.getElementById("btnCmpModeLab")?.addEventListener("click", () => {
+    state.cmpMode = "lab";
+    refreshCompare();
+  });
+  document.getElementById("cmpAlphaRange")?.addEventListener("input", (ev) => {
+    state.cmpAlpha = Number(ev.target.value);
+    document.getElementById("cmpAlphaVal").textContent = `${Math.round(state.cmpAlpha * 100)}%`;
+  });
+  document.getElementById("cmpAlphaRange")?.addEventListener("change", refreshCompare);
+  document.getElementById("cmpModernSelect")?.addEventListener("change", (ev) => {
+    state.cmpModernProfile = ev.target.value || "";
+    refreshCompare();
+  });
   document.getElementById("btnRunCompare").addEventListener("click", refreshCompare);
   document.querySelectorAll(".cmp-preset").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.getElementById("compareLeftSelect").value = btn.dataset.left;
       document.getElementById("compareRightSelect").value = btn.dataset.right;
+      if (btn.dataset.forceLab === "1") state.cmpMode = "lab";
       refreshCompare();
     });
   });
@@ -2486,6 +2983,7 @@
       chapter: state.readerChapter,
       prism_id: state.prismId,
       custom_prism: state.customPrism,
+      modern_profile: state.modernProfile,
     });
     window.location.href = `/api/export/markdown?${q}`;
   });
@@ -2493,7 +2991,7 @@
     window.print();
   });
 
-  // Modales Strong's & corpus
+  // Modales Strong's, storyline & corpus
   document.getElementById("btnCloseStrongsModal").addEventListener("click", () => {
     document.getElementById("strongsModal").classList.add("hidden");
   });
@@ -2503,6 +3001,7 @@
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") {
       document.getElementById("strongsModal")?.classList.add("hidden");
+      document.getElementById("storylineModal")?.classList.add("hidden");
       document.getElementById("corpusModal")?.classList.add("hidden");
       document.getElementById("lxVizModal")?.classList.add("hidden");
       document.getElementById("a11yPopover")?.classList.add("hidden");

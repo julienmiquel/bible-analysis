@@ -1,0 +1,929 @@
+{
+  "1": {
+    "book_id": 1,
+    "chapter_start": 1,
+    "chapter_end": 11,
+    "wiki_title_fr": "Livre de la Genèse",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_la_Gen%C3%A8se",
+    "extract": "Le Livre de la Genèse est le premier livre de la Bible. Ce texte est fondamental pour le judaïsme et le christianisme.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "2": {
+    "book_id": 1,
+    "chapter_start": 12,
+    "chapter_end": 50,
+    "wiki_title_fr": "Livre de la Genèse",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_la_Gen%C3%A8se",
+    "extract": "Le Livre de la Genèse est le premier livre de la Bible. Ce texte est fondamental pour le judaïsme et le christianisme.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "3": {
+    "book_id": 2,
+    "chapter_start": 1,
+    "chapter_end": 40,
+    "wiki_title_fr": "Livre de l'Exode",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_l'Exode",
+    "extract": "Le livre de l’Exode est le deuxième livre de la Bible et de l'Ancien Testament. Il raconte l'exode hors d'Égypte des Hébreux sous la conduite de Moïse, le don des Dix Commandements et les pérégrinations du peuple hébreu dans le désert du Sinaï en direction de la Terre promise. La moitié du livre est consacrée à l'énoncé de lois civiles et cultuelles. Son titre originel en hébreu est Shemot, littéralement « les Noms ».",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "4": {
+    "book_id": 3,
+    "chapter_start": 1,
+    "chapter_end": 27,
+    "wiki_title_fr": "Lévitique",
+    "url": "https://fr.wikipedia.org/wiki/L%C3%A9vitique",
+    "extract": "Le Lévitique est le troisième des cinq livres de la Torah (Pentateuque). Il doit son nom au terme « Lévite », désignant les membres de la tribu de Lévi, traditionnellement préposés au Temple et dont sont issus les prêtres (Cohanim). Il parle des devoirs sacerdotaux en Israël. Il met l'accent sur la sainteté de Dieu et le code selon lequel son peuple pouvait vivre pour devenir saint. Son but est d'enseigner les préceptes moraux et les rituels religieux de la loi de Moïse.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "5": {
+    "book_id": 4,
+    "chapter_start": 1,
+    "chapter_end": 36,
+    "wiki_title_fr": "Livre des Nombres",
+    "url": "https://fr.wikipedia.org/wiki/Livre_des_Nombres",
+    "extract": "Le Livre des Nombres est le quatrième livre de la Bible. Ce livre regroupe tous les éléments qui ont pris place entre la sortie d'Égypte et l'arrivée en terre promise.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "6": {
+    "book_id": 5,
+    "chapter_start": 1,
+    "chapter_end": 34,
+    "wiki_title_fr": "Deutéronome",
+    "url": "https://fr.wikipedia.org/wiki/Deut%C3%A9ronome",
+    "extract": "Le Deutéronome peut être lu comme le cinquième livre de la Bible hébraïque ou Ancien Testament et dernier de la Torah ou comme le premier livre de l'historiographie deutéronomiste. Il contient le récit des derniers discours de Moïse aux Israélites et le récit de sa mort, avant qu'ils n'entrent au pays de Canaan, sur l'autre rive du Jourdain.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "7": {
+    "book_id": 6,
+    "chapter_start": 1,
+    "chapter_end": 24,
+    "wiki_title_fr": "Livre de Josué",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Josu%C3%A9",
+    "extract": "Le Livre de Josué est le sixième livre de la Bible hébraïque ainsi que de l'Ancien Testament où il est le premier livre historique. Il fait suite au Pentateuque, qui se termine par la mort de Moïse aux portes de la terre promise. Le livre relate la conquête du pays de Canaan sous la direction de Josué, la destruction de leurs ennemis et la division du territoire entre les douze tribus d'Israël. Y figurent notamment l'épisode des « Trompettes de Jéricho » et la bataille où Josué arrête le soleil et la lune.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "8": {
+    "book_id": 7,
+    "chapter_start": 1,
+    "chapter_end": 21,
+    "wiki_title_fr": "Livre des Juges",
+    "url": "https://fr.wikipedia.org/wiki/Livre_des_Juges",
+    "extract": "Le Livre des Juges est l'un des livres de la Bible hébraïque. Il raconte la période de l'histoire des Hébreux entre la conquête du Pays de Canaan et l'apparition de la royauté. À cette époque, c'est sous la pression d'un danger et sur un mode défensif que les tribus d'Israël mettent à leur tête un chef militaire et politique valeureux, un « juge », envoyé par Yahvé pour guider les Hébreux face aux ennemis et aux divisions et les rétablir dans leurs croyances. On appelle donc cette époque celle des Juges (shofet).",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "9": {
+    "book_id": 8,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "Livre de Ruth",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Ruth",
+    "extract": "Le Livre de Ruth est un livre de la Bible hébraïque, classé parmi les livres historiques de l'Ancien Testament chrétien et parmi les livres des Ketouvim (Écrits) dans la tradition juive. Les Juifs le lisent généralement lors de la fête de Chavouot.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "10": {
+    "book_id": 9,
+    "chapter_start": 1,
+    "chapter_end": 31,
+    "wiki_title_fr": "Premier livre de Samuel",
+    "url": "https://fr.wikipedia.org/wiki/Premier_Livre_de_Samuel",
+    "extract": "Le Premier Livre de Samuel est un livre biblique qui fait partie des Livres des Prophètes (Nevi'im) dans la Bible hébraïque et des Livres historiques dans l'Ancien Testament chrétien. Le livre se concentre sur la vie de Samuel, consacré à YHWH par sa mère Hanna ; puis sur le règne tragique du premier roi d'Israël, Saül, choisi et oint par Samuel ; et enfin sur l'essentiel de la vie de David, dont la narration s'achève dans le Deuxième Livre de Samuel. Il couvre une période d'environ cent ans correspondant à peu près à la vie de Samuel.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "11": {
+    "book_id": 10,
+    "chapter_start": 1,
+    "chapter_end": 24,
+    "wiki_title_fr": "Deuxième livre de Samuel",
+    "url": "https://fr.wikipedia.org/wiki/Deuxi%C3%A8me_Livre_de_Samuel",
+    "extract": "Le Deuxième Livre de Samuel est un livre classé parmi les Prophètes dans le Tanakh et dans les Livres historiques de l'Ancien Testament chrétien. Il est entièrement consacré au règne de David, qui apparaît déjà dans le Premier Livre. David unifie les tribus d'Israël et choisit Jérusalem pour y déposer l'Arche d'alliance. L'épisode de David et Bethsabée figure au chapitre 11.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "12": {
+    "book_id": 11,
+    "chapter_start": 1,
+    "chapter_end": 22,
+    "wiki_title_fr": "Premier livre des Rois",
+    "url": "https://fr.wikipedia.org/wiki/Premier_Livre_des_Rois",
+    "extract": "Le Premier Livre des Rois est un livre de l'Ancien Testament classé parmi les livres des Prophètes dans le judaïsme et le christianisme. Avec le Deuxième Livre des Rois, il constituait à l'origine un ensemble, le Livre des Rois, qui a été divisé à l'époque de la Septante.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "13": {
+    "book_id": 12,
+    "chapter_start": 1,
+    "chapter_end": 25,
+    "wiki_title_fr": "Deuxième livre des Rois",
+    "url": "https://fr.wikipedia.org/wiki/Deuxi%C3%A8me_Livre_des_Rois",
+    "extract": "Le Deuxième Livre des Rois est un livre de l'Ancien Testament classé parmi les Livres des Prophètes dans la tradition juive et dans les livres historiques dans le christianisme. Il suit le Premier Livre des Rois, avec lequel il constituait, à l'origine un seul livre.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "14": {
+    "book_id": 13,
+    "chapter_start": 1,
+    "chapter_end": 29,
+    "wiki_title_fr": "Livres des Chroniques",
+    "url": "https://fr.wikipedia.org/wiki/Livres_des_Chroniques",
+    "extract": "Les Livres des Chroniques, דִּבְרֵי־הַיָּמִים Diḇrei Hayyāmîm, forment un livre du Tanakh, originellement rédigé aux alentours du IVe siècle av. J.-C. comme un seul livre. La division en deux parties est tardive, initialement dans la Septante puis, depuis la Vulgate dans les canons chrétiens et, finalement, à partir du XVe siècle, dans le texte hébreu. Ces deux livres s'intitulent dans la Septante Biblia tôn paraleipoménôn, et, dans la Vulgate, Paralipomenon qui Hebraice dicitur Dabreiamim id est Verba Dierum.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "15": {
+    "book_id": 14,
+    "chapter_start": 1,
+    "chapter_end": 36,
+    "wiki_title_fr": "Livres des Chroniques",
+    "url": "https://fr.wikipedia.org/wiki/Livres_des_Chroniques",
+    "extract": "Les Livres des Chroniques, דִּבְרֵי־הַיָּמִים Diḇrei Hayyāmîm, forment un livre du Tanakh, originellement rédigé aux alentours du IVe siècle av. J.-C. comme un seul livre. La division en deux parties est tardive, initialement dans la Septante puis, depuis la Vulgate dans les canons chrétiens et, finalement, à partir du XVe siècle, dans le texte hébreu. Ces deux livres s'intitulent dans la Septante Biblia tôn paraleipoménôn, et, dans la Vulgate, Paralipomenon qui Hebraice dicitur Dabreiamim id est Verba Dierum.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "16": {
+    "book_id": 15,
+    "chapter_start": 1,
+    "chapter_end": 10,
+    "wiki_title_fr": "Livre d'Esdras",
+    "url": "https://fr.wikipedia.org/wiki/Livre_d'Esdras",
+    "extract": "Le Livre d'Esdras est un livre de la Bible hébraïque et de l'Ancien Testament.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "17": {
+    "book_id": 16,
+    "chapter_start": 1,
+    "chapter_end": 13,
+    "wiki_title_fr": "Livre de Néhémie",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_N%C3%A9h%C3%A9mie",
+    "extract": "Le Livre de Néhémie est un livre de la Bible hébraïque et de l'Ancien Testament. Il est appelé ainsi dans les canons hébraïque et protestant et correspond à II Esdras dans le canon catholique.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "18": {
+    "book_id": 17,
+    "chapter_start": 1,
+    "chapter_end": 10,
+    "wiki_title_fr": "Livre d'Esther",
+    "url": "https://fr.wikipedia.org/wiki/Livre_d'Esther",
+    "extract": "Le livre ou rouleau d’Esther est le vingt-et-unième livre de la Bible hébraïque. Il fait partie des Ketouvim selon la tradition juive et des Livres historiques de l’Ancien Testament selon la tradition chrétienne.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "19": {
+    "book_id": 18,
+    "chapter_start": 1,
+    "chapter_end": 42,
+    "wiki_title_fr": "Livre de Job",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Job",
+    "extract": "Le Livre de Job est l'un des Livres du Tanakh et de l'Ancien Testament. Poème didactique écrit en prose, on considère généralement qu'il porte sur le problème du Mal.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "20": {
+    "book_id": 19,
+    "chapter_start": 1,
+    "chapter_end": 150,
+    "wiki_title_fr": "Livre des Psaumes",
+    "url": "https://fr.wikipedia.org/wiki/Livre_des_Psaumes",
+    "extract": "Le livre des Psaumes, aussi appelé Psautier, est un livre de la Bible. Il est le premier de la section des Ketouvim, selon le canon de la Bible hébraïque. Dans l’Ancien Testament des chrétiens, sa place a été variable. Elle s’est fixée au XIIIe siècle entre le Livre de Job et celui des Proverbes.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "21": {
+    "book_id": 20,
+    "chapter_start": 1,
+    "chapter_end": 31,
+    "wiki_title_fr": "Livre des Proverbes",
+    "url": "https://fr.wikipedia.org/wiki/Livre_des_Proverbes",
+    "extract": "Le livre des Proverbes est un livre des Ketouvim et des Livres poétiques de l'Ancien Testament. La tradition l'attribue entre autres au roi d'Israël Salomon.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "22": {
+    "book_id": 21,
+    "chapter_start": 1,
+    "chapter_end": 12,
+    "wiki_title_fr": "Ecclésiaste",
+    "url": "https://fr.wikipedia.org/wiki/Eccl%C3%A9siaste",
+    "extract": "L'Ecclésiaste ou le Qohélet est un livre de la Bible hébraïque et donc de l'Ancien Testament, faisant partie des Ketouvim, présent dans tous les canons bibliques.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "23": {
+    "book_id": 22,
+    "chapter_start": 1,
+    "chapter_end": 8,
+    "wiki_title_fr": "Cantique des cantiques",
+    "url": "https://fr.wikipedia.org/wiki/Cantique_des_cantiques",
+    "extract": "Le Cantique des cantiques, dit aussi Cantique de Salomon, est l'un des livres poétiques de la Bible hébraïque. Il revêt la forme d'une suite de poèmes, de chants d'amour alternés entre une femme et un homme, qui prennent à témoin d'autres personnes et des éléments de la nature.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "24": {
+    "book_id": 23,
+    "chapter_start": 1,
+    "chapter_end": 39,
+    "wiki_title_fr": "Livre d'Ésaïe",
+    "url": "https://fr.wikipedia.org/wiki/Livre_d'Isa%C3%AFe",
+    "extract": "Le Livre d'Isaïe, ou Livre d'Ésaïe, est un livre du Tanakh, qui aborde la déportation du peuple juif à Babylone, puis son retour et la reconstruction du Temple de Jérusalem sur l'ordre du roi achéménide Cyrus II. Isaïe est le premier des grands prophètes inclus dans les Nevi'im.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "25": {
+    "book_id": 23,
+    "chapter_start": 40,
+    "chapter_end": 55,
+    "wiki_title_fr": "Livre d'Ésaïe",
+    "url": "https://fr.wikipedia.org/wiki/Livre_d'Isa%C3%AFe",
+    "extract": "Le Livre d'Isaïe, ou Livre d'Ésaïe, est un livre du Tanakh, qui aborde la déportation du peuple juif à Babylone, puis son retour et la reconstruction du Temple de Jérusalem sur l'ordre du roi achéménide Cyrus II. Isaïe est le premier des grands prophètes inclus dans les Nevi'im.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "26": {
+    "book_id": 23,
+    "chapter_start": 56,
+    "chapter_end": 66,
+    "wiki_title_fr": "Livre d'Ésaïe",
+    "url": "https://fr.wikipedia.org/wiki/Livre_d'Isa%C3%AFe",
+    "extract": "Le Livre d'Isaïe, ou Livre d'Ésaïe, est un livre du Tanakh, qui aborde la déportation du peuple juif à Babylone, puis son retour et la reconstruction du Temple de Jérusalem sur l'ordre du roi achéménide Cyrus II. Isaïe est le premier des grands prophètes inclus dans les Nevi'im.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "27": {
+    "book_id": 24,
+    "chapter_start": 1,
+    "chapter_end": 52,
+    "wiki_title_fr": "Livre de Jérémie",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_J%C3%A9r%C3%A9mie",
+    "extract": "Le Livre de Jérémie est un livre de l'Ancien Testament (Tanakh), écrit selon la tradition juive par le prophète Jérémie sous la dictée directe de Dieu.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "28": {
+    "book_id": 25,
+    "chapter_start": 1,
+    "chapter_end": 5,
+    "wiki_title_fr": "Livre des Lamentations",
+    "url": "https://fr.wikipedia.org/wiki/Livre_des_Lamentations",
+    "extract": "Le Livre des Lamentations est un recueil de cinq kinot (élégies) pour la ville de Jérusalem détruite, décrivant les ravages de la guerre et de la faim mais aussi les questions adressées à un Dieu qui a non seulement laissé détruire sa cité d’élection mais y aurait pris part.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "29": {
+    "book_id": 26,
+    "chapter_start": 1,
+    "chapter_end": 48,
+    "wiki_title_fr": "Livre d'Ézéchiel",
+    "url": "https://fr.wikipedia.org/wiki/Livre_d'%C3%89z%C3%A9chiel",
+    "extract": "Le Livre d'Ézéchiel est un texte de l'Ancien Testament, écrit par le prophète Ézéchiel parmi les exilés de Babylonie. Les dates extrêmes donnent entre 593 av. J.-C. (1,2) et 571 av. J.-C. (29,17). Le livre contient des reproches et des menaces contre les Israélites avant le siège de Jérusalem, des oracles contre les nations, des consolations pour le peuple déporté, et l'annonce d'un rétablissement religieux et politique en terre d'Israël.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "30": {
+    "book_id": 27,
+    "chapter_start": 1,
+    "chapter_end": 12,
+    "wiki_title_fr": "Livre de Daniel",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Daniel",
+    "extract": "Le Livre de Daniel, écrit en hébreu et en araméen, fait partie de la Bible hébraïque et de la Bible chrétienne. Le texte de certaines Bibles chrétiennes contient une partie supplémentaire appelée partie deutérocanonique écrite en grec.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "31": {
+    "book_id": 28,
+    "chapter_start": 1,
+    "chapter_end": 14,
+    "wiki_title_fr": "Livre d'Osée",
+    "url": "https://fr.wikipedia.org/wiki/Livre_d'Os%C3%A9e",
+    "extract": "Le Livre d'Osée est un livre de la Bible hébraïque. Il fut probablement achevé entre 745 et 740 av J.-C.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "32": {
+    "book_id": 29,
+    "chapter_start": 1,
+    "chapter_end": 3,
+    "wiki_title_fr": "Livre de Joël",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Jo%C3%ABl",
+    "extract": "Le Livre de Joël est un passage du Tanakh. La Bible ne contient aucun élément biographique sur son auteur. La majorité des exégètes font remonter sa rédaction à une période comprise entre les Ve et IIIe siècles bien que certains exégètes aient pu envisager une rédaction préexilique.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "33": {
+    "book_id": 30,
+    "chapter_start": 1,
+    "chapter_end": 9,
+    "wiki_title_fr": "Livre d'Amos",
+    "url": "https://fr.wikipedia.org/wiki/Livre_d'Amos",
+    "extract": "Le livre d'Amos est un livre de la Bible hébraïque.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "34": {
+    "book_id": 31,
+    "chapter_start": 1,
+    "chapter_end": 1,
+    "wiki_title_fr": "Livre d'Abdias",
+    "url": "https://fr.wikipedia.org/wiki/Livre_d'Abdias",
+    "extract": "Le Livre d'Abdias ou d'Obadia est une prophétie concernant le jugement divin du royaume d'Édom, qui est condamné à la ruine, et la revanche que les fils d'Israël prendront sur ce royaume. Le texte se compose d'un seul chapitre, divisé en 21 versets, ce qui en fait le Livre le plus court de la Bible hébraïque.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "35": {
+    "book_id": 32,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "Livre de Jonas",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Jonas",
+    "extract": "Le Livre de Jonas est un récit du Tanakh, appelé Maftir Yonah, qui décrit un événement de la vie du prophète Jonas. Jonas est le cinquième des douze petits prophètes de la Bible.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "36": {
+    "book_id": 33,
+    "chapter_start": 1,
+    "chapter_end": 7,
+    "wiki_title_fr": "Livre de Michée",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Mich%C3%A9e",
+    "extract": "Le Livre de Michée est un Livre de l'Ancien Testament.\nLe prophète juif Michée a été chargé par Dieu de rétablir la paix et la justice en Israël.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "37": {
+    "book_id": 34,
+    "chapter_start": 1,
+    "chapter_end": 3,
+    "wiki_title_fr": "Livre de Nahum",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Nahum",
+    "extract": "Le Livre de Nahum ou Nahoum est un Livre de l'Ancien Testament.\nNahum est un prophète juif originaire de Galilée, selon Jérôme de Stridon. Il écrivit sans doute ses prophéties entre 642 et 606 av. J.-C.. Les exégètes situent Nahum entre 663 et 612. Ce texte est une prophétie qui s'adresse principalement à la ville de Ninive, capitale du puissant empire assyrien.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "38": {
+    "book_id": 35,
+    "chapter_start": 1,
+    "chapter_end": 3,
+    "wiki_title_fr": "Livre de Habacuc",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Habacuc",
+    "extract": "Le Livre d'Habacuc est un Livre de l'Ancien Testament.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "39": {
+    "book_id": 36,
+    "chapter_start": 1,
+    "chapter_end": 3,
+    "wiki_title_fr": "Livre de Sophonie",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Sophonie",
+    "extract": "Le Livre de Sophonie ou de Cephania est un Livre de la Bible hébraïque. Il date du VIe siècle avant l'ère chrétienne. Sophonie est un prophète qui vécut pendant le règne de Josias, roi de Juda.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "40": {
+    "book_id": 37,
+    "chapter_start": 1,
+    "chapter_end": 2,
+    "wiki_title_fr": "Livre d'Aggée",
+    "url": "https://fr.wikipedia.org/wiki/Livre_d'Agg%C3%A9e",
+    "extract": "Le Livre d'Aggée est un Livre de l'Ancien Testament.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "41": {
+    "book_id": 38,
+    "chapter_start": 1,
+    "chapter_end": 14,
+    "wiki_title_fr": "Livre de Zacharie",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Zacharie",
+    "extract": "Le Livre de Zacharie est un livre de la Bible hébraïque. Il est traditionnellement attribué à Zacharie, qui est un prophète qui vécut pendant le règne de Darius Ier, grand roi achéménide, durant le VIe siècle av. J.-C..",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "42": {
+    "book_id": 39,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "Livre de Malachie",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Malachie",
+    "extract": "Le Livre de Malachie est un livre de l'Ancien Testament.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "43": {
+    "book_id": 40,
+    "chapter_start": 1,
+    "chapter_end": 28,
+    "wiki_title_fr": "Évangile selon Matthieu",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89vangile_selon_Matthieu",
+    "extract": "L'Évangile selon Matthieu est le premier des quatre évangiles canoniques que contient le Nouveau Testament. Il est aussi le tout premier livre du Nouveau Testament, alors que l'historiographie moderne le date des années 80 et le définit comme ultérieur aux Épîtres de Paul et à l'Évangile selon Marc.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "44": {
+    "book_id": 41,
+    "chapter_start": 1,
+    "chapter_end": 16,
+    "wiki_title_fr": "Évangile selon Marc",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89vangile_selon_Marc",
+    "extract": "L'Évangile selon Marc est l'un des quatre Évangiles canoniques du Nouveau Testament. Il relate la prédication, la vie, la mort et la résurrection de Jésus de Nazareth selon le christianisme.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "45": {
+    "book_id": 42,
+    "chapter_start": 1,
+    "chapter_end": 24,
+    "wiki_title_fr": "Évangile selon Luc",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89vangile_selon_Luc",
+    "extract": "L'Évangile selon Luc est le troisième des quatre Évangiles canoniques. La tradition chrétienne lui attribue pour auteur le personnage appelé « Luc le bon médecin » dans certaines lettres de Paul de Tarse. Comme l'Évangile selon Marc, dont il tire 35 % de sa substance, et l'Évangile selon Matthieu, son texte se présente comme une biographie de Jésus de Nazareth. L'auteur, qui est également le rédacteur des Actes des Apôtres — livre qui forme la suite de son évangile et narre les débuts de la communauté chrétienne —, indique qu'il écrit « après s'être informé de tout » car plusieurs ouvrages ont déjà raconté cette histoire. L'évangile et les Actes sont dédiés à un certain « Théophile », commanditaire réel ou fictif.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "46": {
+    "book_id": 43,
+    "chapter_start": 1,
+    "chapter_end": 21,
+    "wiki_title_fr": "Évangile selon Jean",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89vangile_selon_Jean",
+    "extract": "L’Évangile selon Jean, dit aussi le quatrième Évangile, est le dernier des évangiles canoniques du Nouveau Testament.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "47": {
+    "book_id": 44,
+    "chapter_start": 1,
+    "chapter_end": 28,
+    "wiki_title_fr": "Actes des Apôtres",
+    "url": "https://fr.wikipedia.org/wiki/Actes_des_Ap%C3%B4tres",
+    "extract": "Le récit des Actes des Apôtres est le cinquième livre du Nouveau Testament. Ce texte, qui forme la seconde partie de l’œuvre dédiée « à Théophile », est attribué à Luc par la tradition chrétienne comme par les chercheurs modernes, la première partie étant l'Évangile selon Luc.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "48": {
+    "book_id": 45,
+    "chapter_start": 1,
+    "chapter_end": 16,
+    "wiki_title_fr": "Épître aux Romains",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89p%C3%AEtre_aux_Romains",
+    "extract": "L'Épître aux Romains est une lettre du Nouveau Testament envoyée par l'apôtre Paul à l'Église de Rome.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "49": {
+    "book_id": 46,
+    "chapter_start": 1,
+    "chapter_end": 16,
+    "wiki_title_fr": "Première épître aux Corinthiens",
+    "url": "https://fr.wikipedia.org/wiki/Premi%C3%A8re_%C3%A9p%C3%AEtre_aux_Corinthiens",
+    "extract": "La Première épître aux Corinthiens est un livre du Nouveau Testament.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "50": {
+    "book_id": 47,
+    "chapter_start": 1,
+    "chapter_end": 13,
+    "wiki_title_fr": "Deuxième épître aux Corinthiens",
+    "url": "https://fr.wikipedia.org/wiki/Deuxi%C3%A8me_%C3%A9p%C3%AEtre_aux_Corinthiens",
+    "extract": "La Deuxième épître aux Corinthiens, généralement abrégée en 2 Corinthiens ou 2 Cor., est un livre du Nouveau Testament. Elle est envoyée par l'apôtre Paul à l'Église de Corinthe. Elle comprend treize chapitres.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "51": {
+    "book_id": 48,
+    "chapter_start": 1,
+    "chapter_end": 6,
+    "wiki_title_fr": "Épître aux Galates",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89p%C3%AEtre_aux_Galates",
+    "extract": "L'Épître aux Galates est un livre du Nouveau Testament. Il s'agit d'une lettre envoyée par l'apôtre Paul aux Églises de Galatie. La date de rédaction est estimée entre 47 et 52 de notre ère, mais la plupart des historiens s'accordent sur une datation autour de 50/51, soit quinze ou vingt ans après la crucifixion de Jésus. Paul se qualifie lui-même comme « apôtre, non de la part des hommes ni par l'intermédiaire d'un homme, mais par Jésus-Christ et Dieu le Père qui l'a ressuscité des morts ».",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "52": {
+    "book_id": 49,
+    "chapter_start": 1,
+    "chapter_end": 6,
+    "wiki_title_fr": "Épître aux Éphésiens",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89p%C3%AEtre_aux_%C3%89ph%C3%A9siens",
+    "extract": "L'Épître aux Éphésiens est un livre du Nouveau Testament. Le texte est constitué d'une lettre attribuée à l'apôtre Paul et adressée à l'Église d'Éphèse.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "53": {
+    "book_id": 50,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "Épître aux Philippiens",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89p%C3%AEtre_aux_Philippiens",
+    "extract": "L'Épître aux Philippiens est un livre du Nouveau Testament. Les textes qui en sont tirés portent la mention Ph.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "54": {
+    "book_id": 51,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "Épître aux Colossiens",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89p%C3%AEtre_aux_Colossiens",
+    "extract": "L'Épître aux Colossiens est une épître paulinienne et un livre du Nouveau Testament. Selon la tradition chrétienne, cette lettre fut envoyée par l'apôtre Paul à l'Église de Colosses. La ville de Colosses a été détruite par un tremblement de terre au début de l'an 60.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "55": {
+    "book_id": 52,
+    "chapter_start": 1,
+    "chapter_end": 5,
+    "wiki_title_fr": "Première épître aux Thessaloniciens",
+    "url": "https://fr.wikipedia.org/wiki/Premi%C3%A8re_%C3%A9p%C3%AEtre_aux_Thessaloniciens",
+    "extract": "La Première épître aux Thessaloniciens est un livre du Nouveau Testament.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "56": {
+    "book_id": 53,
+    "chapter_start": 1,
+    "chapter_end": 3,
+    "wiki_title_fr": "Deuxième épître aux Thessaloniciens",
+    "url": "https://fr.wikipedia.org/wiki/Deuxi%C3%A8me_%C3%A9p%C3%AEtre_aux_Thessaloniciens",
+    "extract": "La Deuxième épître aux Thessaloniciens est un livre du Nouveau Testament attribué à Paul de Tarse mais dont l'auteur et la destination sont débattus. Il revêt une dimension eschatologique répondant au débat sur la parousie du Christ, le « jour du Jugement », qui agite une partie des communautés chrétiennes dès la seconde moitié du Ier siècle.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "57": {
+    "book_id": 54,
+    "chapter_start": 1,
+    "chapter_end": 6,
+    "wiki_title_fr": "Première épître à Timothée",
+    "url": "https://fr.wikipedia.org/wiki/Premi%C3%A8re_%C3%A9p%C3%AEtre_%C3%A0_Timoth%C3%A9e",
+    "extract": "La Première épître à Timothée est un livre du Nouveau Testament. Avec la deuxième épître à Timothée et l'épître à Tite, elle fait partie des trois « épîtres pastorales » ou « trito-pauliniennes », peut-être dues à des disciples tardifs de l'apôtre Paul.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "58": {
+    "book_id": 55,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "Deuxième épître à Timothée",
+    "url": "https://fr.wikipedia.org/wiki/Deuxi%C3%A8me_%C3%A9p%C3%AEtre_%C3%A0_Timoth%C3%A9e",
+    "extract": "La Deuxième épître à Timothée est un livre du Nouveau Testament, longtemps attribuée à l'apôtre Paul. Elle est adressée à son disciple Timothée.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "59": {
+    "book_id": 56,
+    "chapter_start": 1,
+    "chapter_end": 3,
+    "wiki_title_fr": "Épître à Tite",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89p%C3%AEtre_%C3%A0_Tite",
+    "extract": "L'Épître à Tite est un livre du Nouveau Testament. Elle est une des trois épîtres pastorales. Traditionnellement attribuée à l'apôtre Paul, elle lui serait cependant postérieure, et date sans doute de la troisième génération de chrétiens, à la fin du Ier siècle ou au début du IIe siècle. Son destinataire, Tite, fut un proche disciple de Paul, et le premier évêque de Crète. L'épître lui adresse d'ailleurs des recommandations pour l'organisation et la pérennité de la communauté chrétienne crétoise, et ce malgré les oppositions et les résistances auxquelles elle est confrontée.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "60": {
+    "book_id": 57,
+    "chapter_start": 1,
+    "chapter_end": 1,
+    "wiki_title_fr": "Épître à Philémon",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89p%C3%AEtre_%C3%A0_Phil%C3%A9mon",
+    "extract": "L'Épître à Philémon est un livre canonique du Nouveau Testament dont l’auteur est l'apôtre Paul de Tarse, surnommé l'« Apôtre des Gentils » dans la tradition chrétienne. C'est une brève lettre personnelle de Paul adressée à Philémon, un chrétien de Colosses et l'un de ses disciples.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "61": {
+    "book_id": 58,
+    "chapter_start": 1,
+    "chapter_end": 13,
+    "wiki_title_fr": "Épître aux Hébreux",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89p%C3%AEtre_aux_H%C3%A9breux",
+    "extract": "L’Épître aux Hébreux est un livre du Nouveau Testament rédigé en grec et intitulé « Πρὸς Ἑϐραίους ». Cette lettre est censée s'adresser à des « Hébreux » mais l'identité de ces destinataires offre matière à discussion, si tant est qu'il s'agisse d'une véritable lettre. Là n'est pas son seul paradoxe.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "62": {
+    "book_id": 59,
+    "chapter_start": 1,
+    "chapter_end": 5,
+    "wiki_title_fr": "Épître de Jacques",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89p%C3%AEtre_de_Jacques",
+    "extract": "L'Épître de Jacques est l'une des épîtres catholiques du Nouveau Testament.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "63": {
+    "book_id": 60,
+    "chapter_start": 1,
+    "chapter_end": 5,
+    "wiki_title_fr": "Première épître de Pierre",
+    "url": "https://fr.wikipedia.org/wiki/Premi%C3%A8re_%C3%A9p%C3%AEtre_de_Pierre",
+    "extract": "La Première épître de Pierre est un livre du Nouveau Testament rédigé en grec.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "64": {
+    "book_id": 61,
+    "chapter_start": 1,
+    "chapter_end": 3,
+    "wiki_title_fr": "Deuxième épître de Pierre",
+    "url": "https://fr.wikipedia.org/wiki/Deuxi%C3%A8me_%C3%A9p%C3%AEtre_de_Pierre",
+    "extract": "La deuxième épître de Pierre est un livre du Nouveau Testament. Elle est envoyée par « Simon Pierre, apôtre de Jésus-Christ » (1:1).",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "65": {
+    "book_id": 62,
+    "chapter_start": 1,
+    "chapter_end": 5,
+    "wiki_title_fr": "Première épître de Jean",
+    "url": "https://fr.wikipedia.org/wiki/Premi%C3%A8re_%C3%A9p%C3%AEtre_de_Jean",
+    "extract": "La Première épître de Jean est un livre du Nouveau Testament.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "66": {
+    "book_id": 63,
+    "chapter_start": 1,
+    "chapter_end": 1,
+    "wiki_title_fr": "Deuxième épître de Jean",
+    "url": "https://fr.wikipedia.org/wiki/Deuxi%C3%A8me_%C3%A9p%C3%AEtre_de_Jean",
+    "extract": "La Deuxième épître de Jean est un livre du Nouveau Testament.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "67": {
+    "book_id": 64,
+    "chapter_start": 1,
+    "chapter_end": 1,
+    "wiki_title_fr": "Troisième épître de Jean",
+    "url": "https://fr.wikipedia.org/wiki/Troisi%C3%A8me_%C3%A9p%C3%AEtre_de_Jean",
+    "extract": "La Troisième épître de Jean est un livre du Nouveau Testament.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "68": {
+    "book_id": 65,
+    "chapter_start": 1,
+    "chapter_end": 1,
+    "wiki_title_fr": "Épître de Jude",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89p%C3%AEtre_de_Jude",
+    "extract": "L'Épître de Jude est un livre du Nouveau Testament. Elle est envoyée par « Jude serviteur de Jésus-Christ et frère de Jacques », autrement dit Jude l'un des frères du Seigneur cités en Mc 6,3.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "69": {
+    "book_id": 66,
+    "chapter_start": 1,
+    "chapter_end": 22,
+    "wiki_title_fr": "Apocalypse",
+    "url": "https://fr.wikipedia.org/wiki/Apocalypse",
+    "extract": "L'Apocalypse est le dernier livre du Nouveau Testament. Son titre en grec ancien, Ἀποκάλυψις Ἰησοῦ Χριστοῦ / Apokálupsis Iêsoû Khristoû, vient du mot ἀποκάλυψις / apokálupsis, signifiant « dévoilement » ou, dans le vocabulaire religieux, « révélation ». Dans les pays de culture anglophone, il s'intitule Livre de la Révélation, ou Révélation de Jésus-Christ.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "70": {
+    "book_id": 101,
+    "chapter_start": 1,
+    "chapter_end": 14,
+    "wiki_title_fr": "Livre de Tobie",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Tobie",
+    "extract": "Le Livre de Tobie, parfois appelé Livre de Tobit, est un livre deutérocanonique de l'Ancien Testament. Ce livre relate l'histoire d'un jeune israélite de la tribu de Nephthali, nommé Tobie. C'est presque le même nom que celui de son père Tobit. Déporté à Ninive avec sa femme Anne, le père devient aveugle après avoir reçu de la fiente d'oiseau dans les yeux. Plus tard, devenu vieux, Tobit envoie son fils Tobie recouvrer une dette d'argent en Médie, auprès de leur parent Gabaël.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "71": {
+    "book_id": 102,
+    "chapter_start": 1,
+    "chapter_end": 16,
+    "wiki_title_fr": "Livre de Judith",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Judith",
+    "extract": "Le Livre de Judith est un livre deutérocanonique de l'Ancien Testament de la Bible. Il relate comment la belle et jeune veuve Judith écarte la menace d’une invasion babylonienne en décapitant le général ennemi Holopherne, et restaure du même coup la foi du peuple juif en la puissance salvatrice de son Dieu. Contenant des incohérences historiques et géographiques, ce texte est généralement considéré par les protestants comme un roman pieux et patriotique, mais l’Église catholique et l'Église orthodoxe qui l’ont admis dans le canon lui attribuent plus de valeur historique que le courant protestant.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "72": {
+    "book_id": 103,
+    "chapter_start": 1,
+    "chapter_end": 19,
+    "wiki_title_fr": "Livre de la Sagesse",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_la_Sagesse",
+    "extract": "Le Livre de la Sagesse, appelé en grec Sagesse de Salomon, est un livre qui figure dans l'Ancien Testament de l'Église catholique et de certaines Églises orthodoxes.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "73": {
+    "book_id": 104,
+    "chapter_start": 1,
+    "chapter_end": 51,
+    "wiki_title_fr": "Ecclésiastique (Siracide)",
+    "url": "https://fr.wikipedia.org/wiki/Eccl%C3%A9siastique_%28Siracide%29",
+    "extract": "Grand traité de sagesse pratique composé en hébreu vers 180 av. J.-C. par Jésus Ben Sira à Jérusalem, traduit en grec à Alexandrie, couvrant amitié, humilité, médecine et crainte de Dieu.",
+    "license_note": "Synthèse historique curée · Référence Wikipédia (CC BY-SA 4.0)"
+  },
+  "74": {
+    "book_id": 105,
+    "chapter_start": 1,
+    "chapter_end": 6,
+    "wiki_title_fr": "Livre de Baruch",
+    "url": "https://fr.wikipedia.org/wiki/Livre_de_Baruch",
+    "extract": "Le Livre de Baruch est le nom d'un livre deutérocanonique ou apocryphe de la Bible, attribué à Baruch ben Neria.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "75": {
+    "book_id": 106,
+    "chapter_start": 1,
+    "chapter_end": 16,
+    "wiki_title_fr": "Premier livre des Maccabées",
+    "url": "https://fr.wikipedia.org/wiki/Premier_Livre_des_Maccab%C3%A9es",
+    "extract": "Le premier Livre des Maccabées relate la révolte des Maccabées depuis le déclenchement de la révolte en Judée contre les souverains séleucides et jusqu’au règne de Jean Hyrcan Ier. Il couvre une période d’environ 40 ans entre 175 et 135 av. J.-C..",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "76": {
+    "book_id": 107,
+    "chapter_start": 1,
+    "chapter_end": 15,
+    "wiki_title_fr": "Deuxième livre des Maccabées",
+    "url": "https://fr.wikipedia.org/wiki/Deuxi%C3%A8me_Livre_des_Maccab%C3%A9es",
+    "extract": "Le Deuxième Livre des Maccabées est un livre deutérocanonique catholique et orthodoxe. Il relate la révolte des Maccabées. La période qu’il couvre est plus restreinte que celle du Premier livre des Maccabées : il s’ouvre sur les derniers jours de Séleucos IV et se conclut sur la défaite quinze ans plus tard du général Nicanor par Judas Maccabée, héros de l’ouvrage.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "77": {
+    "book_id": 108,
+    "chapter_start": 1,
+    "chapter_end": 9,
+    "wiki_title_fr": "Livre d'Esdras (grec)",
+    "url": "https://fr.wikipedia.org/wiki/Livre_d%27Esdras_%28grec%29",
+    "extract": "Version grecque parallèle de Chroniques–Esdras–Néhémie célèbre pour la joute de sagesse des trois gardes à la cour perse : « Au-dessus de tout triomphe la Vérité ».",
+    "license_note": "Synthèse historique curée · Référence Wikipédia (CC BY-SA 4.0)"
+  },
+  "78": {
+    "book_id": 109,
+    "chapter_start": 1,
+    "chapter_end": 7,
+    "wiki_title_fr": "Troisième livre des Maccabées",
+    "url": "https://fr.wikipedia.org/wiki/Troisi%C3%A8me_livre_des_Maccab%C3%A9es",
+    "extract": "Récit alexandrin mettant en scène la préservation miraculeuse des Juifs d'Égypte face à l'hostilité de Ptolémée IV Philopator.",
+    "license_note": "Synthèse historique curée · Référence Wikipédia (CC BY-SA 4.0)"
+  },
+  "79": {
+    "book_id": 110,
+    "chapter_start": 1,
+    "chapter_end": 18,
+    "wiki_title_fr": "Quatrième livre des Maccabées",
+    "url": "https://fr.wikipedia.org/wiki/Quatri%C3%A8me_livre_des_Maccab%C3%A9es",
+    "extract": "Discours philosophique en grec classique fusionnant l'idéal stoïcien de maîtrise des passions (apatheia) avec la fidélité des martyrs d'Israël.",
+    "license_note": "Synthèse historique curée · Référence Wikipédia (CC BY-SA 4.0)"
+  },
+  "80": {
+    "book_id": 111,
+    "chapter_start": 1,
+    "chapter_end": 1,
+    "wiki_title_fr": "Prière de Manassé",
+    "url": "https://fr.wikipedia.org/wiki/Pri%C3%A8re_de_Manass%C3%A9",
+    "extract": "La Prière de Manassé est un texte en koinè rattaché à l'Ancien Testament et souvent intégré au dernier chapitre du Deuxième livre des Chroniques, sans titre ni capitulation propre.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "81": {
+    "book_id": 112,
+    "chapter_start": 1,
+    "chapter_end": 1,
+    "wiki_title_fr": "Psaume 151",
+    "url": "https://fr.wikipedia.org/wiki/Psaume_151",
+    "extract": "Psaume autobiographique conservé dans la Septante (et en hébreu à Qumrân) célébrant l'humble appel du jeune berger David.",
+    "license_note": "Synthèse historique curée · Référence Wikipédia (CC BY-SA 4.0)"
+  },
+  "82": {
+    "book_id": 201,
+    "chapter_start": 1,
+    "chapter_end": 6,
+    "wiki_title_fr": "Pirkei Avot",
+    "url": "https://fr.wikipedia.org/wiki/Pirkei_Avot",
+    "extract": "Le traité Avot est le neuvième et avant-dernier de l’ordre Nezikin dans la Mishna. Seul traité à ne pas aborder des points de Loi juive, il comprend cinq chapitres d’apophtegmes et de réflexions à caractère majoritairement éthique, occupant dans la littérature rabbinique la même place que le Livre des Proverbes dans la Bible.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "83": {
+    "book_id": 202,
+    "chapter_start": 1,
+    "chapter_end": 5,
+    "wiki_title_fr": "Les Quatre Accords toltèques",
+    "url": "https://fr.wikipedia.org/wiki/Les_Quatre_Accords_tolt%C3%A8ques",
+    "extract": "Les Quatre Accords toltèques (1999) est la traduction en français de The Four Agreements, un livre portant sur le développement personnel publié en 1997 par l'auteur mexicain Miguel Ruiz. Celui-ci y partage les supposées règles de vie basées sur la culture toltèque, dont il se dit issu.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "84": {
+    "book_id": 203,
+    "chapter_start": 1,
+    "chapter_end": 3,
+    "wiki_title_fr": "Huehuetlahtolli",
+    "url": "https://fr.wikipedia.org/wiki/Huehuetlahtolli",
+    "extract": "Discours moraux traditionnels nahuas (« paroles des anciens ») recueillis au XVIe siècle, transmettant les valeurs de maîtrise de soi, de douceur et de solidarité civique.",
+    "license_note": "Synthèse historique curée · Référence Wikipédia (CC BY-SA 4.0)"
+  },
+  "85": {
+    "book_id": 204,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "Hésiode",
+    "url": "https://fr.wikipedia.org/wiki/H%C3%A9siode",
+    "extract": "Hésiode est un poète grec qui vécut à la fin du VIIIe ou au début du VIIe siècle av. J.-C..",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "86": {
+    "book_id": 205,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "Iliade",
+    "url": "https://fr.wikipedia.org/wiki/Iliade",
+    "extract": "L'Iliade est une épopée de la Grèce antique attribuée à l'aède Homère. Son titre dérive d'Ilion, l'autre nom de la ville de Troie. Elle relate un épisode de la légendaire guerre de Troie, centré sur la colère du héros Achille et ses conséquences destructrices.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "87": {
+    "book_id": 206,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "Odyssée",
+    "url": "https://fr.wikipedia.org/wiki/Odyss%C3%A9e",
+    "extract": "L'Odyssée est une épopée grecque antique attribuée à l’aède Homère, qui l'aurait composée après l'Iliade, vers la fin du VIIIe siècle av. J.-C. Comptant 12 109 hexamètres dactyliques, elle est considérée, avec l'Iliade, comme l'un des deux poèmes « fondateurs » de la culture grecque antique et comme l’un des plus grands chefs-d’œuvre de la littérature mondiale. Avec l'Iliade, elle fait partie d'un ensemble épique plus vaste appelé Cycle troyen dont seules ces deux œuvres ont été conservées jusqu'à nos jours.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "88": {
+    "book_id": 207,
+    "chapter_start": 1,
+    "chapter_end": 3,
+    "wiki_title_fr": "Apologie de Socrate",
+    "url": "https://fr.wikipedia.org/wiki/Apologie_de_Socrate",
+    "extract": "L’Apologie de Socrate est un dialogue socratique de Platon. Il retranscrit le procès de Socrate, qui a lieu en 399 av. J.-C. Il fait partie de la première tétralogie, avec l'Euthyphron, le Criton et le Phédon, qui raconte la fin de Socrate.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "89": {
+    "book_id": 208,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "La République (Platon)",
+    "url": "https://fr.wikipedia.org/wiki/La_R%C3%A9publique",
+    "extract": "La République est un des dialogues de Platon, qui porte principalement sur la vertu individuelle de justice et la justice dans la Cité.\nOn considère que ce dialogue fait partie du genre littéraire de l'utopie.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "90": {
+    "book_id": 209,
+    "chapter_start": 1,
+    "chapter_end": 3,
+    "wiki_title_fr": "Éthique à Nicomaque",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89thique_%C3%A0_Nicomaque",
+    "extract": "L’Éthique à Nicomaque est un ouvrage d'Aristote qui traite de l'éthique, de la politique et de l'économie.\nIl est, avec l’Éthique à Eudème et La Grande Morale, l'un des trois principaux livres exposant la philosophie morale d'Aristote.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "91": {
+    "book_id": 210,
+    "chapter_start": 1,
+    "chapter_end": 3,
+    "wiki_title_fr": "Épictète",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89pict%C3%A8te",
+    "extract": "Épictète est un philosophe de l’école stoïcienne.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "92": {
+    "book_id": 211,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "Pensées pour moi-même",
+    "url": "https://fr.wikipedia.org/wiki/Pens%C3%A9es_pour_moi-m%C3%AAme",
+    "extract": "Les Pensées pour moi-même, souvent simplement intitulé Pensées, est le titre d'une série de réflexions divisées en douze livres, rédigées en grec entre 170 et 180 par l'empereur Marc Aurèle qui régna de 161 à 180 apr. J.-C., et écrites au moins partiellement pendant ses campagnes militaires. Les Pensées n'étaient au départ qu'un journal, ne devant ni être publié ni révélé au public mais au contraire être détruit à la mort de l'auteur. N'étant destiné à être lu par quiconque sauf son auteur, le texte est adressé à Marc Aurèle lui-même. L'empereur s'y adresse de nombreux reproches, réexpose périodiquement les mêmes idées et s’impose des exercices afin, d'une part, de ne pas céder aux multiples tentations et facilités auxquelles il est exposé, et d'autre part de persévérer dans la voie de la philosophie qu'il considère comme la seule mesure de la valeur d'un homme.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "93": {
+    "book_id": 212,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "Tao Te King",
+    "url": "https://fr.wikipedia.org/wiki/Dao_de_jing",
+    "extract": "Le Dao de jing, parfois écrit Tao te king, est un ouvrage classique chinois qui, selon la tradition, fut écrit autour de 600 av. J.-C. par Lao Tseu, le sage fondateur du taoïsme, dont l'existence historique est toutefois incertaine. De nombreux chercheurs modernes penchent pour une pluralité d’auteurs et de sources, une transmission tout d’abord orale et une édition progressive. Les plus anciens fragments connus, découverts à Guodian, remontent à 300 av. J.-C. environ ; les premières versions complètes très semblables au texte actuel, provenant de Mawangdui, datent de la première moitié du IIe siècle av. J.-C.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "94": {
+    "book_id": 213,
+    "chapter_start": 1,
+    "chapter_end": 3,
+    "wiki_title_fr": "Entretiens de Confucius",
+    "url": "https://fr.wikipedia.org/wiki/Entretiens_de_Confucius",
+    "extract": "Les Entretiens de Confucius, aussi connus sous le nom d’Analectes, sont une compilation de discours de Confucius et de ses disciples ainsi que de discussions entre eux.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "95": {
+    "book_id": 214,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "Dhammapada",
+    "url": "https://fr.wikipedia.org/wiki/Dhammapada",
+    "extract": "Le Dhammapada, est l'un des textes du Tripitaka, le canon bouddhique pāli. Il fait partie du Khuddaka Nikāya. Il se compose de 423 brèves sentences portant sur les principaux points de l'enseignement du Bouddha Shakyamuni, réunis en vingt-six groupes. C'est un des textes les plus populaires et les plus connus du bouddhisme.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "96": {
+    "book_id": 215,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "Bhagavad-Gita",
+    "url": "https://fr.wikipedia.org/wiki/Bhagavad-G%C4%ABt%C4%81",
+    "extract": "La Bhagavad-Gita ou Bhagavadgita est la partie centrale du poème épique Mahabharata . Ce texte est un des écrits fondamentaux de l'hindouisme, souvent considéré comme un « abrégé de toute la doctrine védique ». La Bhagavad-Gita est composée de 18 chapitres et 700 shloka. Ce récit n'a cessé d'imprégner la pensée hindoue tout au long des siècles.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "97": {
+    "book_id": 216,
+    "chapter_start": 1,
+    "chapter_end": 4,
+    "wiki_title_fr": "Coran",
+    "url": "https://fr.wikipedia.org/wiki/Coran",
+    "extract": "Le Coran  est le texte sacré de l’islam. Pour les musulmans, il reprend mot pour mot la parole d'Allah (Dieu). Œuvre de l’Antiquité tardive, le Coran reste le premier et le plus ancien livre connu en arabe à ce jour. La tradition musulmane le présente comme le premier ouvrage en arabe clair, avec le caractère spécifique d’inimitabilité dans la beauté de sa structure et dans ses principes moraux et éthiques.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "98": {
+    "book_id": 217,
+    "chapter_start": 1,
+    "chapter_end": 2,
+    "wiki_title_fr": "Épopée de Gilgamesh",
+    "url": "https://fr.wikipedia.org/wiki/%C3%89pop%C3%A9e_de_Gilgamesh",
+    "extract": "L’Épopée de Gilgamesh est un récit épique de la Mésopotamie et l’une des œuvres littéraires les plus anciennes de l’humanité. La première version connue a été rédigée en akkadien dans la Babylonie du XVIIIe au XVIIe siècle av. J.-C. Écrite en caractères cunéiformes sur des tablettes d’argile, elle relate les aventures de Gilgamesh, roi d'Uruk, peut-être un personnage ayant une réalité historique, mais en tout cas une figure héroïque et aussi une des divinités infernales de la Mésopotamie ancienne.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "99": {
+    "book_id": 217,
+    "chapter_start": 3,
+    "chapter_end": 3,
+    "wiki_title_fr": "Enseignement de Ptahhotep",
+    "url": "https://fr.wikipedia.org/wiki/Enseignement_de_Ptahhotep",
+    "extract": "L'Enseignement de Ptahhotep est une œuvre littéraire héritée de l'Égypte antique probablement rédigée à la fin de la Première Période intermédiaire à l'époque de la XIe dynastie. Ce recueil de maximes et de préceptes éthiques est destiné en premier lieu à la caste des scribes, des fonctionnaires et des juges. Cet écrit appartient au genre littéraire des sagesses. Ce genre très prisé au Proche-Orient apparaît aussi dans la Bible à travers le livre des Proverbes ou le livre de la Sagesse.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "100": {
+    "book_id": 218,
+    "chapter_start": 1,
+    "chapter_end": 1,
+    "wiki_title_fr": "Essais (Montaigne)",
+    "url": "https://fr.wikipedia.org/wiki/Essais_(Montaigne)",
+    "extract": "Les Essais est l'œuvre majeure de Michel de Montaigne ; elle fut publiée pour la première fois en 1580. L’œuvre traite de nombre de sujets, sans ordre apparent : médecine, arts, livres, affaires domestiques, histoire ancienne, chevaux, maladie entre autres, auxquels Montaigne mêle des réflexions sur sa propre vie et sur l'Homme, le tout formant « un pêle-mêle où se confondent comme à plaisir les choses importantes et futiles, les côtés vite surannés et l’éternel. » Les Essais se composent de 3 tomes contenant en tout 107 chapitres.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "101": {
+    "book_id": 218,
+    "chapter_start": 2,
+    "chapter_end": 2,
+    "wiki_title_fr": "Pensées (Pascal)",
+    "url": "https://fr.wikipedia.org/wiki/Pens%C3%A9es_(Pascal)",
+    "extract": "Pensées, aussi appelé Pensées de Pascal, est une œuvre inachevée contenant une compilation d'écrits de Blaise Pascal. Les Pensées sont un ensemble de notes de Pascal, qui furent rassemblées à partir du classement effectué dans des papiers retrouvés après sa mort. Ces notes étaient principalement rédigées en vue d’une Apologie de la religion chrétienne, c'est-à-dire une défense de cette religion contre les libertins. La première publication du livre date de 1670 sous le titre Les Pensées de M. Pascal sur la religion et sur quelques autres sujets, qui ont été trouvées après sa mort parmy ses papiers.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "102": {
+    "book_id": 218,
+    "chapter_start": 3,
+    "chapter_end": 3,
+    "wiki_title_fr": "Emmanuel Kant",
+    "url": "https://fr.wikipedia.org/wiki/Emmanuel_Kant",
+    "extract": "Emmanuel Kant, né le 22 avril 1724 à Königsberg en Prusse, et mort le 12 février 1804 dans cette même ville, est un philosophe prussien, fondateur du criticisme et de l’idéalisme transcendantal.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  },
+  "103": {
+    "book_id": 218,
+    "chapter_start": 4,
+    "chapter_end": 4,
+    "wiki_title_fr": "Friedrich Nietzsche",
+    "url": "https://fr.wikipedia.org/wiki/Friedrich_Nietzsche",
+    "extract": "Friedrich Nietzsche, né le 15 octobre 1844 à Röcken en Prusse et mort le 25 août 1900 à Weimar en Saxe-Weimar-Eisenach, est un philosophe, philologue, critique culturel, compositeur, poète, et écrivain allemand dont l'œuvre a exercé une profonde influence sur l'histoire intellectuelle contemporaine.",
+    "license_note": "Wikipédia (CC BY-SA 4.0)"
+  }
+}

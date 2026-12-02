@@ -19,6 +19,18 @@ from pathlib import Path
 from typing import Any
 
 from bible_analysis.canon import BOOK_CATEGORIES
+from bible_analysis.context_transposer import transpose_verse_to_2026
+from bible_analysis.historical_data import (
+    ERAS,
+    ERAS_BY_SLUG,
+    HISTORICAL_CONTEXT_SPECS,
+    MODERN_PROFILES_2026,
+    MODERN_PROFILES_BY_ID,
+    POLAR_AXES,
+    REGIONS,
+    REGIONS_BY_SLUG,
+    find_context_spec_for,
+)
 from bible_analysis.morphology import unpack_verse_tokens
 from bible_analysis.prisms import (
     PRISMS,
@@ -79,6 +91,8 @@ class FilterSpec:
     persona_scope: str = "propos"  # "propos" | "spoken" | "authored" | "mentioned"
     domain_id: str | None = None
     tradition: str = "all"
+    era_slug: str | None = None
+    region_slug: str | None = None
 
     def has_verse_filter(self) -> bool:
         """Indique si un sous-ensemble de versets est filtré."""
@@ -88,6 +102,8 @@ class FilterSpec:
             or self.book_id is not None
             or bool(self.persona_id)
             or (self.tradition not in ("", "all"))
+            or bool(self.era_slug)
+            or bool(self.region_slug)
         )
 
 
@@ -129,7 +145,8 @@ def _filtered_verse_sql(flt: FilterSpec) -> tuple[str, list[Any]]:
     """Construit la sous-requête SQL des verse_id correspondant aux filtres actifs."""
     has_trad = flt.tradition not in ("", "all")
     has_testament = flt.testament not in ("", "all")
-    if not has_trad and not has_testament and not flt.category:
+    has_ctx = bool(flt.era_slug) or bool(flt.region_slug)
+    if not has_trad and not has_testament and not flt.category and not has_ctx:
         if flt.book_id is None and not flt.persona_id:
             return "SELECT verse_id FROM verses", []
         if flt.book_id is None and flt.persona_id:
@@ -166,6 +183,21 @@ def _filtered_verse_sql(flt: FilterSpec) -> tuple[str, list[Any]]:
     if flt.book_id is not None:
         wheres.append("v.book_id = ?")
         params.append(int(flt.book_id))
+    if has_ctx:
+        matching_specs = [
+            s
+            for s in HISTORICAL_CONTEXT_SPECS
+            if (not flt.era_slug or s.era_slug == flt.era_slug)
+            and (not flt.region_slug or s.region_slug == flt.region_slug)
+        ]
+        if not matching_specs:
+            wheres.append("1 = 0")
+        else:
+            clauses: list[str] = []
+            for s in matching_specs:
+                clauses.append("(v.book_id = ? AND v.chapter BETWEEN ? AND ?)")
+                params.extend([s.book_id, s.chapter_start, s.chapter_end])
+            wheres.append(f"({' OR '.join(clauses)})")
 
     if flt.persona_id:
         if flt.persona_scope == "propos":
@@ -205,6 +237,10 @@ class BibleRepository:
         self._embedding_space_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
         self._verse_umap_cache: dict[str, Any] | None = None
         self._verses_umap_resp_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
+        self._verse_pure_cache: dict[str, Any] | None = None
+        self._verses_pure_resp_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
+        self._modern_vecs_cache: dict[str, tuple[list[float], list[float]]] | None = None
+        self._polar_axes_cache: list[dict[str, Any]] | None = None
 
     def _get_verse_bc_and_books(
         self,
@@ -278,7 +314,7 @@ class BibleRepository:
         flt: FilterSpec,
     ) -> tuple[list[int], int, list[tuple[int, int]]] | None:
         """Résout un filtre portant uniquement sur les livres en (book_ids, verse_count, intervalles verse_id)."""
-        if flt.persona_id or not flt.has_verse_filter():
+        if flt.persona_id or flt.era_slug or flt.region_slug or not flt.has_verse_filter():
             return None
         joins = ["FROM books b"]
         wheres: list[str] = []
@@ -527,6 +563,79 @@ class BibleRepository:
             "total_traditions": len(traditions),
             "canon_standard": "MT-TR-66",
         }
+        modern_profiles_2026: list[dict[str, Any]] = []
+        try:
+            modern_profiles_2026 = [
+                dict(r)
+                for r in conn.execute(
+                    """
+                    SELECT profile_id, sort_order, flag_emoji, label_fr, label_es, label_el, label_en,
+                           society_summary_fr, key_tensions_fr, institutions_fr
+                    FROM modern_contexts_2026
+                    ORDER BY sort_order ASC
+                    """
+                ).fetchall()
+            ]
+        except sqlite3.OperationalError:
+            modern_profiles_2026 = []
+        if not modern_profiles_2026:
+            modern_profiles_2026 = [
+                {
+                    "profile_id": m.profile_id,
+                    "sort_order": m.sort_order,
+                    "flag_emoji": m.flag_emoji,
+                    "label_fr": m.label_fr,
+                    "label_es": m.label_es,
+                    "label_el": m.label_el,
+                    "label_en": m.label_en,
+                    "society_summary_fr": m.society_summary_fr,
+                    "key_tensions_fr": m.key_tensions_fr,
+                    "institutions_fr": m.institutions_fr,
+                }
+                for m in MODERN_PROFILES_2026
+            ]
+
+        eras_payload = [
+            {
+                "era_slug": e.era_slug,
+                "era_idx": e.era_idx,
+                "color_hex": e.color_hex,
+                "date_range_str": e.date_range_str,
+                "label_fr": e.label_fr,
+                "label_es": e.label_es,
+                "label_el": e.label_el,
+                "label_en": e.label_en,
+            }
+            for e in ERAS
+        ]
+        regions_payload = [
+            {
+                "region_slug": r.region_slug,
+                "region_idx": r.region_idx,
+                "color_hex": r.color_hex,
+                "center_lat": r.center_lat,
+                "center_lon": r.center_lon,
+                "label_fr": r.label_fr,
+                "label_es": r.label_es,
+                "label_el": r.label_el,
+                "label_en": r.label_en,
+            }
+            for r in REGIONS
+        ]
+        polar_axes_payload = [
+            {
+                "axis_key": a.axis_key,
+                "sort_order": a.sort_order,
+                "label_fr": a.label_fr,
+                "label_es": a.label_es,
+                "label_el": a.label_el,
+                "label_en": a.label_en,
+                "pole_neg_fr": a.pole_neg_fr,
+                "pole_pos_fr": a.pole_pos_fr,
+            }
+            for a in POLAR_AXES
+        ]
+
         payload = {
             "languages": languages,
             "books": books,
@@ -535,6 +644,10 @@ class BibleRepository:
             "traditions": traditions,
             "book_traditions": book_traditions,
             "book_categories": {**BOOK_CATEGORIES, **EXTENDED_BOOK_CATEGORIES},
+            "eras": eras_payload,
+            "regions": regions_payload,
+            "modern_profiles_2026": modern_profiles_2026,
+            "polar_axes": polar_axes_payload,
             "stats": stats,
         }
         with self._lock:
@@ -1084,6 +1197,579 @@ class BibleRepository:
             "verses": self._hydrate_verses(conn, verse_rows, langs),
         }
 
+    def _get_hist_ctx_row(self, conn: sqlite3.Connection, book_id: int, chapter: int = 1) -> dict[str, Any]:
+        """Retourne la fiche de contexte historique/géographique (sans blobs binaires)."""
+        row = None
+        try:
+            row = conn.execute(
+                """
+                SELECT context_id, book_id, chapter_start, chapter_end, era_slug,
+                       era_label_fr, era_label_es, era_label_el, era_label_en,
+                       date_start, date_end, region_slug, place_label_fr, place_label_en,
+                       latitude, longitude, political_regime_fr, audience_fr,
+                       historical_crisis_fr, wiki_title_fr, wiki_url_fr, wiki_extract_fr, license_note
+                FROM historical_contexts
+                WHERE book_id = ? AND chapter_start <= ? AND chapter_end >= ?
+                ORDER BY (chapter_end - chapter_start) ASC
+                LIMIT 1
+                """,
+                [int(book_id), int(chapter), int(chapter)],
+            ).fetchone()
+            if row is None:
+                row = conn.execute(
+                    """
+                    SELECT context_id, book_id, chapter_start, chapter_end, era_slug,
+                           era_label_fr, era_label_es, era_label_el, era_label_en,
+                           date_start, date_end, region_slug, place_label_fr, place_label_en,
+                           latitude, longitude, political_regime_fr, audience_fr,
+                           historical_crisis_fr, wiki_title_fr, wiki_url_fr, wiki_extract_fr, license_note
+                    FROM historical_contexts
+                    WHERE book_id = ?
+                    ORDER BY chapter_start ASC
+                    LIMIT 1
+                    """,
+                    [int(book_id)],
+                ).fetchone()
+        except sqlite3.OperationalError:
+            row = None
+
+        if row is not None:
+            d = dict(row)
+        else:
+            spec = find_context_spec_for(int(book_id), int(chapter))
+            if spec is None:
+                spec = HISTORICAL_CONTEXT_SPECS[0]
+            era = ERAS_BY_SLUG[spec.era_slug]
+            d = {
+                "context_id": spec.context_id,
+                "book_id": spec.book_id,
+                "chapter_start": spec.chapter_start,
+                "chapter_end": spec.chapter_end,
+                "era_slug": spec.era_slug,
+                "era_label_fr": era.label_fr,
+                "era_label_es": era.label_es,
+                "era_label_el": era.label_el,
+                "era_label_en": era.label_en,
+                "date_start": spec.date_start,
+                "date_end": spec.date_end,
+                "region_slug": spec.region_slug,
+                "place_label_fr": spec.place_label_fr,
+                "place_label_en": spec.place_label_en,
+                "latitude": spec.latitude,
+                "longitude": spec.longitude,
+                "political_regime_fr": spec.political_regime_fr,
+                "audience_fr": spec.audience_fr,
+                "historical_crisis_fr": spec.historical_crisis_fr,
+                "wiki_title_fr": spec.wiki_title_fr,
+                "wiki_url_fr": f"https://fr.wikipedia.org/wiki/{spec.wiki_title_fr.replace(' ', '_')}",
+                "wiki_extract_fr": spec.fallback_extract_fr,
+                "license_note": "Synthèse historique curée · Référence Wikipédia (CC BY-SA 4.0)",
+            }
+
+        era_obj = ERAS_BY_SLUG.get(str(d.get("era_slug") or ""))
+        reg_obj = REGIONS_BY_SLUG.get(str(d.get("region_slug") or ""))
+        d["era_color"] = era_obj.color_hex if era_obj else "#475569"
+        d["date_range_str"] = era_obj.date_range_str if era_obj else f"{d['date_start']}–{d['date_end']}"
+        d["region_label_fr"] = reg_obj.label_fr if reg_obj else str(d.get("region_slug") or "")
+        d["region_color"] = reg_obj.color_hex if reg_obj else "#0284c7"
+        return d
+
+    def _get_modern_profile_vecs(self, conn: sqlite3.Connection) -> dict[str, tuple[list[float], list[float]]]:
+        """Charge les vecteurs 256D et 64D des profils 2026."""
+        with self._lock:
+            if self._modern_vecs_cache is not None:
+                return self._modern_vecs_cache
+        out: dict[str, tuple[list[float], list[float]]] = {}
+        try:
+            for r in conn.execute("SELECT profile_id, vec_256_q8, vec_64_q8 FROM modern_contexts_2026"):
+                b256 = bytes(r["vec_256_q8"])
+                b64 = bytes(r["vec_64_q8"])
+                v256 = list(struct.unpack(f"{len(b256)}b", b256)) if b256 else []
+                v64 = list(struct.unpack(f"{len(b64)}b", b64)) if b64 else []
+                n256 = math.sqrt(sum(x * x for x in v256)) or 1.0
+                n64 = math.sqrt(sum(x * x for x in v64)) or 1.0
+                out[str(r["profile_id"])] = (
+                    [x / n256 for x in v256],
+                    [x / n64 for x in v64],
+                )
+        except sqlite3.OperationalError:
+            out = {}
+        with self._lock:
+            self._modern_vecs_cache = out
+        return out
+
+    def _get_polar_axes_store(self, conn: sqlite3.Connection) -> list[dict[str, Any]]:
+        """Charge et met en cache les 12 axes axiomatiques avec vecteurs unitaires."""
+        with self._lock:
+            if self._polar_axes_cache is not None:
+                return self._polar_axes_cache
+        axes_out: list[dict[str, Any]] = []
+        try:
+            for r in conn.execute("SELECT * FROM polar_axes_embeddings ORDER BY sort_order ASC"):
+                b256 = bytes(r["vec_256_q8"])
+                b64 = bytes(r["vec_64_q8"])
+                v256 = list(struct.unpack(f"{len(b256)}b", b256)) if b256 else []
+                v64 = list(struct.unpack(f"{len(b64)}b", b64)) if b64 else []
+                n256 = math.sqrt(sum(x * x for x in v256)) or 1.0
+                n64 = math.sqrt(sum(x * x for x in v64)) or 1.0
+                axes_out.append({
+                    "axis_key": str(r["axis_key"]),
+                    "sort_order": int(r["sort_order"]),
+                    "label_fr": str(r["label_fr"]),
+                    "label_es": str(r["label_es"]),
+                    "label_el": str(r["label_el"]),
+                    "label_en": str(r["label_en"]),
+                    "pole_neg_fr": str(r["pole_neg_fr"]),
+                    "pole_pos_fr": str(r["pole_pos_fr"]),
+                    "u256": [x / n256 for x in v256],
+                    "u64": [x / n64 for x in v64],
+                })
+        except sqlite3.OperationalError:
+            axes_out = []
+        with self._lock:
+            self._polar_axes_cache = axes_out
+        return axes_out
+
+    def _attach_context_and_2026(
+        self,
+        conn: sqlite3.Connection,
+        verses_list: list[dict[str, Any]],
+        modern_profile: str = "",
+        hist_ctx_override: dict[str, Any] | None = None,
+    ) -> None:
+        """Attache ctx_load_pct et, si demandé, la lecture actualisée 2026 (transpose_verse_to_2026)."""
+        if not verses_list:
+            return
+        vids = [int(v["verse_id"]) for v in verses_list]
+        vph = ",".join("?" for _ in vids)
+        pure_map: dict[int, tuple[int, bytes]] = {}
+        try:
+            for vid_r, load_u8, blob in conn.execute(
+                f"SELECT verse_id, ctx_load_u8, vec_pure_q8 FROM verse_umap_pure WHERE verse_id IN ({vph})",
+                vids,
+            ):
+                pure_map[int(vid_r)] = (int(load_u8), bytes(blob))
+        except sqlite3.OperationalError:
+            pure_map = {}
+
+        m_vecs = self._get_modern_profile_vecs(conn) if modern_profile else {}
+        m_u64 = m_vecs.get(modern_profile, ([], []))[1] if modern_profile else []
+        eff_profile = modern_profile if modern_profile in MODERN_PROFILES_BY_ID else ""
+
+        ctx_cache: dict[tuple[int, int], dict[str, Any]] = {}
+        for v in verses_list:
+            vid = int(v["verse_id"])
+            load_u8, p_blob = pure_map.get(vid, (96, b""))
+            ctx_load_pct = round(100.0 * load_u8 / 255.0, 1)
+            v["ctx_load_pct"] = ctx_load_pct
+
+            if eff_profile:
+                res_pct = 62.0
+                if p_blob and m_u64 and len(p_blob) == len(m_u64):
+                    pv = struct.unpack(f"{len(p_blob)}b", p_blob)
+                    p_norm = math.sqrt(sum(x * x for x in pv)) or 1.0
+                    cos = sum((pv[i] / p_norm) * m_u64[i] for i in range(len(m_u64)))
+                    res_pct = round(max(15.0, min(98.5, 56.0 + 78.0 * cos)), 1)
+                elif eff_profile == "neutral_2026":
+                    res_pct = round(max(20.0, min(98.5, 100.0 - ctx_load_pct * 0.55)), 1)
+
+                bc = (int(v["book_id"]), int(v["chapter"]))
+                if hist_ctx_override is not None and (hist_ctx_override.get("book_id") == bc[0]):
+                    hctx = hist_ctx_override
+                else:
+                    if bc not in ctx_cache:
+                        ctx_cache[bc] = self._get_hist_ctx_row(conn, bc[0], bc[1])
+                    hctx = ctx_cache[bc]
+                v["actualized"] = transpose_verse_to_2026(
+                    usfm_ref=str(v.get("usfm_ref") or ""),
+                    texts=v.get("texts") or {},
+                    hist_ctx=hctx,
+                    profile_id=eff_profile,
+                    ctx_load_pct=ctx_load_pct,
+                    resonance_2026_pct=res_pct,
+                )
+
+    def get_historical_context(self, book_id: int, chapter: int = 1) -> dict[str, Any]:
+        """Retourne le contexte Wikipédia/historique complet + convergences & oppositions d'un chapitre."""
+        conn = self._conn()
+        ctx = self._get_hist_ctx_row(conn, book_id=book_id, chapter=chapter)
+        book_row = conn.execute("SELECT * FROM books WHERE book_id = ?", [int(book_id)]).fetchone()
+        book_dict = dict(book_row) if book_row else {"book_id": int(book_id), "name_fr": f"Livre {book_id}"}
+
+        convergent_chapters: list[dict[str, Any]] = []
+        opposing_targets: list[dict[str, Any]] = []
+        axis_map = {a.axis_key: a.label_fr for a in POLAR_AXES}
+
+        try:
+            ce_src_id = f"{int(book_id)}:{int(chapter)}"
+            rows = conn.execute(
+                """
+                SELECT dst_type, dst_id, relation_kind, rank, raw_sim, pure_sim, polarity, axis_key
+                FROM cross_context_links
+                WHERE src_type = 'chapter' AND src_id = ?
+                ORDER BY relation_kind ASC, rank ASC
+                """,
+                [ce_src_id],
+            ).fetchall()
+            if not rows:
+                rows = conn.execute(
+                    """
+                    SELECT dst_type, dst_id, relation_kind, rank, raw_sim, pure_sim, polarity, axis_key
+                    FROM cross_context_links
+                    WHERE src_type = 'book' AND src_id = ?
+                    ORDER BY relation_kind ASC, rank ASC
+                    """,
+                    [str(int(book_id))],
+                ).fetchall()
+
+            for lr in rows:
+                dt = str(lr["dst_type"])
+                did = str(lr["dst_id"])
+                ce = conn.execute(
+                    "SELECT label_fr, label_en, book_id, chapter, domain_id FROM concept_embeddings WHERE entity_type = ? AND entity_id = ?",
+                    [dt, did],
+                ).fetchone()
+                dbid = int(ce["book_id"]) if ce else (int(did.split(":")[0]) if ":" in did and did.split(":")[0].isdigit() else int(book_id))
+                dch = int(ce["chapter"]) if ce else (int(did.split(":")[1]) if ":" in did and did.split(":")[1].isdigit() else 1)
+                d_ctx = self._get_hist_ctx_row(conn, dbid, max(1, dch)) if dbid > 0 else None
+                preview = ""
+                if dt in ("chapter", "book") and dbid > 0:
+                    pr = conn.execute(
+                        "SELECT vt.text FROM verses v JOIN verse_texts vt ON vt.verse_id = v.verse_id "
+                        "WHERE v.book_id = ? AND v.chapter = ? AND vt.lang_code IN ('fr','en') "
+                        "ORDER BY v.verse ASC, (vt.lang_code='fr') DESC LIMIT 1",
+                        [dbid, max(1, dch)],
+                    ).fetchone()
+                    if pr:
+                        preview = str(pr[0])[:160]
+
+                item = {
+                    "entity_type": dt,
+                    "entity_id": did,
+                    "label_fr": str(ce["label_fr"]) if ce else did,
+                    "book_id": dbid,
+                    "chapter": dch,
+                    "raw_sim": round(float(lr["raw_sim"]), 4),
+                    "pure_sim": round(float(lr["pure_sim"]), 4),
+                    "polarity": round(float(lr["polarity"]), 4),
+                    "axis_key": str(lr["axis_key"]),
+                    "axis_label_fr": axis_map.get(str(lr["axis_key"]), str(lr["axis_key"])),
+                    "era_label_fr": d_ctx["era_label_fr"] if d_ctx else "",
+                    "place_label_fr": d_ctx["place_label_fr"] if d_ctx else "",
+                    "date_start": d_ctx["date_start"] if d_ctx else 0,
+                    "date_end": d_ctx["date_end"] if d_ctx else 0,
+                    "preview_fr": preview,
+                }
+                if lr["relation_kind"] == "convergence" and len(convergent_chapters) < 6:
+                    convergent_chapters.append(item)
+                elif lr["relation_kind"] == "opposition" and len(opposing_targets) < 5:
+                    opposing_targets.append(item)
+        except sqlite3.OperationalError:
+            pass
+
+        return {
+            "book": book_dict,
+            "chapter": int(chapter),
+            "historical_context": ctx,
+            "convergent_chapters": convergent_chapters,
+            "opposing_targets": opposing_targets,
+        }
+
+    def get_topic_storyline(
+        self,
+        topic_id: int,
+        flt: FilterSpec,
+        langs: list[str],
+        modern_profile: str = "",
+    ) -> dict[str, Any] | None:
+        """Décompose un concept en anatomie fonctionnelle, récit chrono-géographique et noyau invariant vs situé."""
+        conn = self._conn()
+        trow = conn.execute(
+            """
+            SELECT t.*, md.name_fr AS domain_name_fr, md.name_es AS domain_name_es,
+                   md.name_el AS domain_name_el, md.name_en AS domain_name_en,
+                   md.color_hex
+            FROM topics t
+            JOIN macro_domains md ON md.domain_id = t.domain_id
+            WHERE t.topic_id = ?
+            """,
+            [int(topic_id)],
+        ).fetchone()
+        if trow is None:
+            return None
+
+        # 1. Anatomie fonctionnelle (fondation, pratique, accomplissement, tensions)
+        anatomy: dict[str, list[dict[str, Any]]] = {
+            "foundations": [],
+            "practices": [],
+            "fulfillments": [],
+            "tensions": [],
+        }
+        edges = conn.execute(
+            """
+            SELECT
+                CASE WHEN e.topic_a = ? THEN e.topic_b ELSE e.topic_a END AS other_id,
+                e.shared_verses, e.jaccard, e.pmi, e.relation_type, e.rationale_fr,
+                t.label_fr, t.label_es, t.label_el, t.label_en, t.domain_id, md.color_hex
+            FROM topic_edges_global e
+            JOIN topics t ON t.topic_id = CASE WHEN e.topic_a = ? THEN e.topic_b ELSE e.topic_a END
+            JOIN macro_domains md ON md.domain_id = t.domain_id
+            WHERE e.topic_a = ? OR e.topic_b = ?
+            ORDER BY (e.relation_type != '') DESC, e.shared_verses DESC
+            LIMIT 28
+            """,
+            [topic_id, topic_id, topic_id, topic_id],
+        ).fetchall()
+
+        seen_anat_ids: set[int] = set()
+        for er in edges:
+            oid = int(er["other_id"])
+            if oid in seen_anat_ids:
+                continue
+            seen_anat_ids.add(oid)
+            rtype = str(er["relation_type"] or "").lower()
+            dom = str(er["domain_id"] or "").lower()
+            entry = {
+                "topic_id": oid,
+                "label_fr": str(er["label_fr"]),
+                "label_es": str(er["label_es"]),
+                "label_el": str(er["label_el"]),
+                "label_en": str(er["label_en"]),
+                "domain_id": dom,
+                "color_hex": str(er["color_hex"]),
+                "relation_type": str(er["relation_type"] or "co-occurrence"),
+                "rationale_fr": str(er["rationale_fr"] or ""),
+                "shared_verse_count": int(er["shared_verses"]),
+            }
+            if any(k in rtype for k in ("oppos", "tension", "contrast", "paradox")):
+                anatomy["tensions"].append(entry)
+            elif any(k in rtype for k in ("pratiq", "ethiq", "implic", "discipl", "acte")):
+                anatomy["practices"].append(entry)
+            elif any(k in rtype for k in ("accompli", "synthes", "promess", "esper", "final", "consequ")):
+                anatomy["fulfillments"].append(entry)
+            elif any(k in rtype for k in ("fonde", "caus", "sourc", "prerequis", "orig")) or dom in ("alliance", "creation", "loi"):
+                anatomy["foundations"].append(entry)
+            else:
+                # Répartit proprement les co-occurrences non typées sans doublon
+                if len(anatomy["foundations"]) < 4:
+                    anatomy["foundations"].append(entry)
+                elif len(anatomy["practices"]) < 4:
+                    anatomy["practices"].append(entry)
+                else:
+                    anatomy["fulfillments"].append(entry)
+
+        # Oppositions vectorielles précalculées (cross_context_links)
+        axis_map = {a.axis_key: a.label_fr for a in POLAR_AXES}
+        try:
+            for lr in conn.execute(
+                """
+                SELECT cc.dst_id, cc.raw_sim, cc.pure_sim, cc.polarity, cc.axis_key,
+                       t.label_fr, t.label_es, t.label_el, t.label_en, t.domain_id, md.color_hex
+                FROM cross_context_links cc
+                JOIN topics t ON t.topic_id = CAST(cc.dst_id AS INTEGER)
+                JOIN macro_domains md ON md.domain_id = t.domain_id
+                WHERE cc.src_type = 'topic' AND cc.src_id = ? AND cc.dst_type = 'topic' AND cc.relation_kind = 'opposition'
+                ORDER BY cc.rank ASC
+                LIMIT 5
+                """,
+                [str(int(topic_id))],
+            ):
+                oid = int(lr["dst_id"])
+                if oid not in seen_anat_ids:
+                    seen_anat_ids.add(oid)
+                    anatomy["tensions"].append({
+                        "topic_id": oid,
+                        "label_fr": str(lr["label_fr"]),
+                        "label_es": str(lr["label_es"]),
+                        "label_el": str(lr["label_el"]),
+                        "label_en": str(lr["label_en"]),
+                        "domain_id": str(lr["domain_id"]),
+                        "color_hex": str(lr["color_hex"]),
+                        "relation_type": "opposition vectorielle",
+                        "rationale_fr": f"Tension sur l'axe « {axis_map.get(str(lr['axis_key']), str(lr['axis_key']))} » (polarité {round(float(lr['polarity']), 2)})",
+                        "axis_key": str(lr["axis_key"]),
+                        "polarity": round(float(lr["polarity"]), 4),
+                        "shared_verse_count": 0,
+                    })
+        except sqlite3.OperationalError:
+            pass
+
+        for k_an in anatomy:
+            anatomy[k_an] = anatomy[k_an][:6]
+
+        # 2. Versets filtrés du concept -> groupement chrono-géographique + noyau invariant vs situé
+        fv_sql, fv_params = _filtered_verse_sql(flt)
+        cand_rows = conn.execute(
+            f"""
+            WITH fv AS ({fv_sql})
+            SELECT v.verse_id, v.book_id, v.chapter, v.verse, v.usfm_ref, v.osis_ref, vt.weight
+            FROM fv
+            JOIN verse_topics vt ON vt.verse_id = fv.verse_id AND vt.topic_id = ?
+            JOIN verses v ON v.verse_id = fv.verse_id
+            ORDER BY vt.weight DESC, v.book_id ASC, v.chapter ASC, v.verse ASC
+            LIMIT 360
+            """,
+            [*fv_params, int(topic_id)],
+        ).fetchall()
+
+        cand_vids = [int(r["verse_id"]) for r in cand_rows]
+        ctx_load_map: dict[int, float] = {}
+        if cand_vids:
+            vph = ",".join("?" for _ in cand_vids)
+            try:
+                for vid_r, lu8 in conn.execute(
+                    f"SELECT verse_id, ctx_load_u8 FROM verse_umap_pure WHERE verse_id IN ({vph})",
+                    cand_vids,
+                ):
+                    ctx_load_map[int(vid_r)] = round(100.0 * int(lu8) / 255.0, 1)
+            except sqlite3.OperationalError:
+                pass
+
+        # Regroupe par contexte historique (context_id)
+        groups: dict[int, dict[str, Any]] = {}
+        ctx_by_bc: dict[tuple[int, int], dict[str, Any]] = {}
+        row_ctx_id: dict[int, int] = {}
+        for r in cand_rows:
+            vid = int(r["verse_id"])
+            bc = (int(r["book_id"]), int(r["chapter"]))
+            if bc not in ctx_by_bc:
+                ctx_by_bc[bc] = self._get_hist_ctx_row(conn, bc[0], bc[1])
+            hctx = ctx_by_bc[bc]
+            cid = int(hctx["context_id"])
+            row_ctx_id[vid] = cid
+            g = groups.get(cid)
+            if g is None:
+                groups[cid] = {
+                    "context": hctx,
+                    "rows": [r],
+                    "total_weight": int(r["weight"]),
+                }
+            else:
+                g["rows"].append(r)
+                g["total_weight"] += int(r["weight"])
+
+        ordered_groups = sorted(
+            groups.values(),
+            key=lambda g: (int(g["context"]["date_start"]), int(g["context"]["date_end"]), int(g["context"]["book_id"])),
+        )
+        # Compacte à 14 étapes max si très nombreux contextes (garde chronologie & diversité régionale)
+        if len(ordered_groups) > 14:
+            # Préserve premier, dernier, et plus riches étapes intermédiaires
+            head = ordered_groups[0]
+            tail = ordered_groups[-1]
+            mids = sorted(ordered_groups[1:-1], key=lambda g: g["total_weight"], reverse=True)[:12]
+            mids.sort(key=lambda g: (int(g["context"]["date_start"]), int(g["context"]["book_id"])))
+            ordered_groups = [head, *mids, tail]
+
+        def _stage_role(era_slug: str, idx: int, total: int) -> str:
+            if idx == 0:
+                return f"Racine originelle du concept dans l'horizon {ERAS_BY_SLUG[era_slug].label_fr if era_slug in ERAS_BY_SLUG else era_slug}."
+            if idx == total - 1:
+                return f"Réappropriation et élargissement tardif / contemporain ({ERAS_BY_SLUG[era_slug].label_fr if era_slug in ERAS_BY_SLUG else era_slug})."
+            if era_slug in ("babylonian_exile", "persian_postexilic"):
+                return "Crise exilique et purification intérieure face à la perte du Temple."
+            if era_slug in ("hellenistic_second_temple", "archaic_classical_greece", "axial_asia"):
+                return "Dialogue sapientiel et philosophique confrontant le concept à l'universalisme rationnel."
+            if era_slug == "apostolic_1st_century":
+                return "Accomplissement kérygmatique et intériorisation fraternelle dans les premières assemblées."
+            return f"Développement et mise à l'épreuve historique ({ERAS_BY_SLUG[era_slug].label_fr if era_slug in ERAS_BY_SLUG else era_slug})."
+
+        sample_rows_to_hydrate: list[sqlite3.Row] = []
+        stage_sample_ids: list[list[int]] = []
+        for g in ordered_groups:
+            top_r = g["rows"][:2]
+            stage_sample_ids.append([int(x["verse_id"]) for x in top_r])
+            sample_rows_to_hydrate.extend(top_r)
+
+        # Sélection Noyau Invariant vs Versets Situés
+        scored_cand = [
+            (r, ctx_load_map.get(int(r["verse_id"]), 35.0), int(r["weight"]))
+            for r in cand_rows
+        ]
+        inv_sorted = sorted(scored_cand, key=lambda x: (x[1] - x[2] * 1.2, x[1]))
+        sit_sorted = sorted(scored_cand, key=lambda x: (x[1] + x[2] * 0.8, x[1]), reverse=True)
+        inv_rows = [x[0] for x in inv_sorted[:5]]
+        inv_vid_set = {int(x["verse_id"]) for x in inv_rows}
+        sit_rows = [x[0] for x in sit_sorted if int(x[0]["verse_id"]) not in inv_vid_set][:5]
+
+        all_to_hydrate_map: dict[int, sqlite3.Row] = {}
+        for r in [*sample_rows_to_hydrate, *inv_rows, *sit_rows]:
+            all_to_hydrate_map[int(r["verse_id"])] = r
+        hydrated_list = self._hydrate_verses(conn, list(all_to_hydrate_map.values()), langs)
+        self._attach_context_and_2026(conn, hydrated_list, modern_profile=modern_profile)
+        hydrated_by_vid = {int(v["verse_id"]): v for v in hydrated_list}
+
+        stages: list[dict[str, Any]] = []
+        total_st = len(ordered_groups)
+        for idx, g in enumerate(ordered_groups):
+            hc = g["context"]
+            stages.append({
+                "stage_order": idx + 1,
+                "context_id": hc["context_id"],
+                "era_slug": hc["era_slug"],
+                "era_label_fr": hc["era_label_fr"],
+                "era_color": hc["era_color"],
+                "date_start": hc["date_start"],
+                "date_end": hc["date_end"],
+                "region_slug": hc["region_slug"],
+                "region_label_fr": hc["region_label_fr"],
+                "place_label_fr": hc["place_label_fr"],
+                "latitude": hc["latitude"],
+                "longitude": hc["longitude"],
+                "political_regime_fr": hc["political_regime_fr"],
+                "historical_crisis_fr": hc["historical_crisis_fr"],
+                "wiki_title_fr": hc["wiki_title_fr"],
+                "wiki_url_fr": hc["wiki_url_fr"],
+                "wiki_extract_fr": hc["wiki_extract_fr"],
+                "license_note": hc["license_note"],
+                "verse_count": len(g["rows"]),
+                "role_in_story_fr": _stage_role(str(hc["era_slug"]), idx, total_st),
+                "sample_verses": [hydrated_by_vid[vid] for vid in stage_sample_ids[idx] if vid in hydrated_by_vid],
+            })
+
+        # Profil sur les 12 axes polaires
+        polar_profile: list[dict[str, Any]] = []
+        try:
+            prow = conn.execute(
+                "SELECT ctx_load, vec_pure_q8 FROM concept_embeddings_pure WHERE entity_type = 'topic' AND entity_id = ?",
+                [str(int(topic_id))],
+            ).fetchone()
+            if prow and bytes(prow["vec_pure_q8"]):
+                pb = bytes(prow["vec_pure_q8"])
+                pv = struct.unpack(f"{len(pb)}b", pb)
+                pn = math.sqrt(sum(x * x for x in pv)) or 1.0
+                pu = [x / pn for x in pv]
+                for ax in self._get_polar_axes_store(conn):
+                    sc = sum(pu[i] * ax["u256"][i] for i in range(min(len(pu), len(ax["u256"]))))
+                    polar_profile.append({
+                        "axis_key": ax["axis_key"],
+                        "label_fr": ax["label_fr"],
+                        "pole_neg_fr": ax["pole_neg_fr"],
+                        "pole_pos_fr": ax["pole_pos_fr"],
+                        "score": round(sc, 4),
+                    })
+                polar_profile.sort(key=lambda x: abs(x["score"]), reverse=True)
+        except sqlite3.OperationalError:
+            pass
+
+        return {
+            "topic": dict(trow),
+            "total_filtered_verses": len(cand_rows),
+            "modern_profile": modern_profile,
+            "anatomy": anatomy,
+            "stages": stages,
+            "invariant_verses": [hydrated_by_vid[int(r["verse_id"])] for r in inv_rows if int(r["verse_id"]) in hydrated_by_vid],
+            "situated_verses": [
+                {
+                    **hydrated_by_vid[int(r["verse_id"])],
+                    "historical_context": ctx_by_bc[(int(r["book_id"]), int(r["chapter"]))],
+                }
+                for r in sit_rows
+                if int(r["verse_id"]) in hydrated_by_vid
+            ],
+            "polar_profile": polar_profile[:8],
+        }
+
     def get_cooccurrence(
         self,
         topic_a: int,
@@ -1536,6 +2222,8 @@ class BibleRepository:
         offset: int = 0,
         prism_id: str | None = None,
         custom_prism: str = "",
+        modern_profile: str = "",
+        alpha: float = 0.0,
     ) -> dict[str, Any]:
         """Retourne les versets parallèles annotés pour un chapitre ou un filtre personnage/prisme."""
         conn = self._conn()
@@ -1603,20 +2291,49 @@ class BibleRepository:
         hydrated = self._hydrate_verses(conn, verse_rows, langs)
         self._attach_divergences(conn, hydrated)
 
+        hist_ctx: dict[str, Any] | None = None
+        if effective_book is not None:
+            hist_ctx = self._get_hist_ctx_row(conn, int(effective_book), int(effective_chapter or 1))
+        self._attach_context_and_2026(
+            conn,
+            hydrated,
+            modern_profile=modern_profile.strip(),
+            hist_ctx_override=hist_ctx,
+        )
+
         prism = get_prism(prism_id, custom_prism)
         if prism is not None:
             self._apply_prism_to_verses(conn, hydrated, prism)
+
+        mp_spec = MODERN_PROFILES_BY_ID.get(modern_profile.strip())
+        mp_dict = (
+            {
+                "profile_id": mp_spec.profile_id,
+                "flag_emoji": mp_spec.flag_emoji,
+                "label_fr": mp_spec.label_fr,
+                "label_es": mp_spec.label_es,
+                "label_el": mp_spec.label_el,
+                "label_en": mp_spec.label_en,
+                "society_summary_fr": mp_spec.society_summary_fr,
+                "key_tensions_fr": mp_spec.key_tensions_fr,
+            }
+            if mp_spec is not None
+            else None
+        )
 
         return {
             "book_id": effective_book,
             "chapter": effective_chapter,
             "total": total,
             "prism": prism_to_dict(prism) if prism is not None else None,
+            "historical_context": hist_ctx,
+            "modern_profile": mp_dict,
+            "alpha": round(float(alpha), 3),
             "verses": hydrated,
         }
 
     def _side_to_filter(self, spec_str: str, persona_scope: str) -> tuple[str, FilterSpec]:
-        """Convertit 'persona:jesus', 'tradition:catholic', 'testament:OT', 'book:43', 'category:...' en FilterSpec."""
+        """Convertit 'persona:jesus', 'tradition:catholic', 'era:...', 'region:...', 'testament:OT', 'book:43', 'category:...' en FilterSpec."""
         kind, _, val = spec_str.partition(":")
         kind = kind.strip().lower()
         val = val.strip()
@@ -1624,6 +2341,10 @@ class BibleRepository:
             return spec_str, FilterSpec(persona_id=val, persona_scope=persona_scope)
         if kind == "tradition" and val:
             return spec_str, FilterSpec(tradition=val)
+        if kind == "era" and val:
+            return spec_str, FilterSpec(era_slug=val)
+        if kind == "region" and val:
+            return spec_str, FilterSpec(region_slug=val)
         if kind == "testament" and val.upper() in ("OT", "NT"):
             return spec_str, FilterSpec(testament=val.upper())
         if kind == "book" and val.isdigit():
@@ -1783,6 +2504,300 @@ class BibleRepository:
                 self._compare_cache.pop(next(iter(self._compare_cache)))
             self._compare_cache[cache_key] = res
         return res
+
+    def _compute_side_vectors_256(
+        self,
+        conn: sqlite3.Connection,
+        flt: FilterSpec,
+    ) -> dict[str, Any]:
+        """Calcule les centroïdes 256D brut/pur, la charge contextuelle et les sujets dominants d'un sous-corpus."""
+        fv_sql, fv_params = _filtered_verse_sql(flt)
+        chap_weights = [
+            (int(r[0]), int(r[1]), int(r[2]))
+            for r in conn.execute(
+                f"WITH fv AS ({fv_sql}) SELECT v.book_id, v.chapter, COUNT(*) AS cnt "
+                f"FROM fv JOIN verses v ON v.verse_id = fv.verse_id GROUP BY v.book_id, v.chapter",
+                fv_params,
+            )
+        ]
+        verse_count = sum(c for _b, _ch, c in chap_weights)
+        if not chap_weights:
+            return {
+                "verse_count": 0,
+                "raw_u": [],
+                "pure_u": [],
+                "ctx_load_pct": 0.0,
+                "contexts": [],
+                "topics": {},
+            }
+
+        raw_map: dict[tuple[int, int], bytes] = {}
+        pure_map: dict[tuple[int, int], tuple[bytes, float]] = {}
+        try:
+            for r in conn.execute(
+                "SELECT book_id, chapter, vec_q8 FROM concept_embeddings WHERE entity_type = 'chapter'"
+            ):
+                raw_map[(int(r[0]), int(r[1]))] = bytes(r[2])
+            for r in conn.execute(
+                "SELECT entity_id, ctx_load, vec_pure_q8 FROM concept_embeddings_pure WHERE entity_type = 'chapter'"
+            ):
+                parts = str(r[0]).split(":")
+                if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+                    pure_map[(int(parts[0]), int(parts[1]))] = (bytes(r[2]), float(r[1]))
+        except sqlite3.OperationalError:
+            pass
+
+        dim = 256
+        acc_raw = [0.0] * dim
+        acc_pure = [0.0] * dim
+        w_sum = 0.0
+        load_sum = 0.0
+        seen_ctx_ids: set[int] = set()
+        contexts_summary: list[dict[str, Any]] = []
+
+        for bid, ch, cnt in chap_weights:
+            hctx = self._get_hist_ctx_row(conn, bid, ch)
+            cid = int(hctx["context_id"])
+            if cid not in seen_ctx_ids and len(contexts_summary) < 6:
+                seen_ctx_ids.add(cid)
+                contexts_summary.append({
+                    "era_label_fr": hctx["era_label_fr"],
+                    "place_label_fr": hctx["place_label_fr"],
+                    "date_start": hctx["date_start"],
+                    "date_end": hctx["date_end"],
+                })
+            rb = raw_map.get((bid, ch))
+            pb_pair = pure_map.get((bid, ch))
+            if not rb:
+                continue
+            r_vals = struct.unpack(f"{len(rb)}b", rb)
+            rn = math.sqrt(sum(x * x for x in r_vals)) or 1.0
+            w = float(cnt)
+            for j in range(min(dim, len(r_vals))):
+                acc_raw[j] += w * (r_vals[j] / rn)
+            if pb_pair and pb_pair[0]:
+                p_vals = struct.unpack(f"{len(pb_pair[0])}b", pb_pair[0])
+                pn = math.sqrt(sum(x * x for x in p_vals)) or 1.0
+                for j in range(min(dim, len(p_vals))):
+                    acc_pure[j] += w * (p_vals[j] / pn)
+                load_sum += w * pb_pair[1]
+            w_sum += w
+
+        nr = math.sqrt(sum(x * x for x in acc_raw)) or 1.0
+        npu = math.sqrt(sum(x * x for x in acc_pure)) or 1.0
+        raw_u = [x / nr for x in acc_raw] if w_sum > 0 else []
+        pure_u = [x / npu for x in acc_pure] if any(acc_pure) else list(raw_u)
+        ctx_load_pct = round(100.0 * (load_sum / w_sum), 1) if w_sum > 0 else 0.0
+
+        topics_cnt: dict[int, int] = {
+            int(r[0]): int(r[1])
+            for r in conn.execute(
+                f"WITH fv AS ({fv_sql}) SELECT vt.topic_id, COUNT(*) FROM fv "
+                f"JOIN verse_topics vt ON vt.verse_id = fv.verse_id GROUP BY vt.topic_id",
+                fv_params,
+            )
+        }
+        return {
+            "verse_count": verse_count,
+            "raw_u": raw_u,
+            "pure_u": pure_u,
+            "ctx_load_pct": ctx_load_pct,
+            "contexts": contexts_summary,
+            "topics": topics_cnt,
+        }
+
+    def get_compare_decontextualized(
+        self,
+        left_spec: str,
+        right_spec: str,
+        persona_scope: str = "propos",
+        alpha: float = 1.0,
+        modern_profile: str = "",
+    ) -> dict[str, Any]:
+        """Labo mathématique : compare deux corpus en retirant le décor historique (α) + axes polaires + mode 2026."""
+        conn = self._conn()
+        eff_alpha = max(0.0, min(1.0, float(alpha)))
+        _, flt_l = self._side_to_filter(left_spec, persona_scope)
+        _, flt_r = self._side_to_filter(right_spec, persona_scope)
+
+        sl = self._compute_side_vectors_256(conn, flt_l)
+        sr = self._compute_side_vectors_256(conn, flt_r)
+
+        def _vec_dot(a: list[float], b: list[float]) -> float:
+            if not a or not b:
+                return 0.0
+            n = min(len(a), len(b))
+            return sum(a[i] * b[i] for i in range(n))
+
+        raw_sim = round(_vec_dot(sl["raw_u"], sr["raw_u"]), 4)
+        pure_sim = round(_vec_dot(sl["pure_u"], sr["pure_u"]), 4)
+
+        def _mix(raw_u: list[float], pure_u: list[float]) -> list[float]:
+            if not raw_u:
+                return []
+            if not pure_u:
+                return raw_u
+            vec = [(1.0 - eff_alpha) * raw_u[i] + eff_alpha * pure_u[i] for i in range(len(raw_u))]
+            n = math.sqrt(sum(x * x for x in vec)) or 1.0
+            return [x / n for x in vec]
+
+        mix_l = _mix(sl["raw_u"], sl["pure_u"])
+        mix_r = _mix(sr["raw_u"], sr["pure_u"])
+        blended_sim = round(_vec_dot(mix_l, mix_r), 4)
+
+        # Projection sur les 12 axes polaires
+        axes_store = self._get_polar_axes_store(conn)
+        polar_profile: list[dict[str, Any]] = []
+        for ax in axes_store:
+            ls = round(_vec_dot(mix_l, ax["u256"]), 4)
+            rs = round(_vec_dot(mix_r, ax["u256"]), 4)
+            polar_profile.append({
+                "axis_key": ax["axis_key"],
+                "label_fr": ax["label_fr"],
+                "label_es": ax["label_es"],
+                "label_el": ax["label_el"],
+                "label_en": ax["label_en"],
+                "pole_neg_fr": ax["pole_neg_fr"],
+                "pole_pos_fr": ax["pole_pos_fr"],
+                "left_score": ls,
+                "right_score": rs,
+                "delta": round(ls - rs, 4),
+            })
+
+        # Concepts convergents purs & concepts en tension entre les deux bords
+        t_labels = self._get_topic_labels(conn)
+        l_tot = max(1, sl["verse_count"])
+        r_tot = max(1, sr["verse_count"])
+
+        topic_pure_vecs: dict[str, bytes] = {}
+        topic_raw_vecs: dict[str, bytes] = {}
+        try:
+            for r in conn.execute("SELECT entity_id, vec_pure_q8 FROM concept_embeddings_pure WHERE entity_type = 'topic'"):
+                topic_pure_vecs[str(r[0])] = bytes(r[1])
+            for r in conn.execute("SELECT entity_id, vec_q8 FROM concept_embeddings WHERE entity_type = 'topic'"):
+                topic_raw_vecs[str(r[0])] = bytes(r[1])
+        except sqlite3.OperationalError:
+            pass
+
+        shared_tids = set(sl["topics"]) & set(sr["topics"])
+        convergences: list[dict[str, Any]] = []
+        for tid in shared_tids:
+            meta = t_labels.get(tid)
+            if not meta:
+                continue
+            cl, cr = sl["topics"][tid], sr["topics"][tid]
+            sl_rate = cl / l_tot
+            sr_rate = cr / r_tot
+            p_sc = 0.0
+            pb = topic_pure_vecs.get(str(tid))
+            if pb and mix_l and mix_r:
+                pv = struct.unpack(f"{len(pb)}b", pb)
+                pn = math.sqrt(sum(x * x for x in pv)) or 1.0
+                pu = [x / pn for x in pv]
+                p_sc = 0.5 * (_vec_dot(pu, mix_l) + _vec_dot(pu, mix_r))
+            score = p_sc + 0.15 * math.log1p(min(cl, cr)) + 2.5 * min(sl_rate, sr_rate)
+            convergences.append({
+                "topic_id": tid,
+                "label_fr": meta["label_fr"],
+                "label_es": meta["label_es"],
+                "label_el": meta["label_el"],
+                "label_en": meta["label_en"],
+                "domain_id": meta["domain_id"],
+                "left_count": cl,
+                "right_count": cr,
+                "pure_alignment": round(p_sc, 4),
+                "_sort": score,
+            })
+        convergences.sort(key=lambda x: x["_sort"], reverse=True)
+        for c in convergences:
+            c.pop("_sort", None)
+
+        # Oppositions vectorielles entre concepts caractéristiques de Gauche et Droite
+        oppositions: list[dict[str, Any]] = []
+        axis_map = {a.axis_key: a.label_fr for a in POLAR_AXES}
+        l_top = {str(tid) for tid, _c in sorted(sl["topics"].items(), key=lambda kv: kv[1] / l_tot, reverse=True)[:90]}
+        r_top = {str(tid) for tid, _c in sorted(sr["topics"].items(), key=lambda kv: kv[1] / r_tot, reverse=True)[:90]}
+        if l_top and r_top:
+            try:
+                placeholders = ",".join("?" for _ in l_top)
+                for lr in conn.execute(
+                    f"""
+                    SELECT src_id, dst_id, raw_sim, pure_sim, polarity, axis_key
+                    FROM cross_context_links
+                    WHERE src_type = 'topic' AND dst_type = 'topic' AND relation_kind = 'opposition'
+                      AND src_id IN ({placeholders})
+                    ORDER BY ABS(polarity) DESC
+                    LIMIT 60
+                    """,
+                    list(l_top),
+                ):
+                    sid, did = str(lr["src_id"]), str(lr["dst_id"])
+                    if did not in r_top or sid == did:
+                        continue
+                    tm_l = t_labels.get(int(sid))
+                    tm_r = t_labels.get(int(did))
+                    if not tm_l or not tm_r:
+                        continue
+                    oppositions.append({
+                        "left_topic_id": int(sid),
+                        "left_label_fr": tm_l["label_fr"],
+                        "right_topic_id": int(did),
+                        "right_label_fr": tm_r["label_fr"],
+                        "axis_key": str(lr["axis_key"]),
+                        "axis_label_fr": axis_map.get(str(lr["axis_key"]), str(lr["axis_key"])),
+                        "raw_sim": round(float(lr["raw_sim"]), 4),
+                        "pure_sim": round(float(lr["pure_sim"]), 4),
+                        "polarity": round(float(lr["polarity"]), 4),
+                    })
+                    if len(oppositions) >= 8:
+                        break
+            except sqlite3.OperationalError:
+                pass
+
+        # Repli sur oppositions des axes polaires dominants si peu de paires exactes
+        if len(oppositions) < 4:
+            ranked_axes = sorted(polar_profile, key=lambda x: abs(x["delta"]), reverse=True)
+            for ax in ranked_axes[: 4 - len(oppositions)]:
+                oppositions.append({
+                    "left_topic_id": 0,
+                    "left_label_fr": f"Tendance Gauche ({ax['pole_pos_fr'] if ax['left_score'] >= ax['right_score'] else ax['pole_neg_fr']})",
+                    "right_topic_id": 0,
+                    "right_label_fr": f"Tendance Droite ({ax['pole_neg_fr'] if ax['left_score'] >= ax['right_score'] else ax['pole_pos_fr']})",
+                    "axis_key": ax["axis_key"],
+                    "axis_label_fr": ax["label_fr"],
+                    "raw_sim": raw_sim,
+                    "pure_sim": pure_sim,
+                    "polarity": round(-abs(ax["delta"]), 4),
+                })
+
+        # Optionnel : échantillons actualisés 2026 pour Gauche et Droite
+        samples_2026: dict[str, Any] = {}
+        eff_mp = modern_profile.strip()
+        if eff_mp in MODERN_PROFILES_BY_ID:
+            for side_k, flt_side in (("left", flt_l), ("right", flt_r)):
+                pas = self.get_passage(flt_side, langs=["fr", "en"], limit=3, modern_profile=eff_mp)
+                samples_2026[side_k] = pas.get("verses", [])[:3]
+
+        return {
+            "left_spec": left_spec,
+            "right_spec": right_spec,
+            "alpha": round(eff_alpha, 3),
+            "left_verse_count": sl["verse_count"],
+            "right_verse_count": sr["verse_count"],
+            "left_ctx_load_pct": sl["ctx_load_pct"],
+            "right_ctx_load_pct": sr["ctx_load_pct"],
+            "left_contexts": sl["contexts"],
+            "right_contexts": sr["contexts"],
+            "raw_similarity": raw_sim,
+            "pure_similarity": pure_sim,
+            "blended_similarity": blended_sim,
+            "context_gain": round(pure_sim - raw_sim, 4),
+            "polar_profile": polar_profile,
+            "convergences": convergences[:12],
+            "oppositions": oppositions[:10],
+            "modern_profile": eff_mp,
+            "samples_2026": samples_2026,
+        }
 
     def search_corpus(
         self,
@@ -2648,6 +3663,25 @@ class BibleRepository:
         active_by_type: dict[str, list[str]] = defaultdict(list)
         cluster_acc: dict[int, list[dict[str, Any]]] = defaultdict(list)
 
+        dom_idx_by_id: dict[str, int] = {}
+        try:
+            for idx_d, dr in enumerate(conn.execute("SELECT domain_id FROM macro_domains ORDER BY sort_order ASC")):
+                dom_idx_by_id[str(dr[0])] = idx_d
+        except sqlite3.OperationalError:
+            pass
+
+        ce_pure_map: dict[tuple[str, str], tuple[float, float, float, float, str, str, int]] = {}
+        try:
+            for pr in conn.execute(
+                "SELECT entity_type, entity_id, x_pure, y_pure, z_pure, ctx_load, era_slug, region_slug, date_mid FROM concept_embeddings_pure"
+            ):
+                ce_pure_map[(str(pr[0]), str(pr[1]))] = (
+                    float(pr[2]), float(pr[3]), float(pr[4]), float(pr[5]),
+                    str(pr[6]), str(pr[7]), int(pr[8]),
+                )
+        except sqlite3.OperationalError:
+            ce_pure_map = {}
+
         for r, eff_w in raw_selected:
             etype = str(r["entity_type"])
             eid = str(r["entity_id"])
@@ -2670,6 +3704,14 @@ class BibleRepository:
                 else:
                     q_sim = round(max(0.0, _q8_cosine(seed_blob, blob)), 4)
 
+            p_info = ce_pure_map.get((etype, eid))
+            if p_info is not None:
+                xp, yp, zp, cload, eslug, rslug, dmid = p_info
+            else:
+                xp, yp, zp, cload, eslug, rslug, dmid = float(r["x"]), float(r["y"]), float(r["z"]), 0.0, "", "", 0
+            era_obj = ERAS_BY_SLUG.get(eslug)
+            reg_obj = REGIONS_BY_SLUG.get(rslug)
+
             pt = {
                 "entity_type": etype,
                 "id": eid,
@@ -2686,6 +3728,15 @@ class BibleRepository:
                 "x": float(r["x"]),
                 "y": float(r["y"]),
                 "z": float(r["z"]),
+                "x_pure": xp,
+                "y_pure": yp,
+                "z_pure": zp,
+                "ctx_load": round(cload, 4),
+                "era_slug": eslug,
+                "region_slug": rslug,
+                "date_mid": dmid,
+                "era_color": era_obj.color_hex if era_obj else dom_color,
+                "region_color": reg_obj.color_hex if reg_obj else dom_color,
                 "color_hex": dom_color,
                 "tradition_color": trad_color,
                 "cluster_color": clust_color,
@@ -2765,6 +3816,14 @@ class BibleRepository:
             "points": points,
             "edges": edges,
             "clusters": clusters,
+            "eras": [
+                {"era_slug": e.era_slug, "era_idx": e.era_idx, "color_hex": e.color_hex, "label_fr": e.label_fr, "label_en": e.label_en}
+                for e in ERAS
+            ],
+            "regions": [
+                {"region_slug": reg.region_slug, "region_idx": reg.region_idx, "color_hex": reg.color_hex, "label_fr": reg.label_fr, "label_en": reg.label_en}
+                for reg in REGIONS
+            ],
             "query_seed": {"entity_type": seed_key[0], "id": seed_key[1]} if seed_key else None,
         }
         with self._lock:
@@ -2879,6 +3938,48 @@ class BibleRepository:
                 "preview_fr": preview_map.get((nbid, nch), ""),
             })
 
+        convergent_cross_era: list[dict[str, Any]] = []
+        opposing_targets: list[dict[str, Any]] = []
+        axis_map = {a.axis_key: a.label_fr for a in POLAR_AXES}
+        try:
+            for cc in conn.execute(
+                """
+                SELECT cc.dst_type, cc.dst_id, cc.relation_kind, cc.raw_sim, cc.pure_sim, cc.polarity, cc.axis_key,
+                       ce.label_fr, ce.label_en, ce.book_id, ce.chapter, ce.domain_id
+                FROM cross_context_links cc
+                JOIN concept_embeddings ce ON ce.entity_type = cc.dst_type AND ce.entity_id = cc.dst_id
+                WHERE cc.src_type = ? AND cc.src_id = ?
+                ORDER BY cc.relation_kind ASC, cc.rank ASC
+                """,
+                [entity_type, entity_id],
+            ):
+                item = {
+                    "entity_type": str(cc["dst_type"]),
+                    "id": str(cc["dst_id"]),
+                    "label_fr": str(cc["label_fr"]),
+                    "label_en": str(cc["label_en"]),
+                    "book_id": int(cc["book_id"]),
+                    "chapter": int(cc["chapter"]),
+                    "domain_id": str(cc["domain_id"] or ""),
+                    "raw_sim": round(float(cc["raw_sim"]), 4),
+                    "pure_sim": round(float(cc["pure_sim"]), 4),
+                    "polarity": round(float(cc["polarity"]), 4),
+                    "axis_key": str(cc["axis_key"]),
+                    "axis_label_fr": axis_map.get(str(cc["axis_key"]), str(cc["axis_key"])),
+                }
+                if cc["relation_kind"] == "convergence":
+                    convergent_cross_era.append(item)
+                else:
+                    opposing_targets.append(item)
+        except sqlite3.OperationalError:
+            pass
+
+        hist_ctx = (
+            self._get_hist_ctx_row(conn, int(row["book_id"]), max(1, int(row["chapter"] or 1)))
+            if int(row["book_id"] or 0) > 0
+            else None
+        )
+
         return {
             "entity": {
                 "entity_type": str(row["entity_type"]),
@@ -2897,6 +3998,9 @@ class BibleRepository:
                 "y": float(row["y"]),
                 "z": float(row["z"]),
             },
+            "historical_context": hist_ctx,
+            "convergent_cross_era": convergent_cross_era,
+            "opposing_targets": opposing_targets,
             **grouped,
         }
 
@@ -3044,6 +4148,62 @@ class BibleRepository:
             return None
         return [x / norm for x in acc]
 
+    def _filter_umap_rows(
+        self,
+        conn: sqlite3.Connection,
+        store: dict[str, Any],
+        flt: FilterSpec,
+    ) -> list[tuple[Any, ...]]:
+        """Filtre les lignes verse_umap dans l'ordre strict verse_id ASC."""
+        all_rows = store["rows"]
+        dom_idx_flt = store["dom_id_to_idx"].get(flt.domain_id) if flt.domain_id else None
+        bf = self._resolve_book_only_filter(conn, flt)
+        if not flt.has_verse_filter() and dom_idx_flt is None:
+            return all_rows
+        if bf is not None:
+            bid_set = set(bf[0])
+            if dom_idx_flt is not None:
+                return [r for r in all_rows if r[1] in bid_set and r[4] == dom_idx_flt]
+            return [r for r in all_rows if r[1] in bid_set]
+        if not flt.has_verse_filter() and dom_idx_flt is not None:
+            return [r for r in all_rows if r[4] == dom_idx_flt]
+        fv_sql, fv_params = _filtered_verse_sql(flt)
+        allowed_vids = {int(r[0]) for r in conn.execute(fv_sql, fv_params)}
+        if dom_idx_flt is not None:
+            return [r for r in all_rows if r[0] in allowed_vids and r[4] == dom_idx_flt]
+        return [r for r in all_rows if r[0] in allowed_vids]
+
+    def _load_verse_pure_store(self, conn: sqlite3.Connection) -> dict[str, Any] | None:
+        """Charge et met en cache les coordonnées UMAP pures + vecteurs 64D décontextualisés (~3,8 Mo)."""
+        with self._lock:
+            if self._verse_pure_cache is not None:
+                return self._verse_pure_cache
+        try:
+            has_row = conn.execute("SELECT 1 FROM verse_umap_pure LIMIT 1").fetchone()
+        except sqlite3.OperationalError:
+            return None
+        if not has_row:
+            return None
+
+        rows_list: list[tuple[int, int, int, int, int, int, int, memoryview, float]] = []
+        by_vid: dict[int, tuple[int, int, int, int, int, int, int, memoryview, float]] = {}
+        for r in conn.execute(
+            "SELECT verse_id, x_pure_q16, y_pure_q16, z_pure_q16, ctx_load_u8, era_idx, region_idx, vec_pure_q8 "
+            "FROM verse_umap_pure ORDER BY verse_id ASC"
+        ):
+            vid = int(r[0])
+            blob = bytes(r[7])
+            mv = memoryview(blob).cast("b")
+            nrm = math.sqrt(sum(x * x for x in mv)) or 1.0
+            rec = (vid, int(r[1]), int(r[2]), int(r[3]), int(r[4]), int(r[5]), int(r[6]), mv, 1.0 / nrm)
+            rows_list.append(rec)
+            by_vid[vid] = rec
+
+        pstore = {"rows": rows_list, "by_vid": by_vid}
+        with self._lock:
+            self._verse_pure_cache = pstore
+        return pstore
+
     def get_verses_umap_space(self, flt: FilterSpec, query: str = "") -> dict[str, Any]:
         """Retourne les 36 812 versets UMAP encodés en binaire base64 (16 o/verset) + recherche sémantique libre."""
         conn = self._conn()
@@ -3062,26 +4222,7 @@ class BibleRepository:
 
         clean_q = query.strip()
         all_rows = store["rows"]
-        dom_idx_flt = store["dom_id_to_idx"].get(flt.domain_id) if flt.domain_id else None
-
-        bf = self._resolve_book_only_filter(conn, flt)
-        if not flt.has_verse_filter() and dom_idx_flt is None:
-            active_rows = all_rows
-        elif bf is not None:
-            bid_set = set(bf[0])
-            if dom_idx_flt is not None:
-                active_rows = [r for r in all_rows if r[1] in bid_set and r[4] == dom_idx_flt]
-            else:
-                active_rows = [r for r in all_rows if r[1] in bid_set]
-        elif not flt.has_verse_filter() and dom_idx_flt is not None:
-            active_rows = [r for r in all_rows if r[4] == dom_idx_flt]
-        else:
-            fv_sql, fv_params = _filtered_verse_sql(flt)
-            allowed_vids = {int(r[0]) for r in conn.execute(fv_sql, fv_params)}
-            if dom_idx_flt is not None:
-                active_rows = [r for r in all_rows if r[0] in allowed_vids and r[4] == dom_idx_flt]
-            else:
-                active_rows = [r for r in all_rows if r[0] in allowed_vids]
+        active_rows = self._filter_umap_rows(conn, store, flt)
 
         with self._lock:
             base_cached = self._verses_umap_resp_cache.get(flt)
@@ -3180,14 +4321,150 @@ class BibleRepository:
             "query_focus": query_focus,
         }
 
+    def get_verses_umap_pure(
+        self,
+        flt: FilterSpec,
+        query: str = "",
+        alpha: float = 1.0,
+        modern_profile: str = "",
+    ) -> dict[str, Any]:
+        """Retourne les positions UMAP pures (<hhhBB, 8 o/verset) alignées 1-pour-1 + recherche décontextualisée."""
+        conn = self._conn()
+        store = self._load_verse_umap_store(conn)
+        pstore = self._load_verse_pure_store(conn)
+        eras_list = [
+            {"era_idx": e.era_idx, "era_slug": e.era_slug, "color_hex": e.color_hex, "label_fr": e.label_fr, "label_en": e.label_en}
+            for e in ERAS
+        ]
+        regions_list = [
+            {"region_idx": reg.region_idx, "region_slug": reg.region_slug, "color_hex": reg.color_hex, "label_fr": reg.label_fr, "label_en": reg.label_en}
+            for reg in REGIONS
+        ]
+        if store is None or pstore is None:
+            return {
+                "point_count": 0,
+                "packed_pure_b64": "",
+                "eras": eras_list,
+                "regions": regions_list,
+                "semantic_hits": [],
+                "query_focus": None,
+            }
+
+        active_raw = self._filter_umap_rows(conn, store, flt)
+        by_vid = pstore["by_vid"]
+
+        with self._lock:
+            base_cached = self._verses_pure_resp_cache.get(flt)
+        if base_cached is None:
+            buf = bytearray(len(active_raw) * 8)
+            for i, raw_r in enumerate(active_raw):
+                vid = int(raw_r[0])
+                pr = by_vid.get(vid)
+                if pr is not None:
+                    xp, yp, zp, load_u8, e_idx, r_idx = pr[1], pr[2], pr[3], pr[4], pr[5], pr[6]
+                else:
+                    xp, yp, zp, load_u8, e_idx, r_idx = raw_r[6], raw_r[7], raw_r[8], 0, 0, 0
+                packed_meta = ((e_idx & 0x0F) << 4) | (r_idx & 0x0F)
+                struct.pack_into("<hhhBB", buf, i * 8, xp, yp, zp, load_u8, packed_meta)
+
+            base_cached = {
+                "point_count": len(active_raw),
+                "packed_pure_b64": base64.b64encode(buf).decode("ascii"),
+                "eras": eras_list,
+                "regions": regions_list,
+            }
+            with self._lock:
+                if len(self._verses_pure_resp_cache) >= 24:
+                    self._verses_pure_resp_cache.pop(next(iter(self._verses_pure_resp_cache)))
+                self._verses_pure_resp_cache[flt] = base_cached
+
+        eff_alpha = max(0.0, min(1.0, float(alpha)))
+        clean_q = query.strip()
+        semantic_hits: list[dict[str, Any]] = []
+        query_focus: dict[str, float] | None = None
+
+        if clean_q and active_raw:
+            q_vec = self._embed_free_query(conn, clean_q)
+            m_vecs = self._get_modern_profile_vecs(conn) if modern_profile else {}
+            m_u64 = m_vecs.get(modern_profile.strip(), ([], []))[1] if modern_profile else []
+            top_scored: list[tuple[float, tuple[Any, ...], Any]] = []
+            if q_vec is not None:
+                scored_rows = []
+                for rr in active_raw:
+                    vid = int(rr[0])
+                    pr = by_vid.get(vid)
+                    raw_dot = sum(map(mul, q_vec, rr[9])) * rr[10]
+                    if pr is not None:
+                        pure_dot = sum(map(mul, q_vec, pr[7])) * pr[8]
+                        sc = (1.0 - eff_alpha) * raw_dot + eff_alpha * pure_dot
+                        if m_u64 and len(m_u64) == len(pr[7]):
+                            mod_dot = sum(map(mul, m_u64, pr[7])) * pr[8]
+                            sc += 0.16 * mod_dot
+                    else:
+                        sc = raw_dot
+                    scored_rows.append((sc, rr, pr))
+                top_scored = heapq.nlargest(25, scored_rows, key=lambda x: x[0])
+
+            if top_scored:
+                hit_vids = [int(rr[0]) for _sc, rr, _pr in top_scored]
+                hph = ",".join("?" for _ in hit_vids)
+                usfm_map = {
+                    int(vr[0]): str(vr[1])
+                    for vr in conn.execute(f"SELECT verse_id, usfm_ref FROM verses WHERE verse_id IN ({hph})", hit_vids)
+                }
+                prev_map: dict[int, str] = {}
+                for vr in conn.execute(
+                    f"SELECT verse_id, lang_code, text FROM verse_texts WHERE verse_id IN ({hph}) AND lang_code IN ('fr', 'en')",
+                    hit_vids,
+                ):
+                    iv = int(vr[0])
+                    if str(vr[1]) == "fr" or iv not in prev_map:
+                        prev_map[iv] = str(vr[2])[:180]
+                for sc, rr, pr in top_scored:
+                    vid = int(rr[0])
+                    xr = rr[6] / 32767.0
+                    yr = rr[7] / 32767.0
+                    zr = rr[8] / 32767.0
+                    if pr is not None:
+                        xp, yp, zp = pr[1] / 32767.0, pr[2] / 32767.0, pr[3] / 32767.0
+                    else:
+                        xp, yp, zp = xr, yr, zr
+                    xi = (1.0 - eff_alpha) * xr + eff_alpha * xp
+                    yi = (1.0 - eff_alpha) * yr + eff_alpha * yp
+                    zi = (1.0 - eff_alpha) * zr + eff_alpha * zp
+                    semantic_hits.append({
+                        "verse_id": vid,
+                        "book_id": rr[1],
+                        "chapter": rr[2],
+                        "verse": rr[3],
+                        "usfm_ref": usfm_map.get(vid, f"{rr[1]} {rr[2]}:{rr[3]}"),
+                        "cosine_sim": round(float(sc), 4),
+                        "x": round(xi, 5),
+                        "y": round(yi, 5),
+                        "z": round(zi, 5),
+                        "ctx_load_pct": round(100.0 * pr[4] / 255.0, 1) if pr is not None else 0.0,
+                        "preview": prev_map.get(vid, ""),
+                    })
+                top0 = semantic_hits[0]
+                query_focus = {"x": top0["x"], "y": top0["y"], "z": top0["z"]}
+
+        return {
+            **base_cached,
+            "alpha": round(eff_alpha, 3),
+            "semantic_hits": semantic_hits,
+            "query_focus": query_focus,
+        }
+
     def get_verse_umap_neighbors(
         self,
         verse_id: int,
         langs: list[str],
         flt: FilterSpec | None = None,
         top_k: int = 12,
+        alpha: float = 0.0,
+        modern_profile: str = "",
     ) -> dict[str, Any] | None:
-        """Retourne le verset ciblé hydraté et ses plus proches voisins cosinus 64D dans tout le corpus."""
+        """Retourne le verset ciblé hydraté, voisins (brut/pur selon α), convergences trans-époques & oppositions."""
         conn = self._conn()
         store = self._load_verse_umap_store(conn)
         if store is None:
@@ -3196,16 +4473,34 @@ class BibleRepository:
         if row_idx is None:
             return None
 
+        pstore = self._load_verse_pure_store(conn)
+        p_by_vid = pstore["by_vid"] if pstore is not None else {}
+        eff_alpha = max(0.0, min(1.0, float(alpha)))
+
         all_rows = store["rows"]
         src_r = all_rows[row_idx]
-        src_mv = src_r[9]
-        src_unit = [float(x) * src_r[10] for x in src_mv]
+        src_p = p_by_vid.get(int(src_r[0]))
+        src_raw_u = [float(x) * src_r[10] for x in src_r[9]]
+        src_pure_u = [float(x) * src_p[8] for x in src_p[7]] if src_p is not None else src_raw_u
 
-        top_cands = heapq.nlargest(
-            48,
-            ((sum(map(mul, src_unit, r[9])) * r[10], r) for r in all_rows if r[0] != src_r[0]),
-            key=lambda x: x[0],
-        )
+        if eff_alpha > 0.05 and src_p is not None and p_by_vid:
+            def _score_row(r: tuple[Any, ...]) -> tuple[float, tuple[Any, ...]]:
+                r_dot = sum(map(mul, src_raw_u, r[9])) * r[10]
+                pr = p_by_vid.get(int(r[0]))
+                p_dot = (sum(map(mul, src_pure_u, pr[7])) * pr[8]) if pr is not None else r_dot
+                return ((1.0 - eff_alpha) * r_dot + eff_alpha * p_dot, r)
+            top_cands = heapq.nlargest(
+                48,
+                (_score_row(r) for r in all_rows if r[0] != src_r[0]),
+                key=lambda x: x[0],
+            )
+        else:
+            top_cands = heapq.nlargest(
+                48,
+                ((sum(map(mul, src_raw_u, r[9])) * r[10], r) for r in all_rows if r[0] != src_r[0]),
+                key=lambda x: x[0],
+            )
+
         cross_ch: list[tuple[float, tuple[Any, ...]]] = []
         same_ch: list[tuple[float, tuple[Any, ...]]] = []
         for sc, r in top_cands:
@@ -3231,48 +4526,182 @@ class BibleRepository:
         ).fetchall()
         hydrated = self._hydrate_verses(conn, vrow, langs)
         self._attach_divergences(conn, hydrated)
+        hist_ctx = self._get_hist_ctx_row(conn, src_r[1], src_r[2])
+        self._attach_context_and_2026(conn, hydrated, modern_profile=modern_profile.strip(), hist_ctx_override=hist_ctx)
         target_v = hydrated[0] if hydrated else {"verse_id": src_r[0], "book_id": src_r[1], "chapter": src_r[2], "verse": src_r[3], "texts": {}, "topics": [], "divergences": []}
         target_v["x"] = round(src_r[6] / 32767.0, 5)
         target_v["y"] = round(src_r[7] / 32767.0, 5)
         target_v["z"] = round(src_r[8] / 32767.0, 5)
+        target_v["x_pure"] = round(src_p[1] / 32767.0, 5) if src_p is not None else target_v["x"]
+        target_v["y_pure"] = round(src_p[2] / 32767.0, 5) if src_p is not None else target_v["y"]
+        target_v["z_pure"] = round(src_p[3] / 32767.0, 5) if src_p is not None else target_v["z"]
         target_v["cluster_id"] = src_r[5]
 
+        # Convergences trans-époques pures
+        convergent_cross_era: list[dict[str, Any]] = []
+        opposing_verses: list[dict[str, Any]] = []
+        raw_by_vid = {int(r[0]): r for r in all_rows}
+        if src_p is not None and pstore is not None:
+            src_era_idx = src_p[5]
+            src_bid = src_r[1]
+            p_cands = heapq.nlargest(
+                18,
+                (
+                    (sum(map(mul, src_pure_u, pr[7])) * pr[8], pr)
+                    for pr in pstore["rows"]
+                    if pr[5] != src_era_idx and raw_by_vid.get(pr[0], src_r)[1] != src_bid
+                ),
+                key=lambda x: x[0],
+            )
+            conv_picked = []
+            for p_sim, pr in p_cands:
+                rr = raw_by_vid.get(pr[0])
+                if rr is None:
+                    continue
+                r_sim = sum(map(mul, src_raw_u, rr[9])) * rr[10]
+                conv_picked.append((p_sim + 0.25 * max(0.0, p_sim - r_sim), p_sim, r_sim, rr, pr))
+            conv_picked.sort(key=lambda x: x[0], reverse=True)
+            conv_picked = conv_picked[:5]
+
+            # Oppositions via chapitres opposés précalculés dans cross_context_links
+            axes_store = self._get_polar_axes_store(conn)
+            dom_axis = None
+            src_ax_score = 0.0
+            if axes_store:
+                for ax in axes_store:
+                    sc_a = sum(src_pure_u[i] * ax["u64"][i] for i in range(min(len(src_pure_u), len(ax["u64"]))))
+                    if dom_axis is None or abs(sc_a) > abs(src_ax_score):
+                        dom_axis = ax
+                        src_ax_score = sc_a
+
+            opp_chaps: list[tuple[int, int, str, float]] = []
+            try:
+                for lr in conn.execute(
+                    """
+                    SELECT ce.book_id, ce.chapter, cc.axis_key, cc.polarity
+                    FROM cross_context_links cc
+                    JOIN concept_embeddings ce ON ce.entity_type = cc.dst_type AND ce.entity_id = cc.dst_id
+                    WHERE cc.src_type = 'chapter' AND cc.src_id = ? AND cc.relation_kind = 'opposition'
+                    ORDER BY cc.rank ASC
+                    LIMIT 4
+                    """,
+                    [f"{src_r[1]}:{src_r[2]}"],
+                ):
+                    if int(lr["book_id"]) > 0:
+                        opp_chaps.append((int(lr["book_id"]), int(lr["chapter"]), str(lr["axis_key"]), float(lr["polarity"])))
+            except sqlite3.OperationalError:
+                opp_chaps = []
+
+            opp_vids_picked: list[tuple[float, str, tuple[Any, ...], Any]] = []
+            if opp_chaps:
+                opp_where = " OR ".join("(book_id = ? AND chapter = ?)" for _ in opp_chaps)
+                opp_params: list[int] = []
+                for obid, och, _ak, _pol in opp_chaps:
+                    opp_params.extend([obid, och])
+                chap_axis_lookup = {(obid, och): ak for obid, och, ak, _p in opp_chaps}
+                axes_by_key = {ax["axis_key"]: ax for ax in axes_store}
+                for ov_r in conn.execute(
+                    f"SELECT verse_id, book_id, chapter FROM verses WHERE {opp_where} LIMIT 120",
+                    opp_params,
+                ):
+                    ovid = int(ov_r[0])
+                    pr_o = p_by_vid.get(ovid)
+                    rr_o = raw_by_vid.get(ovid)
+                    if pr_o is None or rr_o is None:
+                        continue
+                    ak = chap_axis_lookup.get((int(ov_r[1]), int(ov_r[2])), dom_axis["axis_key"] if dom_axis else "")
+                    ax_obj = axes_by_key.get(ak, dom_axis)
+                    pol_score = 0.0
+                    if ax_obj is not None:
+                        u64 = ax_obj["u64"]
+                        s_proj = sum(src_pure_u[i] * u64[i] for i in range(len(u64)))
+                        d_proj = sum((pr_o[7][i] * pr_o[8]) * u64[i] for i in range(len(u64)))
+                        pol_score = (s_proj - d_proj) if s_proj >= 0 else (d_proj - s_proj)
+                    opp_vids_picked.append((pol_score, ax_obj["label_fr"] if ax_obj else ak, rr_o, pr_o))
+                opp_vids_picked.sort(key=lambda x: x[0], reverse=True)
+                opp_vids_picked = opp_vids_picked[:5]
+        else:
+            conv_picked = []
+            opp_vids_picked = []
+
         nb_vids = [r[0] for _sc, r in chosen]
-        similar_verses: list[dict[str, Any]] = []
-        if nb_vids:
-            nph = ",".join("?" for _ in nb_vids)
+        extra_vids = [rr[0] for *_rest, rr, _pr in conv_picked] + [rr[0] for *_rest, rr, _pr in opp_vids_picked]
+        all_fetch_vids = list(dict.fromkeys([*nb_vids, *extra_vids]))
+        usfm_map: dict[int, str] = {}
+        prev_map: dict[int, str] = {}
+        if all_fetch_vids:
+            nph = ",".join("?" for _ in all_fetch_vids)
             usfm_map = {
                 int(vr[0]): str(vr[1])
-                for vr in conn.execute(f"SELECT verse_id, usfm_ref FROM verses WHERE verse_id IN ({nph})", nb_vids)
+                for vr in conn.execute(f"SELECT verse_id, usfm_ref FROM verses WHERE verse_id IN ({nph})", all_fetch_vids)
             }
-            prev_map: dict[int, str] = {}
             for vr in conn.execute(
                 f"SELECT verse_id, lang_code, text FROM verse_texts WHERE verse_id IN ({nph}) AND lang_code IN ('fr', 'en')",
-                nb_vids,
+                all_fetch_vids,
             ):
                 iv = int(vr[0])
                 if str(vr[1]) == "fr" or iv not in prev_map:
                     prev_map[iv] = str(vr[2])[:200]
-            b_pal = store["books_palette"]
-            for sc, r in chosen:
-                vid = r[0]
-                bmeta = b_pal.get(str(r[1]), {})
-                similar_verses.append({
-                    "verse_id": vid,
-                    "book_id": r[1],
-                    "chapter": r[2],
-                    "verse": r[3],
-                    "usfm_ref": usfm_map.get(vid, f"{r[1]} {r[2]}:{r[3]}"),
-                    "tradition_id": bmeta.get("tradition_id", ""),
-                    "book_name_fr": bmeta.get("name_fr", ""),
-                    "cosine_sim": round(float(sc), 4),
-                    "x": round(r[6] / 32767.0, 5),
-                    "y": round(r[7] / 32767.0, 5),
-                    "z": round(r[8] / 32767.0, 5),
-                    "preview_fr": prev_map.get(vid, ""),
-                })
 
-        return {"verse": target_v, "similar_verses": similar_verses}
+        similar_verses: list[dict[str, Any]] = []
+        b_pal = store["books_palette"]
+        for sc, r in chosen:
+            vid = r[0]
+            bmeta = b_pal.get(str(r[1]), {})
+            similar_verses.append({
+                "verse_id": vid,
+                "book_id": r[1],
+                "chapter": r[2],
+                "verse": r[3],
+                "usfm_ref": usfm_map.get(vid, f"{r[1]} {r[2]}:{r[3]}"),
+                "tradition_id": bmeta.get("tradition_id", ""),
+                "book_name_fr": bmeta.get("name_fr", ""),
+                "cosine_sim": round(float(sc), 4),
+                "x": round(r[6] / 32767.0, 5),
+                "y": round(r[7] / 32767.0, 5),
+                "z": round(r[8] / 32767.0, 5),
+                "preview_fr": prev_map.get(vid, ""),
+            })
+
+        for _boost, p_sim, r_sim, rr, _pr in conv_picked:
+            vid = int(rr[0])
+            cctx = self._get_hist_ctx_row(conn, rr[1], rr[2])
+            convergent_cross_era.append({
+                "verse_id": vid,
+                "book_id": rr[1],
+                "chapter": rr[2],
+                "verse": rr[3],
+                "usfm_ref": usfm_map.get(vid, f"{rr[1]} {rr[2]}:{rr[3]}"),
+                "raw_sim": round(float(r_sim), 4),
+                "pure_sim": round(float(p_sim), 4),
+                "era_label_fr": cctx["era_label_fr"],
+                "place_label_fr": cctx["place_label_fr"],
+                "date_start": cctx["date_start"],
+                "preview_fr": prev_map.get(vid, ""),
+            })
+
+        for p_sc, ax_lbl, rr, _pr in opp_vids_picked:
+            vid = int(rr[0])
+            cctx = self._get_hist_ctx_row(conn, rr[1], rr[2])
+            opposing_verses.append({
+                "verse_id": vid,
+                "book_id": rr[1],
+                "chapter": rr[2],
+                "verse": rr[3],
+                "usfm_ref": usfm_map.get(vid, f"{rr[1]} {rr[2]}:{rr[3]}"),
+                "axis_label_fr": ax_lbl,
+                "tension_score": round(float(p_sc), 4),
+                "era_label_fr": cctx["era_label_fr"],
+                "preview_fr": prev_map.get(vid, ""),
+            })
+
+        return {
+            "verse": target_v,
+            "historical_context": hist_ctx,
+            "similar_verses": similar_verses,
+            "convergent_cross_era": convergent_cross_era,
+            "opposing_verses": opposing_verses,
+        }
 
     def get_interlinear(
         self,
@@ -3418,6 +4847,7 @@ class BibleRepository:
         langs: list[str],
         prism_id: str | None = None,
         custom_prism: str = "",
+        modern_profile: str = "",
     ) -> tuple[str, str]:
         """Génère une fiche d'étude théologique & pastorale complète en Markdown UTF-8."""
         conn = self._conn()
@@ -3430,6 +4860,7 @@ class BibleRepository:
             offset=0,
             prism_id=prism_id,
             custom_prism=custom_prism,
+            modern_profile=modern_profile,
         )
         book_row = conn.execute("SELECT * FROM books WHERE book_id = ?", [int(book_id)]).fetchone()
         book_name = str(book_row["name_fr"]) if book_row else f"Livre {book_id}"
@@ -3440,6 +4871,8 @@ class BibleRepository:
         inter = self.get_interlinear(book_id=book_id, chapter=chapter)
         verses = passage.get("verses", [])
         prism_info = passage.get("prism")
+        hist_ctx = passage.get("historical_context")
+        mp_info = passage.get("modern_profile")
 
         lines: list[str] = [
             f"# {book_name} — Chapitre {chapter} ({usfm_code} {chapter})",
@@ -3453,7 +4886,21 @@ class BibleRepository:
             lines.append(f"- **Filtre Personnage** : `{flt.persona_id}` (`{flt.persona_scope}`)")
         if prism_info:
             lines.append(f"- **Prisme actif** : **{prism_info['name_fr']}** — _{prism_info['description_fr']}_")
+        if mp_info:
+            lines.append(f"- **Horizon d'actualisation 2026** : {mp_info['flag_emoji']} **{mp_info['label_fr']}**")
         lines.append("")
+
+        if hist_ctx:
+            lines.append("## 0. Contexte historique et géographique")
+            lines.append("")
+            lines.append(f"- **Époque** : {hist_ctx['era_label_fr']} (`{hist_ctx['date_start']} → {hist_ctx['date_end']}`)")
+            lines.append(f"- **Lieu** : {hist_ctx['place_label_fr']} ({hist_ctx['latitude']}, {hist_ctx['longitude']})")
+            lines.append(f"- **Régime / Milieu** : {hist_ctx['political_regime_fr']}")
+            lines.append(f"- **Auditoire visé** : {hist_ctx['audience_fr']}")
+            lines.append(f"- **Enjeu / Crise historique** : {hist_ctx['historical_crisis_fr']}")
+            if hist_ctx.get("wiki_extract_fr"):
+                lines.append(f"- **Synthèse ({hist_ctx.get('license_note', 'Wikipédia CC BY-SA 4.0')})** : {hist_ctx['wiki_extract_fr']} — {hist_ctx.get('wiki_url_fr', '')}")
+            lines.append("")
 
         lines.append("## 1. Texte parallèle et repères thématiques")
         lines.append("")
@@ -3465,6 +4912,12 @@ class BibleRepository:
                 txt = (v.get("texts") or {}).get(lc)
                 if txt:
                     lines.append(f"- **{lc.upper()}** : {txt}")
+            act = v.get("actualized")
+            if act:
+                lines.append(
+                    f"- **{act['flag_emoji']} Actualisation 2026** _(contexte antique {act['ctx_load_pct']} % · résonance {act['resonance_2026_pct']} %)_ : "
+                    f"**Principe invariant** — {act['invariant_principle_fr']} | **En 2026** — {act['actualized_text_fr']}"
+                )
             if (v.get("topics") or []):
                 t_lbls = ", ".join(str(tp["label_fr"]) for tp in v["topics"][:6])
                 lines.append(f"- _Thèmes_ : {t_lbls}")

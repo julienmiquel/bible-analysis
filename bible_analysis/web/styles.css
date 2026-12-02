@@ -1353,8 +1353,302 @@ html[data-contrast="high"] :focus-visible {
   border-radius: 8px;
 }
 
+/* --- CONTEXTE HISTORIQUE, CARTE SVG, STORYLINE & LECTURE 2026 --- */
+.context-banner {
+  margin-bottom: 12px;
+  padding: 0.7rem 0.9rem;
+  border-left: 4px solid var(--accent);
+}
+.context-banner-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  cursor: pointer;
+}
+.context-banner-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.context-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid rgba(37, 99, 235, 0.28);
+}
+.context-pill.subtle {
+  background: var(--surface-alt);
+  color: var(--text);
+  border-color: var(--border);
+  font-weight: 600;
+}
+.context-banner-body {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+.context-banner-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+.context-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+  font-size: 0.82rem;
+}
+.context-meta-cell {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.45rem 0.65rem;
+}
+.context-wiki-box {
+  font-size: 0.85rem;
+  line-height: 1.48;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+}
+.context-links-row {
+  margin-top: 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ctx-geo-svg {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  display: block;
+}
+.ctx-map-sea {
+  fill: #e0f2fe;
+}
+.ctx-map-land {
+  fill: #cbd5e1;
+  stroke: #94a3b8;
+  stroke-width: 1;
+}
+[data-theme="dark"] .ctx-map-sea {
+  fill: #0f172a;
+}
+[data-theme="dark"] .ctx-map-land {
+  fill: #1e293b;
+  stroke: #475569;
+}
+
+.modern-profile-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.actualized-2026-box {
+  margin-top: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 9px;
+  border: 1px solid rgba(13, 148, 136, 0.35);
+  border-left: 4px solid #0d9488;
+  background: rgba(13, 148, 136, 0.06);
+  font-size: 0.88rem;
+  line-height: 1.48;
+}
+.actualized-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0.35rem;
+}
+.actualized-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ctx-meter-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.ctx-meter-pill.res {
+  border-color: rgba(13, 148, 136, 0.45);
+  color: #0f766e;
+}
+[data-theme="dark"] .ctx-meter-pill.res {
+  color: #5eead4;
+}
+.actualized-principle {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-bottom: 0.28rem;
+}
+.actualized-text {
+  font-weight: 500;
+}
+.actualized-markers {
+  margin-top: 0.38rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+mark.ctx-marker-hl {
+  background: rgba(13, 148, 136, 0.22);
+  color: inherit;
+  padding: 0 3px;
+  border-radius: 4px;
+  border-bottom: 1.5px dashed #0d9488;
+}
+
+/* Modal Storyline */
+.storyline-modal-card {
+  max-width: 1020px;
+}
+.storyline-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.storyline-anatomy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.65rem;
+}
+.anatomy-card {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 0.6rem 0.75rem;
+  background: var(--surface-alt);
+}
+.anatomy-card h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.84rem;
+}
+.storyline-split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+.storyline-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.storyline-stage-card {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 9px;
+  padding: 0.65rem 0.8rem;
+  background: var(--surface-alt);
+}
+.storyline-stage-card.is-active {
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* Comparateur Labo Hors-Contexte & Polarités */
+.compare-mode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.polar-axis-row {
+  display: grid;
+  grid-template-columns: 200px 1fr 110px;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  margin-bottom: 0.42rem;
+}
+.polar-track {
+  position: relative;
+  height: 16px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.polar-mid {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+.polar-dot {
+  position: absolute;
+  top: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+.polar-dot.left { background: #2563eb; }
+.polar-dot.right { background: #e11d48; }
+
+.lab-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.7rem;
+  margin-bottom: 0.85rem;
+}
+.lab-kpi-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.6rem 0.75rem;
+}
+.lab-kpi-val {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+@media (max-width: 860px) {
+  .context-banner-grid,
+  .storyline-split-grid,
+  .polar-axis-row {
+    grid-template-columns: 1fr;
+  }
+  .storyline-modal-card {
+    max-width: 100%;
+    max-height: 92vh;
+    border-radius: 16px 16px 0 0;
+    align-self: flex-end;
+    margin-bottom: 0;
+  }
+  #storylineModal {
+    padding: 0;
+    align-items: flex-end;
+  }
+}
+
 /* --- IMPRESSION PDF D'ETUDE --- */
 @media print {
+  .context-map-slot,
+  #storylineModal,
+  #modernProfileSelect,
+  #btnToggleContextBanner {
+    display: none !important;
+  }
   body {
     background: #ffffff !important;
     color: #000000 !important;

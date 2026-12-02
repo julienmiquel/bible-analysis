@@ -15,6 +15,7 @@ RUN mkdir -p /out && \
       python3 -m bible_analysis --data-dir /tmp/data --db /out/bible_analysis.db build-traditions && \
       python3 -m bible_analysis --data-dir /tmp/data --db /out/bible_analysis.db build-morphology --offline && \
       python3 -m bible_analysis --db /out/bible_analysis.db build-embeddings --backend svd && \
+      python3 -m bible_analysis --data-dir /tmp/data --db /out/bible_analysis.db build-context --offline --backend svd && \
       rm -rf /tmp/data; \
     fi && \
     python3 -m bible_analysis --db /out/bible_analysis.db validate && \

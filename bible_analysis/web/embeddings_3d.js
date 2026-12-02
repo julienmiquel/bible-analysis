@@ -29,18 +29,20 @@
 
   const VS_POINTS = `
     attribute vec3 aPos;
+    attribute vec3 aPosPure;
     attribute vec3 aColor;
     attribute float aSize;
     attribute float aFlag;
     uniform float uCosY, uSinY, uCosP, uSinP;
-    uniform float uScaleBase, uZoomSqrt, uHalfW, uHalfH, uPanX, uPanY, uDpr, uCamDist;
+    uniform float uScaleBase, uZoomSqrt, uHalfW, uHalfH, uPanX, uPanY, uDpr, uCamDist, uAlpha;
     varying vec3 vColor;
     varying float vFlag;
     void main() {
-      float x1 = aPos.x * uCosY - aPos.z * uSinY;
-      float z1 = aPos.x * uSinY + aPos.z * uCosY;
-      float y2 = aPos.y * uCosP - z1 * uSinP;
-      float z2 = aPos.y * uSinP + z1 * uCosP;
+      vec3 pos = mix(aPos, aPosPure, uAlpha);
+      float x1 = pos.x * uCosY - pos.z * uSinY;
+      float z1 = pos.x * uSinY + pos.z * uCosY;
+      float y2 = pos.y * uCosP - z1 * uSinP;
+      float z2 = pos.y * uSinP + z1 * uCosP;
       float depth = max(0.35, uCamDist - z2);
       float pScale = (uCamDist / depth) * uScaleBase;
       float sx = uHalfW + uPanX + x1 * pScale;
@@ -80,13 +82,15 @@
 
   const VS_LINES = `
     attribute vec3 aPos;
+    attribute vec3 aPosPure;
     uniform float uCosY, uSinY, uCosP, uSinP;
-    uniform float uScaleBase, uHalfW, uHalfH, uPanX, uPanY, uCamDist;
+    uniform float uScaleBase, uHalfW, uHalfH, uPanX, uPanY, uCamDist, uAlpha;
     void main() {
-      float x1 = aPos.x * uCosY - aPos.z * uSinY;
-      float z1 = aPos.x * uSinY + aPos.z * uCosY;
-      float y2 = aPos.y * uCosP - z1 * uSinP;
-      float z2 = aPos.y * uSinP + z1 * uCosP;
+      vec3 pos = mix(aPos, aPosPure, uAlpha);
+      float x1 = pos.x * uCosY - pos.z * uSinY;
+      float z1 = pos.x * uSinY + pos.z * uCosY;
+      float y2 = pos.y * uCosP - z1 * uSinP;
+      float z2 = pos.y * uSinP + z1 * uCosP;
       float depth = max(0.35, uCamDist - z2);
       float pScale = (uCamDist / depth) * uScaleBase;
       float sx = uHalfW + uPanX + x1 * pScale;
@@ -159,10 +163,11 @@
       }
 
       this.uiLang = "fr";
-      this.colorBy = "domain"; // "domain" | "tradition" | "cluster" | "testament"
+      this.colorBy = "domain"; // "domain" | "tradition" | "cluster" | "testament" | "era" | "region"
       this.showEdges = true;
       this.searchQuery = "";
       this.autoRotate = false;
+      this.decontextualizeAlpha = 0.0;
 
       // Mode entités (topics/chapters/books_personas/mixed)
       this.dataKind = "entities"; // "entities" | "verses_umap"
@@ -175,6 +180,12 @@
       // Mode binaire UMAP (36 812 versets individuels)
       this.umapCount = 0;
       this.umapCoords = null;
+      this.umapPureCoords = null;
+      this.umapCtxLoad = null;
+      this.umapEraIdx = null;
+      this.umapRegionIdx = null;
+      this.umapEras = [];
+      this.umapRegions = [];
       this.umapIds = null;
       this.umapBook = null;
       this.umapChap = null;
@@ -226,15 +237,18 @@
         return;
       }
       this.bufPos = gl.createBuffer();
+      this.bufPosPure = gl.createBuffer();
       this.bufCol = gl.createBuffer();
       this.bufSize = gl.createBuffer();
       this.bufFlag = gl.createBuffer();
       this.bufLinePos = gl.createBuffer();
+      this.bufLinePosPure = gl.createBuffer();
       this.vertexCount = 0;
       this.lineVertexCount = 0;
 
       this.ptLocs = {
         aPos: gl.getAttribLocation(this.ptProg, "aPos"),
+        aPosPure: gl.getAttribLocation(this.ptProg, "aPosPure"),
         aColor: gl.getAttribLocation(this.ptProg, "aColor"),
         aSize: gl.getAttribLocation(this.ptProg, "aSize"),
         aFlag: gl.getAttribLocation(this.ptProg, "aFlag"),
@@ -250,9 +264,11 @@
         uPanY: gl.getUniformLocation(this.ptProg, "uPanY"),
         uDpr: gl.getUniformLocation(this.ptProg, "uDpr"),
         uCamDist: gl.getUniformLocation(this.ptProg, "uCamDist"),
+        uAlpha: gl.getUniformLocation(this.ptProg, "uAlpha"),
       };
       this.lineLocs = {
         aPos: gl.getAttribLocation(this.lineProg, "aPos"),
+        aPosPure: gl.getAttribLocation(this.lineProg, "aPosPure"),
         uCosY: gl.getUniformLocation(this.lineProg, "uCosY"),
         uSinY: gl.getUniformLocation(this.lineProg, "uSinY"),
         uCosP: gl.getUniformLocation(this.lineProg, "uCosP"),
@@ -263,6 +279,7 @@
         uPanX: gl.getUniformLocation(this.lineProg, "uPanX"),
         uPanY: gl.getUniformLocation(this.lineProg, "uPanY"),
         uCamDist: gl.getUniformLocation(this.lineProg, "uCamDist"),
+        uAlpha: gl.getUniformLocation(this.lineProg, "uAlpha"),
         uLineColor: gl.getUniformLocation(this.lineProg, "uLineColor"),
       };
     }
@@ -293,6 +310,8 @@
     }
 
     _entityColor(pt) {
+      if (this.colorBy === "era") return pt.era_color || pt.color_hex || "#64748b";
+      if (this.colorBy === "region") return pt.region_color || pt.color_hex || "#64748b";
       if (this.colorBy === "tradition") return pt.tradition_color || pt.color_hex || "#64748b";
       if (this.colorBy === "cluster") return pt.cluster_color || pt.color_hex || "#2563eb";
       if (this.colorBy === "testament") {
@@ -307,6 +326,14 @@
     }
 
     _verseColorHex(i) {
+      if (this.colorBy === "era" && this.umapEraIdx && this.umapEras.length) {
+        const eObj = this.umapEras[this.umapEraIdx[i]];
+        return (eObj && eObj.color_hex) || _CLUSTER_COLORS[this.umapEraIdx[i] % _CLUSTER_COLORS.length];
+      }
+      if (this.colorBy === "region" && this.umapRegionIdx && this.umapRegions.length) {
+        const rObj = this.umapRegions[this.umapRegionIdx[i]];
+        return (rObj && rObj.color_hex) || _CLUSTER_COLORS[this.umapRegionIdx[i] % _CLUSTER_COLORS.length];
+      }
       if (this.colorBy === "cluster") {
         return _CLUSTER_COLORS[this.umapClust[i] % _CLUSTER_COLORS.length];
       }
@@ -323,6 +350,34 @@
       }
       const dObj = this.umapDomains[this.umapDom[i]];
       return (dObj && dObj.color_hex) || _CLUSTER_COLORS[this.umapDom[i] % _CLUSTER_COLORS.length];
+    }
+
+    _interpEntityPos(pt) {
+      const a = this.decontextualizeAlpha || 0;
+      if (a <= 0 || pt.x_pure === undefined) return [pt.x, pt.y, pt.z];
+      return [
+        pt.x + (pt.x_pure - pt.x) * a,
+        pt.y + (pt.y_pure - pt.y) * a,
+        pt.z + (pt.z_pure - pt.z) * a,
+      ];
+    }
+
+    _interpVersePos(i) {
+      const a = this.decontextualizeAlpha || 0;
+      const x0 = this.umapCoords[i * 3];
+      const y0 = this.umapCoords[i * 3 + 1];
+      const z0 = this.umapCoords[i * 3 + 2];
+      if (a <= 0 || !this.umapPureCoords) return [x0, y0, z0];
+      return [
+        x0 + (this.umapPureCoords[i * 3] - x0) * a,
+        y0 + (this.umapPureCoords[i * 3 + 1] - y0) * a,
+        z0 + (this.umapPureCoords[i * 3 + 2] - z0) * a,
+      ];
+    }
+
+    setDecontextualizeAlpha(alpha) {
+      this.decontextualizeAlpha = Math.max(0, Math.min(1, Number(alpha) || 0));
+      this.requestDraw();
     }
 
     setUiLang(lang) {
@@ -419,6 +474,10 @@
 
       this.umapCount = n;
       this.umapCoords = new Float32Array(n * 3);
+      this.umapPureCoords = null;
+      this.umapCtxLoad = null;
+      this.umapEraIdx = null;
+      this.umapRegionIdx = null;
       this.umapIds = new Int32Array(n);
       this.umapBook = new Uint16Array(n);
       this.umapChap = new Uint8Array(n);
@@ -445,6 +504,52 @@
         }
         this.flyToPoint(umapData.query_focus);
       }
+      this._vboDirty = true;
+      this.requestDraw();
+    }
+
+    setVerseUmapPureData(pureData) {
+      if (!pureData) return;
+      this.umapEras = pureData.eras || [];
+      this.umapRegions = pureData.regions || [];
+      if (Array.isArray(pureData.semantic_hits) && pureData.semantic_hits.length && this.decontextualizeAlpha > 0.05) {
+        this.umapSemanticHits = pureData.semantic_hits;
+        this.umapHitSet = new Set(this.umapSemanticHits.map((h) => `verse:${h.verse_id}`));
+        if (pureData.query_focus) {
+          this.selectedKey = `verse:${this.umapSemanticHits[0].verse_id}`;
+          this.flyToPoint(pureData.query_focus);
+        }
+      }
+      const b64 = pureData.packed_pure_b64 || "";
+      if (!b64 || !this.umapCount) return;
+
+      const binStr = atob(b64);
+      const n = Math.min(this.umapCount, Math.floor(binStr.length / 8));
+      const rawBytes = new Uint8Array(n * 8);
+      for (let i = 0; i < rawBytes.length; i++) {
+        rawBytes[i] = binStr.charCodeAt(i);
+      }
+      const dv = new DataView(rawBytes.buffer);
+      const pureCoords = new Float32Array(this.umapCount * 3);
+      pureCoords.set(this.umapCoords);
+      const ctxLoad = new Uint8Array(this.umapCount);
+      const eraIdx = new Uint8Array(this.umapCount);
+      const regionIdx = new Uint8Array(this.umapCount);
+
+      for (let i = 0; i < n; i++) {
+        const off = i * 8;
+        pureCoords[i * 3] = dv.getInt16(off, true) / 32767.0;
+        pureCoords[i * 3 + 1] = dv.getInt16(off + 2, true) / 32767.0;
+        pureCoords[i * 3 + 2] = dv.getInt16(off + 4, true) / 32767.0;
+        ctxLoad[i] = dv.getUint8(off + 6);
+        const packedMeta = dv.getUint8(off + 7);
+        eraIdx[i] = (packedMeta >> 4) & 0x0f;
+        regionIdx[i] = packedMeta & 0x0f;
+      }
+      this.umapPureCoords = pureCoords;
+      this.umapCtxLoad = ctxLoad;
+      this.umapEraIdx = eraIdx;
+      this.umapRegionIdx = regionIdx;
       this._vboDirty = true;
       this.requestDraw();
     }
@@ -494,9 +599,10 @@
 
     flyToPoint(pt) {
       if (!pt) return;
-      const lenXZ = Math.hypot(pt.x, pt.z) || 1e-4;
-      const targetYaw = Math.atan2(-pt.x, pt.z);
-      const targetPitch = Math.max(-1.25, Math.min(1.25, Math.atan2(pt.y, lenXZ)));
+      const [px, py, pz] = pt.x_pure !== undefined ? this._interpEntityPos(pt) : [pt.x, pt.y, pt.z];
+      const lenXZ = Math.hypot(px, pz) || 1e-4;
+      const targetYaw = Math.atan2(-px, pz);
+      const targetPitch = Math.max(-1.25, Math.min(1.25, Math.atan2(py, lenXZ)));
       this.flyAnim = {
         t0: performance.now(),
         dur: 560,
@@ -617,6 +723,8 @@
 
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bufPos);
         gl.bufferData(gl.ARRAY_BUFFER, this.umapCoords, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.bufPosPure);
+        gl.bufferData(gl.ARRAY_BUFFER, this.umapPureCoords || this.umapCoords, gl.STATIC_DRAW);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bufCol);
         gl.bufferData(gl.ARRAY_BUFFER, cols, gl.STATIC_DRAW);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bufSize);
@@ -631,6 +739,7 @@
       this.vertexCount = n;
       if (n) {
         const pos = new Float32Array(n * 3);
+        const posPure = new Float32Array(n * 3);
         const cols = new Float32Array(n * 3);
         const sizes = new Float32Array(n);
         const flags = new Float32Array(n);
@@ -655,6 +764,9 @@
           pos[i * 3] = pt.x;
           pos[i * 3 + 1] = pt.y;
           pos[i * 3 + 2] = pt.z;
+          posPure[i * 3] = pt.x_pure !== undefined ? pt.x_pure : pt.x;
+          posPure[i * 3 + 1] = pt.y_pure !== undefined ? pt.y_pure : pt.y;
+          posPure[i * 3 + 2] = pt.z_pure !== undefined ? pt.z_pure : pt.z;
 
           const [r, g, b] = hexToRgb(this._entityColor(pt));
           if (dim) {
@@ -679,6 +791,8 @@
         }
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bufPos);
         gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.bufPosPure);
+        gl.bufferData(gl.ARRAY_BUFFER, posPure, gl.STATIC_DRAW);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bufCol);
         gl.bufferData(gl.ARRAY_BUFFER, cols, gl.STATIC_DRAW);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bufSize);
@@ -687,18 +801,29 @@
         gl.bufferData(gl.ARRAY_BUFFER, flags, gl.STATIC_DRAW);
       }
 
-      // Lignes 3D des arêtes cosinus
+      // Lignes 3D des arêtes cosinus (brut + pur)
       const edgePos = [];
+      const edgePosPure = [];
       for (const e of this.edges) {
         const pa = this.pointByKey.get(this._key(e.source_type, e.source_id));
         const pb = this.pointByKey.get(this._key(e.target_type, e.target_id));
         if (!pa || !pb) continue;
         edgePos.push(pa.x, pa.y, pa.z, pb.x, pb.y, pb.z);
+        edgePosPure.push(
+          pa.x_pure !== undefined ? pa.x_pure : pa.x,
+          pa.y_pure !== undefined ? pa.y_pure : pa.y,
+          pa.z_pure !== undefined ? pa.z_pure : pa.z,
+          pb.x_pure !== undefined ? pb.x_pure : pb.x,
+          pb.y_pure !== undefined ? pb.y_pure : pb.y,
+          pb.z_pure !== undefined ? pb.z_pure : pb.z,
+        );
       }
       this.lineVertexCount = edgePos.length / 3;
       if (this.lineVertexCount > 0) {
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bufLinePos);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(edgePos), gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.bufLinePosPure);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(edgePosPure), gl.STATIC_DRAW);
       }
     }
 
@@ -743,11 +868,17 @@
         gl.uniform1f(lL.uPanX, this.panX);
         gl.uniform1f(lL.uPanY, this.panY);
         gl.uniform1f(lL.uCamDist, camDist);
+        gl.uniform1f(lL.uAlpha, this.decontextualizeAlpha || 0.0);
         if (isDark) gl.uniform4f(lL.uLineColor, 0.58, 0.65, 0.76, 0.18);
         else gl.uniform4f(lL.uLineColor, 0.30, 0.38, 0.50, 0.16);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bufLinePos);
         gl.enableVertexAttribArray(lL.aPos);
         gl.vertexAttribPointer(lL.aPos, 3, gl.FLOAT, false, 0, 0);
+        if (lL.aPosPure >= 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.bufLinePosPure);
+          gl.enableVertexAttribArray(lL.aPosPure);
+          gl.vertexAttribPointer(lL.aPosPure, 3, gl.FLOAT, false, 0, 0);
+        }
         gl.drawArrays(gl.LINES, 0, this.lineVertexCount);
         gl.disable(gl.BLEND);
       }
@@ -767,10 +898,17 @@
         gl.uniform1f(pL.uPanY, this.panY);
         gl.uniform1f(pL.uDpr, this.dpr);
         gl.uniform1f(pL.uCamDist, camDist);
+        gl.uniform1f(pL.uAlpha, this.decontextualizeAlpha || 0.0);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bufPos);
         gl.enableVertexAttribArray(pL.aPos);
         gl.vertexAttribPointer(pL.aPos, 3, gl.FLOAT, false, 0, 0);
+
+        if (pL.aPosPure >= 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.bufPosPure);
+          gl.enableVertexAttribArray(pL.aPosPure);
+          gl.vertexAttribPointer(pL.aPosPure, 3, gl.FLOAT, false, 0, 0);
+        }
 
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bufCol);
         gl.enableVertexAttribArray(pL.aColor);
@@ -903,7 +1041,8 @@
           const lbl = this._label(pt);
           const matchesText = q && lbl.toLowerCase().includes(q);
           if (activeFocus && !isSel && !isHov && !isNbr && !matchesText) continue;
-          const pr = this._project(pt.x, pt.y, pt.z);
+          const [ix, iy, iz] = this._interpEntityPos(pt);
+          const pr = this._project(ix, iy, iz);
           const prio = (isSel ? 1e7 : 0) + (isHov ? 5e6 : 0) + (matchesText ? 2e6 : 0) + (isNbr ? 4e5 : 0) + pt.weight * 10 - pr.depth * 20;
           cands.push({ pt, lbl, pr, prio, isSel, isHov, matchesText });
         }
@@ -950,9 +1089,7 @@
         const step = this.umapCount > 12000 ? 2 : 1;
         this._projected = [];
         for (let i = 0; i < this.umapCount; i += step) {
-          const x = this.umapCoords[i * 3];
-          const y = this.umapCoords[i * 3 + 1];
-          const z = this.umapCoords[i * 3 + 2];
+          const [x, y, z] = this._interpVersePos(i);
           const pr = this._project(x, y, z);
           if (pr.sx < -20 || pr.sx > w + 20 || pr.sy < -20 || pr.sy > h + 20) continue;
           ctx.fillStyle = this._verseColorHex(i);
@@ -965,7 +1102,8 @@
       const projected = [];
       for (const pt of this.points) {
         const key = this._key(pt.entity_type, pt.id);
-        const pr = this._project(pt.x, pt.y, pt.z);
+        const [ix, iy, iz] = this._interpEntityPos(pt);
+        const pr = this._project(ix, iy, iz);
         const rad = Math.max(2.6, Math.min(12.5, (3.2 + Math.sqrt(Math.max(1, pt.weight)) * 0.16) * (3.25 / pr.depth)));
         projected.push({ pt, key, sx: pr.sx, sy: pr.sy, depth: pr.depth, rad });
       }
@@ -994,10 +1132,17 @@
         let bestIdx = -1;
         let bestDepth = 999;
         let bestDist = 11;
+        const a = this.decontextualizeAlpha || 0;
+        const hasPure = Boolean(this.umapPureCoords) && a > 0;
         for (let i = 0; i < this.umapCount; i++) {
-          const x = this.umapCoords[i * 3];
-          const y = this.umapCoords[i * 3 + 1];
-          const z = this.umapCoords[i * 3 + 2];
+          let x = this.umapCoords[i * 3];
+          let y = this.umapCoords[i * 3 + 1];
+          let z = this.umapCoords[i * 3 + 2];
+          if (hasPure) {
+            x += (this.umapPureCoords[i * 3] - x) * a;
+            y += (this.umapPureCoords[i * 3 + 1] - y) * a;
+            z += (this.umapPureCoords[i * 3 + 2] - z) * a;
+          }
           const x1 = x * cosY - z * sinY;
           const z1 = x * sinY + z * cosY;
           const y2 = y * cosP - z1 * sinP;
@@ -1020,6 +1165,9 @@
         const vnum = this.umapVerse[bestIdx];
         const dObj = this.umapDomains[this.umapDom[bestIdx]] || {};
         const bp = this.umapBooksPalette[String(bid)] || {};
+        const eObj = this.umapEraIdx && this.umapEras.length ? this.umapEras[this.umapEraIdx[bestIdx]] : null;
+        const ctxLoadPct = this.umapCtxLoad ? Math.round((this.umapCtxLoad[bestIdx] / 255) * 100) : null;
+        const [ix, iy, iz] = this._interpVersePos(bestIdx);
         return {
           key: `verse:${vid}`,
           dist: bestDist,
@@ -1032,10 +1180,12 @@
             verse: vnum,
             book_name: bp[`name_${this.uiLang}`] || bp.name_fr || bp.usfm_code || `Livre ${bid}`,
             domain_name: dObj[`name_${this.uiLang}`] || dObj.name_fr || "",
+            era_label: eObj ? (eObj[`label_${this.uiLang}`] || eObj.label_fr) : "",
+            ctx_load_pct: ctxLoadPct,
             cluster_id: this.umapClust[bestIdx],
-            x: this.umapCoords[bestIdx * 3],
-            y: this.umapCoords[bestIdx * 3 + 1],
-            z: this.umapCoords[bestIdx * 3 + 2],
+            x: ix,
+            y: iy,
+            z: iz,
           },
         };
       }
@@ -1043,7 +1193,8 @@
       let best = null;
       let bestDepth = 999;
       for (const pt of this.points) {
-        const pr = this._project(pt.x, pt.y, pt.z);
+        const [ix, iy, iz] = this._interpEntityPos(pt);
+        const pr = this._project(ix, iy, iz);
         const rad = Math.max(9, Math.min(18, 8 * (camDist / pr.depth) * Math.sqrt(this.zoom)));
         if (Math.hypot(cx - pr.sx, cy - pr.sy) <= rad && pr.depth < bestDepth) {
           bestDepth = pr.depth;
@@ -1061,9 +1212,11 @@
       }
       const p = hit.pt;
       if (p.entity_type === "verse") {
+        const ctxTxt = p.ctx_load_pct !== null && p.ctx_load_pct !== undefined ? ` · ctx ${p.ctx_load_pct}%` : "";
+        const eraTxt = p.era_label ? ` · ${p.era_label}` : "";
         this.tooltip.innerHTML =
           `<strong>${p.book_name} ${p.chapter}:${p.verse}</strong><br/>` +
-          `<span class="muted">${p.domain_name || "Verset"} · cluster #${p.cluster_id}</span>`;
+          `<span class="muted">${p.domain_name || "Verset"}${eraTxt}${ctxTxt}</span>`;
       } else {
         const typeLabels = { topic: "Concept", chapter: "Chapitre", book: "Livre", persona: "Penseur" };
         const simTxt = p.query_sim > 0 ? ` · sim ${Math.round(p.query_sim * 100)}%` : "";
