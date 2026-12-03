@@ -125,16 +125,17 @@ active = sys.argv[1]
 items = json.loads(sys.argv[2] or "[]")
 active_ts = None
 for it in items:
-    if it.get("version") == active:
-        active_ts = dt.datetime.fromisoformat(it["updateTime"].replace("Z", "+00:00"))
+    if it.get("version") == active and it.get("createTime"):
+        active_ts = dt.datetime.fromisoformat(it["createTime"].replace("Z", "+00:00"))
         break
 for it in items:
     ver = it.get("version", "")
     tags = it.get("tags") or []
-    if not ver or ver == active or "latest" in tags:
+    subj = (it.get("metadata") or {}).get("subjectDigest") or ""
+    if not ver or ver == active or "latest" in tags or subj == active:
         continue
-    if active_ts is not None and it.get("updateTime"):
-        ts = dt.datetime.fromisoformat(it["updateTime"].replace("Z", "+00:00"))
+    if active_ts is not None and it.get("createTime"):
+        ts = dt.datetime.fromisoformat(it["createTime"].replace("Z", "+00:00"))
         if abs((active_ts - ts).total_seconds()) <= 90:
             continue
     print(ver)
