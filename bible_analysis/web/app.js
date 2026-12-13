@@ -61,6 +61,15 @@
     activeStorylineTopicId: null,
     storylineModernProfile: "",
     storylineActiveStageIdx: 0,
+    parablesCategory: "",
+    parablesQuery: "",
+    parablesModernProfile: localStorage.getItem("bibleModernProfile") || "fr_2026",
+    parablesCatalog: null,
+    parablesSelectedId: "",
+    parablesDetail: null,
+    chapterParables: [],
+    pendingScrollVerseId: null,
+    pendingSpace3dFocus: null,
   };
 
   function t(key) {
@@ -272,6 +281,8 @@
     document.getElementById("topicSearchInput").placeholder = t("searchTopicPlaceholder");
     const customPrismEl = document.getElementById("customPrismInput");
     if (customPrismEl) customPrismEl.placeholder = t("customPrismPlaceholder");
+    const parSearchEl = document.getElementById("parablesSearchInput");
+    if (parSearchEl) parSearchEl.placeholder = t("parablesSearchPh");
     renderTraditionBar();
     populateSelects();
     renderPrismChips();
@@ -468,6 +479,11 @@
       if (stMp) {
         stMp.innerHTML = `<option value="">${esc(t("modernProfileOriginal"))}</option>${profOpts}`;
         stMp.value = state.storylineModernProfile || "";
+      }
+      const parMp = document.getElementById("parablesModernSelect");
+      if (parMp) {
+        parMp.innerHTML = profOpts;
+        parMp.value = state.parablesModernProfile || "fr_2026";
       }
     }
   }
@@ -1354,6 +1370,8 @@
 
     if (hasPrism && (state.readerMode === "bible_top" || state.readerMode === "bible_both")) {
       document.getElementById("readerContextCard")?.classList.add("hidden");
+      state.chapterParables = [];
+      renderReaderParablesStrip([]);
       updateBottomChapterNav(false, null);
       const q = buildFilterQuery({
         prism_id: state.prismId,
@@ -1375,6 +1393,8 @@
 
     if (state.readerMode === "persona" && state.personaId) {
       document.getElementById("readerContextCard")?.classList.add("hidden");
+      state.chapterParables = [];
+      renderReaderParablesStrip([]);
       updateBottomChapterNav(false, null);
       const q = buildFilterQuery({
         limit: 80,
@@ -1410,6 +1430,8 @@
         ? (data.verses || []).filter((v) => v.prism && v.prism.matched)
         : data.verses || [];
     state.lastReaderVerses = verses;
+    state.chapterParables = data.chapter_parables || [];
+    renderReaderParablesStrip(state.chapterParables);
     if (state.interlinearOpen && Number(state.readerBookId) <= 66) {
       await ensureChapterInterlinear(state.readerBookId, state.readerChapter);
     }
@@ -1420,6 +1442,19 @@
     streamEl.innerHTML =
       renderVersesListHtml(verses, false) ||
       '<div class="card muted">Aucun verset ne correspond à ce prisme dans ce chapitre.</div>';
+
+    if (state.pendingScrollVerseId) {
+      const targetVid = state.pendingScrollVerseId;
+      state.pendingScrollVerseId = null;
+      requestAnimationFrame(() => {
+        const el = streamEl.querySelector(`[data-verse-id="${targetVid}"]`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.classList.add("parable-highlight-flash");
+          setTimeout(() => el.classList.remove("parable-highlight-flash"), 2600);
+        }
+      });
+    }
   }
 
   async function refreshDivergences() {
@@ -2156,11 +2191,316 @@
         .join("");
     }
     renderSpace3dA11yTable();
-    if (isUmap && data.semantic_hits && data.semantic_hits.length) {
+    if (isUmap && state.pendingSpace3dFocus) {
+      const pf = state.pendingSpace3dFocus;
+      state.pendingSpace3dFocus = null;
+      const targetPt = state.space3dAlpha > 0.5 && pf.coords_pure ? pf.coords_pure : (pf.coords_raw || pf.coords_pure);
+      if (pf.verse_id) {
+        state.space3dCanvas.selectedKey = `verse:${pf.verse_id}`;
+        inspectVerseUmapPoint(pf.verse_id);
+      }
+      if (targetPt) {
+        state.space3dCanvas.flyToPoint(targetPt);
+      }
+    } else if (isUmap && data.semantic_hits && data.semantic_hits.length) {
       inspectVerseUmapPoint(data.semantic_hits[0].verse_id, data.semantic_hits);
     } else if (!isUmap && data.query_seed) {
       inspectSpace3dPoint(data.query_seed.entity_type, data.query_seed.id);
     }
+  }
+
+  function renderReaderParablesStrip(items) {
+    const strip = document.getElementById("readerParablesStrip");
+    if (!strip) return;
+    if (!items || !items.length) {
+      strip.classList.add("hidden");
+      strip.innerHTML = "";
+      return;
+    }
+    const chips = items
+      .map((p) => {
+        const title = localized(p, "title") || p.title_fr;
+        const parTag = p.is_parallel ? ' <span class="muted small-note">(parallèle)</span>' : "";
+        return `<button type="button" class="parables-strip-chip" data-open-parable="${esc(p.parable_id)}" style="border-left:3px solid ${esc(p.color_hex || "#d97706")}">
+          <span>${esc(p.emoji || "🌾")}</span>
+          <span>${esc(title)}</span>
+          <span class="muted small-note">${esc(p.matched_span)}</span>${parTag}
+        </button>`;
+      })
+      .join("");
+    strip.innerHTML = `<span class="parables-strip-title">🌾 ${esc(t("parablesChapterBanner"))}</span><div class="parables-strip-chips">${chips}</div>`;
+    strip.classList.remove("hidden");
+  }
+
+  async function refreshParablesCatalog(openTargetId = "") {
+    const statsEl = document.getElementById("parablesStatsBar");
+    const chipsEl = document.getElementById("parablesCategoryChips");
+    const listEl = document.getElementById("parablesCatalogList");
+    const mpSel = document.getElementById("parablesModernSelect");
+    const effMp = state.parablesModernProfile || "fr_2026";
+    if (mpSel) mpSel.value = effMp;
+
+    if (listEl) listEl.innerHTML = '<div class="muted">Chargement des paraboles et calculs 64-D…</div>';
+    const qStr = buildFilterQuery({
+      category: state.parablesCategory,
+      q: state.parablesQuery,
+      modern_profile: effMp,
+    });
+    const catData = await apiGet(`/api/parables?${qStr}`);
+    state.parablesCatalog = catData;
+
+    const st = catData.stats || {};
+    const byC = st.by_corpus || {};
+    if (statsEl) {
+      statsEl.innerHTML = `<span class="prism-badge">${st.filtered_count ?? 0}/${st.total_parables ?? 39} paraboles</span>
+        <span class="prism-badge">AT: ${byC.ot ?? 0} · Synoptiques: ${byC.synoptic ?? 0} · Jean: ${byC.johannine ?? 0} · Sagesses: ${byC.world ?? 0}</span>
+        <span class="context-pill subtle">Charge contextuelle moy. ${st.avg_ctx_load_pct ?? 0}% (${catData.elapsed_ms} ms)</span>`;
+    }
+
+    if (chipsEl) {
+      const allBtn = `<button type="button" class="chip-btn ${state.parablesCategory === "" ? "active" : ""}" data-parable-cat="">${esc(t("parablesAllCats"))}</button>`;
+      const catBtns = (catData.categories || [])
+        .map(
+          (c) => `<button type="button" class="chip-btn ${state.parablesCategory === c.category_id ? "active" : ""}" data-parable-cat="${esc(c.category_id)}" style="border-color:${esc(c.color_hex)}">
+            ${esc(c.emoji)} ${esc(localized(c, "label") || c.label_fr)} (${c.count})
+          </button>`
+        )
+        .join("");
+      chipsEl.innerHTML = allBtn + catBtns;
+    }
+
+    const items = catData.items || [];
+    if (!items.length) {
+      if (listEl) listEl.innerHTML = '<div class="card muted">Aucune parabole ne correspond aux filtres actifs.</div>';
+      const detailEl = document.getElementById("parablesDetailPane");
+      if (detailEl) detailEl.innerHTML = '<div class="card muted">Modifiez la recherche ou les filtres globaux pour afficher une parabole.</div>';
+      return;
+    }
+
+    let chosenId = openTargetId || state.parablesSelectedId;
+    if (!chosenId || !items.some((it) => it.parable_id === chosenId)) {
+      chosenId = items[0].parable_id;
+    }
+    state.parablesSelectedId = chosenId;
+
+    if (listEl) {
+      listEl.innerHTML = items
+        .map((it) => {
+          const isSel = it.parable_id === state.parablesSelectedId;
+          const axLbl = it.dominant_polar_axis ? it.dominant_polar_axis.label_fr : "";
+          return `<button type="button" class="parable-cat-card ${isSel ? "is-selected" : ""}" data-select-parable="${esc(it.parable_id)}" style="border-left-color:${esc(it.color_hex || "#d97706")}">
+            <div class="parable-cat-head">
+              <span>${esc(it.emoji)} ${esc(localized(it, "title") || it.title_fr)}</span>
+              <span class="muted small-note">${esc(it.usfm_span)}</span>
+            </div>
+            <div class="parable-cat-meta">
+              <span>${esc(localized(it, "category_label") || it.category_label_fr)}</span>
+              <span>· Résonance 2026: ${it.resonance_2026_pct}%</span>
+              ${axLbl ? `<span>· ${esc(axLbl)}</span>` : ""}
+            </div>
+          </button>`;
+        })
+        .join("");
+    }
+
+    await loadAndRenderParableDetail(state.parablesSelectedId);
+  }
+
+  async function loadAndRenderParableDetail(parableId) {
+    const detailEl = document.getElementById("parablesDetailPane");
+    if (!detailEl || !parableId) return;
+    state.parablesSelectedId = parableId;
+    document.querySelectorAll("#parablesCatalogList .parable-cat-card").forEach((el) => {
+      el.classList.toggle("is-selected", el.dataset.selectParable === parableId);
+    });
+    detailEl.innerHTML = '<div class="muted">Analyse herméneutique, vecteurs 64-D et échos en cours…</div>';
+    const effMp = state.parablesModernProfile || "fr_2026";
+    const det = await apiGet(`/api/parables/${encodeURIComponent(parableId)}?${buildFilterQuery({ modern_profile: effMp })}`);
+    state.parablesDetail = det;
+    renderParableDetailPane(det);
+  }
+
+  function renderParableDetailPane(det) {
+    const detailEl = document.getElementById("parablesDetailPane");
+    if (!detailEl || !det) return;
+    const analytics = det.analytics || {};
+    const hctx = det.historical_context || {};
+    const activeMpId = det.modern_profile || state.parablesModernProfile || "fr_2026";
+    const mMatrix = det.readings_2026_matrix || {};
+    const activeMpRow = mMatrix[activeMpId] || { flag_emoji: "🌐", label_fr: activeMpId, text: det.reading_2026 };
+
+    const parChips = (det.synoptic_parallels || [])
+      .map((p) => `<button type="button" class="peak-chip" data-parable-jump-chap="${p.book_id}:${p.chapter}:0">↔ ${esc(p.usfm_span)}</button>`)
+      .join("");
+
+    const firstVid = det.verses && det.verses.length ? det.verses[0].verse_id : 0;
+    const hasCoords = Boolean(analytics.coords_raw || analytics.coords_pure);
+
+    const compareKeys = ["fr_2026", "us_2026", "cn_2026", "neutral_2026"].filter((k) => mMatrix[k]);
+    const compareGridHtml = compareKeys
+      .map((k) => {
+        const m = mMatrix[k];
+        return `<button type="button" class="parable-horizon-mini ${k === activeMpId ? "is-active" : ""}" data-switch-parable-profile="${esc(k)}" style="text-align:left;cursor:pointer;">
+          <div style="font-weight:700;margin-bottom:3px;">${esc(m.flag_emoji)} ${esc(m.label_fr)} · ${m.resonance_2026_pct ?? 62}%</div>
+          <div>${esc(m.text)}</div>
+        </button>`;
+      })
+      .join("");
+
+    const metaphorsHtml = (det.key_metaphors || []).length
+      ? `<div class="card" style="margin-bottom:12px;">
+          <h4 style="margin:0 0 6px;">🔑 ${esc(t("parablesMetaphorsTitle"))}</h4>
+          <table class="metaphor-decode-table">
+            <thead><tr><th>Symbole du récit</th><th>Réalité antique</th><th>Équivalent 2026</th></tr></thead>
+            <tbody>${det.key_metaphors
+              .map(
+                (m) => `<tr>
+                  <td><strong>${esc(m.symbol)}</strong></td>
+                  <td>${esc(m.ancient_reality)}</td>
+                  <td>${esc(m.modern_2026)}</td>
+                </tr>`
+              )
+              .join("")}</tbody>
+          </table>
+        </div>`
+      : "";
+
+    const polarTop = [...(analytics.polar_profile || [])]
+      .sort((a, b) => Math.abs(b.score || 0) - Math.abs(a.score || 0))
+      .slice(0, 6);
+    const polarHtml = polarTop
+      .map((ax) => {
+        const pct = Number(ax.pct ?? 50);
+        return `<div style="margin-bottom:6px;">
+          <div style="display:flex;justify-content:space-between;font-size:0.79rem;gap:6px;">
+            <strong>${esc(localized(ax, "label") || ax.label_fr)}</strong>
+            <span class="muted">${ax.score >= 0 ? "+" : ""}${ax.score}</span>
+          </div>
+          <div style="height:6px;background:var(--border);border-radius:999px;overflow:hidden;margin:2px 0;">
+            <div style="height:100%;width:${pct}%;background:var(--accent);"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.72rem;" class="muted">
+            <span>${esc(ax.pole_neg_fr)}</span><span>${esc(ax.pole_pos_fr)}</span>
+          </div>
+        </div>`;
+      })
+      .join("");
+
+    const sistersHtml = (det.similar_parables || [])
+      .map((s) => {
+        const purePct = Math.round((s.pure_sim || 0) * 100);
+        const gainPts = Math.round((s.context_gain || 0) * 100);
+        const gainStr = `${gainPts >= 0 ? "+" : ""}${gainPts} pts contexte soustrait`;
+        return `<button type="button" class="parable-sister-btn" data-select-parable="${esc(s.parable_id)}">
+          <div style="display:flex;justify-content:space-between;gap:6px;font-weight:700;">
+            <span>${esc(s.emoji)} ${esc(localized(s, "title") || s.title_fr)}</span>
+            <span class="muted small-note">${esc(s.usfm_span)}</span>
+          </div>
+          <div class="muted small-note">Proximité pure 64-D : ${purePct}% · ${esc(gainStr)}${s.cross_book ? " · Inter-corpus" : ""}</div>
+        </button>`;
+      })
+      .join("");
+
+    const echoesHtml = (det.teaching_echoes || []).length
+      ? `<div class="card" style="margin-bottom:12px;">
+          <h4 style="margin:0 0 6px;">🔗 ${esc(t("parablesEchoesTitle"))}</h4>
+          <div class="parable-echo-grid">${det.teaching_echoes
+            .map(
+              (ec) => `<div class="parable-echo-card">
+                <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
+                  <button type="button" class="peak-chip" data-parable-jump-chap="${ec.book_id}:${ec.chapter}:${ec.verse_id}">📖 ${esc(ec.usfm_ref)} (${esc(ec.book_name_fr)})</button>
+                  <span class="muted small-note">${(ec.shared_topics || []).slice(0, 2).join(" · ")}</span>
+                </div>
+                <div>${esc(ec.preview_fr || "")}</div>
+              </div>`
+            )
+            .join("")}</div>
+        </div>`
+      : "";
+
+    const versesHtml = (det.verses || []).length
+      ? `<div class="card">
+          <h4 style="margin:0 0 8px;">📜 Texte source &amp; traductions (${esc(det.usfm_span)})</h4>
+          <div class="verses-stream">${det.verses.map(renderVerseCard).join("")}</div>
+        </div>`
+      : "";
+
+    detailEl.innerHTML = `
+      <div class="parable-mobile-back-row">
+        <button type="button" class="ghost-btn" id="btnParablesMobileBack">${esc(t("parablesBackToList"))}</button>
+      </div>
+      <div class="parable-detail-header">
+        <div>
+          <h3 style="margin:0 0 4px;">${esc(det.emoji)} ${esc(localized(det, "title") || det.title_fr)}</h3>
+          <div class="parable-cat-meta">
+            <span><strong>${esc(det.usfm_span)}</strong></span>
+            <span>· ${esc(det.source_term)}</span>
+            <span>· ${esc(t("ctxLoadBadge"))} ${analytics.ctx_load_pct ?? 38}%</span>
+            <span>· ${esc(hctx.era_label_fr || "")} (${esc(hctx.place_label_fr || "")})</span>
+          </div>
+          ${parChips ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${parChips}</div>` : ""}
+        </div>
+        <div class="parable-detail-actions">
+          <button type="button" class="primary-btn" data-parable-jump-chap="${det.book_id}:${det.chapter}:${firstVid}">${esc(t("parablesReadInChapter"))}</button>
+          ${hasCoords ? `<button type="button" class="ghost-btn" id="btnParableLocate3d">${esc(t("parablesLocate3d"))}</button>` : ""}
+        </div>
+      </div>
+
+      <div class="parable-triptych">
+        <div class="parable-layer-card layer-image">
+          <h4>🏺 ${esc(t("parablesLayerImage"))}</h4>
+          <p>${esc(det.material_image_fr)}</p>
+        </div>
+        <div class="parable-layer-card layer-shock">
+          <h4>⚡ ${esc(t("parablesLayerShock"))}</h4>
+          <p>${esc(det.audience_shock_fr)}</p>
+        </div>
+        <div class="parable-layer-card layer-invariant">
+          <h4>💎 ${esc(t("parablesLayerInvariant"))}</h4>
+          <p>${esc(det.invariant_kernel_fr)}</p>
+        </div>
+      </div>
+
+      <div class="parable-horizon-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <strong>🌐 ${esc(t("parablesHorizon2026"))} — ${esc(activeMpRow.flag_emoji)} ${esc(activeMpRow.label_fr)}</strong>
+          <span class="context-pill subtle">Résonance 64-D : ${analytics.resonance_2026_pct ?? 62}%</span>
+        </div>
+        <p style="margin:6px 0 8px;font-size:0.93rem;line-height:1.5;">${esc(det.reading_2026)}</p>
+        <div class="parable-horizon-compare-grid">${compareGridHtml}</div>
+      </div>
+
+      ${metaphorsHtml}
+
+      <div class="parable-split-cards">
+        <div class="card">
+          <h4 style="margin:0 0 8px;">🧭 ${esc(t("parablesPolarTitle"))}</h4>
+          ${polarHtml || '<span class="muted small-note">—</span>'}
+        </div>
+        <div class="card">
+          <h4 style="margin:0 0 8px;">🕊️ ${esc(t("parablesSistersTitle"))}</h4>
+          ${sistersHtml || '<span class="muted small-note">—</span>'}
+        </div>
+      </div>
+
+      ${echoesHtml}
+      ${versesHtml}
+    `;
+  }
+
+  async function openParablesModal(initialParableId = "", jumpDetailMobile = false) {
+    const modal = document.getElementById("parablesModal");
+    const grid = document.getElementById("parablesWorkspaceGrid");
+    if (!modal) return;
+    if (state.modernProfile) {
+      state.parablesModernProfile = state.modernProfile;
+    }
+    modal.classList.remove("hidden");
+    const targetId = initialParableId || state.chapterParables?.[0]?.parable_id || state.parablesSelectedId || "good_samaritan";
+    if (grid) {
+      grid.classList.toggle("mobile-detail-open", Boolean(jumpDetailMobile));
+    }
+    await refreshParablesCatalog(targetId);
   }
 
   function openBookInReader(bookId, chapter) {
@@ -2908,6 +3248,85 @@
     document.getElementById("storylineModal")?.classList.add("hidden");
   });
 
+  // Atelier & Atlas des Paraboles
+  document.getElementById("btnOpenParablesTop")?.addEventListener("click", () => openParablesModal("", false));
+  document.getElementById("btnOpenParablesReader")?.addEventListener("click", () => openParablesModal("", false));
+  document.getElementById("btnCloseParablesModal")?.addEventListener("click", () => {
+    document.getElementById("parablesModal")?.classList.add("hidden");
+  });
+  document.getElementById("parablesModalBackdrop")?.addEventListener("click", () => {
+    document.getElementById("parablesModal")?.classList.add("hidden");
+  });
+  document.getElementById("readerParablesStrip")?.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-open-parable]");
+    if (btn) openParablesModal(btn.dataset.openParable || "", true);
+  });
+  document.getElementById("parablesModernSelect")?.addEventListener("change", (ev) => {
+    state.parablesModernProfile = ev.target.value || "fr_2026";
+    refreshParablesCatalog(state.parablesSelectedId);
+  });
+  let parablesSearchTimer = null;
+  document.getElementById("parablesSearchInput")?.addEventListener("input", (ev) => {
+    state.parablesQuery = ev.target.value.trim();
+    clearTimeout(parablesSearchTimer);
+    parablesSearchTimer = setTimeout(() => refreshParablesCatalog(state.parablesSelectedId), 200);
+  });
+  document.getElementById("parablesModal")?.addEventListener("click", (ev) => {
+    const catBtn = ev.target.closest("[data-parable-cat]");
+    if (catBtn) {
+      state.parablesCategory = catBtn.dataset.parableCat || "";
+      refreshParablesCatalog("");
+      return;
+    }
+    const selBtn = ev.target.closest("[data-select-parable]");
+    if (selBtn) {
+      const pid = selBtn.dataset.selectParable;
+      if (pid) {
+        document.getElementById("parablesWorkspaceGrid")?.classList.add("mobile-detail-open");
+        loadAndRenderParableDetail(pid);
+      }
+      return;
+    }
+    if (ev.target.closest("#btnParablesMobileBack")) {
+      document.getElementById("parablesWorkspaceGrid")?.classList.remove("mobile-detail-open");
+      return;
+    }
+    const swMp = ev.target.closest("[data-switch-parable-profile]");
+    if (swMp) {
+      state.parablesModernProfile = swMp.dataset.switchParableProfile || "fr_2026";
+      const mpSel = document.getElementById("parablesModernSelect");
+      if (mpSel) mpSel.value = state.parablesModernProfile;
+      if (state.parablesSelectedId) loadAndRenderParableDetail(state.parablesSelectedId);
+      return;
+    }
+    const jumpChap = ev.target.closest("[data-parable-jump-chap]");
+    if (jumpChap) {
+      const [bid, chap, vid] = jumpChap.dataset.parableJumpChap.split(":").map(Number);
+      document.getElementById("parablesModal")?.classList.add("hidden");
+      state.pendingScrollVerseId = vid > 0 ? vid : null;
+      openBookInReader(bid || 42, chap || 1);
+      return;
+    }
+    if (ev.target.closest("#btnParableLocate3d")) {
+      const det = state.parablesDetail;
+      document.getElementById("parablesModal")?.classList.add("hidden");
+      if (det?.analytics) {
+        const firstVid = det.verses && det.verses.length ? det.verses[0].verse_id : 0;
+        state.space3dMode = "verses_umap";
+        const modeSel = document.getElementById("space3dModeSelect");
+        if (modeSel) modeSel.value = "verses_umap";
+        state.pendingSpace3dFocus = {
+          coords_raw: det.analytics.coords_raw,
+          coords_pure: det.analytics.coords_pure,
+          verse_id: firstVid,
+          usfm_span: det.usfm_span,
+        };
+        switchTab("space3d");
+      }
+      return;
+    }
+  });
+
   // Comparateur
   document.getElementById("btnCmpModeTheme")?.addEventListener("click", () => {
     state.cmpMode = "theme";
@@ -3002,6 +3421,7 @@
     if (ev.key === "Escape") {
       document.getElementById("strongsModal")?.classList.add("hidden");
       document.getElementById("storylineModal")?.classList.add("hidden");
+      document.getElementById("parablesModal")?.classList.add("hidden");
       document.getElementById("corpusModal")?.classList.add("hidden");
       document.getElementById("lxVizModal")?.classList.add("hidden");
       document.getElementById("a11yPopover")?.classList.add("hidden");

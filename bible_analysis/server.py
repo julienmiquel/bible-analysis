@@ -8,6 +8,7 @@ import mimetypes
 import signal
 import threading
 import time
+from dataclasses import replace
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -457,6 +458,41 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
                 search_lang = qs.get("search_lang", ["fr"])[0].strip() or "fr"
                 limit = int(qs.get("limit", ["25"])[0])
                 res = repo.search_corpus(q, search_lang=search_lang, flt=flt, langs=langs, limit=limit)
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path == "/api/parables":
+                category = qs.get("category", [""])[0].strip()
+                q = qs.get("q", [""])[0].strip()
+                modern_profile = qs.get("modern_profile", [""])[0].strip()
+                book_cat = (qs.get("book_category", [""])[0] or "").strip() or None
+                flt_parables = replace(flt, category=book_cat)
+                res = repo.get_parables_catalog(
+                    flt_parables,
+                    category=category,
+                    query=q,
+                    modern_profile=modern_profile,
+                )
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
+            if path.startswith("/api/parables/"):
+                pid = path.removeprefix("/api/parables/").strip("/")
+                if not pid or "/" in pid:
+                    self._send_json({"error": f"Endpoint inconnu: {path}"}, HTTPStatus.NOT_FOUND)
+                    return
+                modern_profile = qs.get("modern_profile", [""])[0].strip()
+                res = repo.get_parable_detail(
+                    pid,
+                    flt,
+                    langs=langs,
+                    modern_profile=modern_profile,
+                )
+                if res is None:
+                    self._send_json({"error": "Parabole introuvable"}, HTTPStatus.NOT_FOUND)
+                    return
                 res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
                 self._send_json(res)
                 return

@@ -249,6 +249,34 @@ CULTURAL_SCHEMAS: tuple[CulturalSchema, ...] = (
             "neutral_2026": "langage accordé à la réalité et au respect de l'autre",
         },
     ),
+    CulturalSchema(
+        "agronomy_seed_vineyard",
+        "Semence, moisson, vigne, levain & ivraie",
+        "Métaphores agraires et artisanales de croissance patiente, fécondité ou maturation cachée",
+        _pat([r"semences?", r"semeurs?", r"graines?", r"sénevé", r"ivraies?", r"moissons?", r"vignes?", r"vignerons?", r"sarments?", r"figuiers?", r"levains?", r"sowers?", r"mustard", r"weeds?", r"tares?", r"vineyards?", r"branches?", r"leaven"]),
+        {
+            "fr_2026": "dynamiques discrètes à long terme (éducation, soin patient, transition intérieure) qui transforment un milieu de l'intérieur sans tapage médiatique",
+            "us_2026": "compounding quiet habits, patient community-building, and organic integrity resisting instant-gratification metrics",
+            "cn_2026": "maturation patiente et fidélité quotidienne respectant l'ordre naturel (shùnrán) plutôt que l'agitation hâtive",
+            "es_latam_2026": "procesos pacientes que transforman lo cotidiano desde abajo con perseverancia",
+            "el_med_2026": "patient enracinement spirituel portant fruit en sa saison",
+            "neutral_2026": "croissance progressive et féconde demandant temps, soin et accueil",
+        },
+    ),
+    CulturalSchema(
+        "banquet_lamp_pearl",
+        "Festin de noces, lampes à huile, perle & trésor caché",
+        "Images d'hospitalité festive, préparation nocturne ou découverte d'une priorité vitale",
+        _pat([r"festins?", r"noces?", r"banquets?", r"convives?", r"lampes?", r"huiles?", r"vierges?", r"perles?", r"trésors?", r"feasts?", r"weddings?", r"banquets?", r"lamps?", r"pearls?", r"treasures?"]),
+        {
+            "fr_2026": "disponibilité à la joie partagée, tri lucide des priorités et réserves de vie intérieure pour traverser les crises",
+            "us_2026": "ruthless clarity about what truly matters plus inner preparedness you cannot outsource at midnight",
+            "cn_2026": "vigilance prévoyante dans la conduite ordinaire et accueil sincère du lien humain",
+            "es_latam_2026": "hospitalidad abierta sin acepción de rango y discernimiento del verdadero tesoro",
+            "el_med_2026": "table commune partagée et veille intérieure attentive",
+            "neutral_2026": "discernement de l'essentiel, hospitalité et vigilance préparée",
+        },
+    ),
 )
 
 
@@ -313,6 +341,60 @@ CURATED_2026_PASSAGES: dict[str, dict[str, dict[str, str]]] = {
         "fr_2026": "Que ta parole sur les réseaux comme au quotidien reste fiable, lucide et exempte de médisance : un esprit libéré commence par une langue qui ne blesse pas.",
         "us_2026": "Keep your words free from toxic cynicism, online outrage, and self-judgment—speak truth cleanly in direction of trust.",
         "cn_2026": "Parle avec sincérité et retenue bienveillante, en préservant la confiance sans nourrir ni rumeur ni auto-dénigrement.",
+    },
+    "2SA 12:7": {
+        "invariant": "Le miroir narratif perce les défenses de l'orgueil : voir sa propre injustice au lieu de ne juger que celle des autres.",
+        "fr_2026": "Quand l'indignation contre les puissants ou les voisins retombe soudain sur nos propres actes : le courage commence à l'instant où l'on accepte le « Tu es cet homme-là ! ».",
+        "us_2026": "Moral outrage at someone else's abuse instantly becomes personal accountability when truth drops the mirror: 'You are that person.'",
+        "cn_2026": "Reconnaître lucide sa propre faute à travers le miroir du conseil juste évite que l'orgueil du pouvoir ne ruine l'harmonie.",
+    },
+    "MAT 7:24": {
+        "invariant": "Passer de l'écoute ou du discours inspirant à l'acte concret forge des fondations résistantes aux crises.",
+        "fr_2026": "Ne confonds pas liker ou applaudir une belle morale et la mettre réellement en pratique au quotidien : seule l'éthique vécue résiste quand la crise secoue la maison.",
+        "us_2026": "Listening to inspiring talks isn't building bedrock—only acting on truth puts real foundation under your feet before a crisis hits.",
+        "cn_2026": "Mettre sincèrement en pratique ce que l'on a entendu bâtit une demeure solide capable de résister aux intempéries de l'existence.",
+    },
+    "MAT 13:23": {
+        "invariant": "La même vérité produit une fécondité multipliée dès qu'elle rencontre une attention disponible et persévérante.",
+        "fr_2026": "Au milieu du vacarme permanent, libérer un sol attentif pour écouter et mettre en œuvre transforme un simple mot juste en impact concret au centuple.",
+        "us_2026": "Protect deep, unhurried attention from burnout and distraction—the same seed yields thirty, sixty, even a hundredfold when the ground is clear.",
+        "cn_2026": "Un cœur apaisé qui accueille et comprend l'enseignement porte naturellement des fruits multiples au fil des saisons.",
+    },
+    "MAT 18:33": {
+        "invariant": "Celui qui a bénéficié d'une remise gratuite ne peut légitimement exiger une dureté implacable envers ses pairs.",
+        "fr_2026": "Rappelle-toi combien d'erreurs on t'a déjà pardonnées gratuitement avant d'étrangler un collègue ou un proche pour une maladresse mineure.",
+        "us_2026": "Remember how much grace got you this far before holding someone else hostage over a petty resentment.",
+        "cn_2026": "Après avoir reçu une grande indulgence, exercer à son tour la bienveillance envers son compagnon préserve l'équité humaine.",
+    },
+    "MAT 20:15": {
+        "invariant": "La générosité accordée à autrui n'enlève rien à ce qui nous est dû ; l'envie devant le bien d'un autre révèle l'étroitesse du cœur.",
+        "fr_2026": "Pourquoi s'indigner qu'un arrivant tardif ou un précaire reçoive autant d'attention et de dignité si ton propre dû reste pleinement honoré ?",
+        "us_2026": "Why begrudge someone else's unexpected second chance when nothing promised to you has been taken away?",
+        "cn_2026": "L'envie devant la bonté accordée au prochain blesse la paix commune ; la juste générosité soutient chacun à sa mesure.",
+    },
+    "MAT 25:40": {
+        "invariant": "Le geste gratuit posé envers la vulnérabilité anonyme engage directement notre rapport au sacré.",
+        "fr_2026": "Ce n'est pas l'étiquette morale affichée mais l'aide discrète portée au précaire, à l'étranger, au malade ou au prisonnier qui révèle ce que vaut notre humanité.",
+        "us_2026": "Real faith and ethics show up in unglamorous care for the hungry, estranged, sick, and incarcerated when no cameras are rolling.",
+        "cn_2026": "Secourir concrètement le plus modeste dans sa faim ou sa détresse manifeste la plus haute droiture humaine (rén).",
+    },
+    "LUK 15:7": {
+        "invariant": "La valeur irréductible d'un seul être retrouvé dépasse la comptabilité froide des quatre-vingt-dix-neuf restés en sûreté.",
+        "fr_2026": "Refuser la logique purement statistique du '99 % satisfaisant' : retrouver et relever l'unique personne isolée ou décrochée mérite toute notre attention.",
+        "us_2026": "Algorithms settle for 99% retention; genuine love leaves the safe metrics to bring home the single isolated person.",
+        "cn_2026": "Ne laisser personne au bord du chemin et célébrer sincèrement celui qui revient vers la droiture renouvelle la joie commune.",
+    },
+    "LUK 15:20": {
+        "invariant": "La miséricorde authentique devance l'humiliation du retour par un accueil gratuit et immédiat.",
+        "fr_2026": "Avant même les grands discours d'excuse, courir à la rencontre de celui qui revient brisé lui rend sa dignité et désamorce la honte.",
+        "us_2026": "Reconciliation drops pride and runs out to meet the returning stranger halfway before humiliation finishes setting in.",
+        "cn_2026": "L'affection paternelle qui s'avance avec compassion devant le repentir restaure la famille sans rancune ni humiliation.",
+    },
+    "LUK 18:14": {
+        "invariant": "La lucidité modeste ouvre la porte au relèvement intérieur, tandis que la vertu comparative enferme dans l'orgueil.",
+        "fr_2026": "Cesser de se comparer pour se glorifier sur les réseaux comme dans la vie : la paix intérieure commence avec une sincérité désarmée.",
+        "us_2026": "Humble self-honesty beats performative righteousness every single time—pride isolates while humility frees.",
+        "cn_2026": "Celui qui s'élève en méprisant autrui se diminue ; la modestie sincère qui reconnaît ses failles retrouve dignité et harmonie.",
     },
 }
 

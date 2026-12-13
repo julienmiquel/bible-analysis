@@ -389,6 +389,38 @@ PRISMS: tuple[PrismSpec, ...] = (
             (50, 4, "Philippiens 4"),
         ),
     ),
+    PrismSpec(
+        prism_id="parables_mashal",
+        sort_order=11,
+        is_dual=False,
+        color_hex="#d97706",
+        secondary_color_hex="",
+        name_fr="Paraboles, Métaphores du Royaume & Mashal",
+        name_es="Parábolas, Metáforas del Reino y Mashal",
+        name_el="Παραβολές, Μεταφορές & Μασάλ",
+        name_en="Parables, Kingdom Metaphors & Mashal",
+        description_fr="Met en relief les récits analogiques (māšāl hébreu, parabolē synoptique, paroimia johannique et comparaisons agricoles ou domestiques).",
+        pole_a_label_fr="Paraboles & Mashal",
+        topic_keys=("kingdom_god", "mercy", "forgiveness", "harvest", "wisdom", "compassion", "humility", "stewardship"),
+        patterns={
+            "fr": (r"\b(?:parabol\w*|semblabl\w*|semeur\w*|semenc\w*|vign\w*|vigneron\w*|brebis|berger\w*|levain|talent\w*|denier\w*|noces|festin\w*|tresor\w*|perle\w*)\b",),
+            "es": (r"\b(?:parabol\w*|semejant\w*|sembrador\w*|semill\w*|vin\w*|viñ\w*|ovej\w*|pastor\w*|levadur\w*|talent\w*|denari\w*|bodas|banquet\w*|tesor\w*|perl\w*)\b",),
+            "el": (r"\b(?:παραβολ\w*|ομοι\w*|σπειρ\w*|σπορ\w*|αμπελ\w*|ποιμ\w*|προβατ\w*|ζυμ\w*|ταλαντ\w*|δηναρ\w*|γαμ\w*|δειπν\w*|θησαυρ\w*|μαργαριτ\w*)\b",),
+            "grc": (r"\b(?:παραβολ\w*|ομοι\w*|σπειρ\w*|σπορ\w*|αμπελ\w*|ποιμ\w*|προβατ\w*|ζυμ\w*|ταλαντ\w*|δηναρ\w*|γαμ\w*|δειπν\w*|θησαυρ\w*|μαργαριτ\w*)\b",),
+            "he": (r"\b[ומבלכהשת]?(?:משל\w*|כרם\w*|רעה\w*|צאן\w*|זרע\w*|קציר\w*)\b",),
+            "en": (r"\b(?:parabl\w*|kingdom\w*|sower\w*|seed\w*|mustard|vineyard\w*|shepherd\w*|sheep|leaven\w*|yeast|talent\w*|denari\w*|banquet\w*|feast\w*|treasure\w*|pearl\w*)\b",),
+        },
+        peak_chapters=(
+            (40, 13, "Matthieu 13"),
+            (42, 15, "Luc 15"),
+            (42, 10, "Luc 10"),
+            (40, 25, "Matthieu 25"),
+            (40, 20, "Matthieu 20"),
+            (43, 10, "Jean 10"),
+            (10, 12, "2 Samuel 12"),
+            (23, 5, "Ésaïe 5"),
+        ),
+    ),
 )
 
 PRISMS_BY_ID: dict[str, PrismSpec] = {p.prism_id: p for p in PRISMS}

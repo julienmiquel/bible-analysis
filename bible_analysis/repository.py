@@ -32,6 +32,14 @@ from bible_analysis.historical_data import (
     find_context_spec_for,
 )
 from bible_analysis.morphology import unpack_verse_tokens
+from bible_analysis.parables import (
+    PARABLE_CATEGORIES,
+    PARABLE_CATEGORIES_BY_ID,
+    PARABLES,
+    PARABLES_BY_ID,
+    find_parables_in_chapter,
+    resolve_parable_reading_2026,
+)
 from bible_analysis.prisms import (
     PRISMS,
     PrismSpec,
@@ -241,6 +249,7 @@ class BibleRepository:
         self._verses_pure_resp_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
         self._modern_vecs_cache: dict[str, tuple[list[float], list[float]]] | None = None
         self._polar_axes_cache: list[dict[str, Any]] | None = None
+        self._parables_analytics_cache: dict[str, Any] | None = None
 
     def _get_verse_bc_and_books(
         self,
@@ -2321,6 +2330,32 @@ class BibleRepository:
             else None
         )
 
+        chapter_parables: list[dict[str, Any]] = []
+        if effective_book is not None and effective_chapter is not None:
+            for hit in find_parables_in_chapter(int(effective_book), int(effective_chapter)):
+                spec = hit["spec"]
+                cat = PARABLE_CATEGORIES_BY_ID[spec.category_id]
+                chapter_parables.append({
+                    "parable_id": spec.parable_id,
+                    "category_id": spec.category_id,
+                    "emoji": cat.emoji,
+                    "color_hex": cat.color_hex,
+                    "title_fr": spec.title_fr,
+                    "title_es": spec.title_es,
+                    "title_el": spec.title_el,
+                    "title_en": spec.title_en,
+                    "usfm_span": spec.usfm_span,
+                    "matched_span": str(hit["matched_span"]),
+                    "verse_start": int(hit["verse_start"]),
+                    "verse_end": int(hit["verse_end"]),
+                    "is_parallel": bool(hit["is_parallel"]),
+                    "source_term": spec.source_term,
+                    "invariant_kernel_fr": spec.invariant_kernel_fr,
+                    "reading_2026_fr": resolve_parable_reading_2026(
+                        spec, modern_profile.strip() or "fr_2026"
+                    ),
+                })
+
         return {
             "book_id": effective_book,
             "chapter": effective_chapter,
@@ -2329,6 +2364,645 @@ class BibleRepository:
             "historical_context": hist_ctx,
             "modern_profile": mp_dict,
             "alpha": round(float(alpha), 3),
+            "chapter_parables": chapter_parables,
+            "verses": hydrated,
+        }
+
+    def _get_parables_analytics_store(self, conn: sqlite3.Connection) -> dict[str, Any]:
+        """Prépare en une requête légère les centroïdes 64-D, axes polaires et similarités des 39 paraboles."""
+        with self._lock:
+            if self._parables_analytics_cache is not None:
+                return self._parables_analytics_cache
+
+        def _unit_centroid(blobs: list[bytes]) -> list[float]:
+            if not blobs:
+                return []
+            dim = len(blobs[0])
+            if dim <= 0:
+                return []
+            acc = [0.0] * dim
+            for b in blobs:
+                if len(b) != dim:
+                    continue
+                vec = struct.unpack(f"{dim}b", b)
+                n = math.sqrt(sum(x * x for x in vec)) or 1.0
+                for idx_v, val in enumerate(vec):
+                    acc[idx_v] += val / n
+            n_acc = math.sqrt(sum(x * x for x in acc)) or 1.0
+            return [x / n_acc for x in acc]
+
+        where_parts: list[str] = []
+        where_params: list[int] = []
+        for p in PARABLES:
+            where_parts.append("(v.book_id = ? AND v.chapter = ? AND v.verse BETWEEN ? AND ?)")
+            where_params.extend([p.book_id, p.chapter, p.verse_start, p.verse_end])
+        where_sql = " OR ".join(where_parts)
+
+        rows: list[Any] = []
+        try:
+            rows = conn.execute(
+                f"""
+                SELECT v.verse_id, v.book_id, v.chapter, v.verse,
+                       vu.x_q16, vu.y_q16, vu.z_q16, vu.vec_q8,
+                       vp.x_pure_q16, vp.y_pure_q16, vp.z_pure_q16, vp.ctx_load_u8, vp.vec_pure_q8
+                FROM verses v
+                LEFT JOIN verse_umap vu ON vu.verse_id = v.verse_id
+                LEFT JOIN verse_umap_pure vp ON vp.verse_id = v.verse_id
+                WHERE {where_sql}
+                ORDER BY v.verse_id ASC
+                """,
+                where_params,
+            ).fetchall()
+        except sqlite3.OperationalError:
+            try:
+                rows = conn.execute(
+                    f"""
+                    SELECT v.verse_id, v.book_id, v.chapter, v.verse,
+                           vu.x_q16, vu.y_q16, vu.z_q16, vu.vec_q8,
+                           NULL, NULL, NULL, NULL, NULL
+                    FROM verses v
+                    LEFT JOIN verse_umap vu ON vu.verse_id = v.verse_id
+                    WHERE {where_sql}
+                    ORDER BY v.verse_id ASC
+                    """,
+                    where_params,
+                ).fetchall()
+            except sqlite3.OperationalError:
+                rows = conn.execute(
+                    f"""
+                    SELECT v.verse_id, v.book_id, v.chapter, v.verse,
+                           NULL, NULL, NULL, NULL,
+                           NULL, NULL, NULL, NULL, NULL
+                    FROM verses v
+                    WHERE {where_sql}
+                    ORDER BY v.verse_id ASC
+                    """,
+                    where_params,
+                ).fetchall()
+
+        bucket: dict[str, list[Any]] = {p.parable_id: [] for p in PARABLES}
+        by_bc: dict[tuple[int, int], list[Any]] = defaultdict(list)
+        for p in PARABLES:
+            by_bc[(p.book_id, p.chapter)].append(p)
+        for r in rows:
+            bid, ch, vs = int(r[1]), int(r[2]), int(r[3])
+            for p in by_bc.get((bid, ch), ()):
+                if p.verse_start <= vs <= p.verse_end:
+                    bucket[p.parable_id].append(r)
+
+        axes_store = self._get_polar_axes_store(conn)
+        mod_vecs = self._get_modern_profile_vecs(conn)
+        by_id: dict[str, dict[str, Any]] = {}
+
+        for p in PARABLES:
+            p_rows = bucket[p.parable_id]
+            vids = [int(r[0]) for r in p_rows]
+            raw_blobs = [bytes(r[7]) for r in p_rows if r[7] is not None]
+            pure_blobs = [bytes(r[12]) for r in p_rows if r[12] is not None]
+            raw_u64 = _unit_centroid(raw_blobs)
+            pure_u64 = _unit_centroid(pure_blobs) if pure_blobs else list(raw_u64)
+
+            loads = [int(r[11]) for r in p_rows if r[11] is not None]
+            ctx_load_pct = round(100.0 * (sum(loads) / len(loads)) / 255.0, 1) if loads else 38.0
+
+            raw_xyz = [(int(r[4]), int(r[5]), int(r[6])) for r in p_rows if r[4] is not None]
+            pure_xyz = [(int(r[8]), int(r[9]), int(r[10])) for r in p_rows if r[8] is not None]
+            coords_raw = (
+                {
+                    "x": round(sum(t[0] for t in raw_xyz) / len(raw_xyz) / 32767.0, 5),
+                    "y": round(sum(t[1] for t in raw_xyz) / len(raw_xyz) / 32767.0, 5),
+                    "z": round(sum(t[2] for t in raw_xyz) / len(raw_xyz) / 32767.0, 5),
+                }
+                if raw_xyz
+                else None
+            )
+            coords_pure = (
+                {
+                    "x": round(sum(t[0] for t in pure_xyz) / len(pure_xyz) / 32767.0, 5),
+                    "y": round(sum(t[1] for t in pure_xyz) / len(pure_xyz) / 32767.0, 5),
+                    "z": round(sum(t[2] for t in pure_xyz) / len(pure_xyz) / 32767.0, 5),
+                }
+                if pure_xyz
+                else (dict(coords_raw) if coords_raw is not None else None)
+            )
+
+            polar_profile: list[dict[str, Any]] = []
+            for ax in axes_store:
+                ax_u64 = ax.get("u64") or []
+                if pure_u64 and ax_u64 and len(pure_u64) == len(ax_u64):
+                    dot = sum(a * b for a, b in zip(pure_u64, ax_u64))
+                else:
+                    dot = 0.0
+                polar_profile.append({
+                    "axis_key": ax["axis_key"],
+                    "sort_order": ax["sort_order"],
+                    "label_fr": ax["label_fr"],
+                    "label_es": ax["label_es"],
+                    "label_el": ax["label_el"],
+                    "label_en": ax["label_en"],
+                    "pole_neg_fr": ax["pole_neg_fr"],
+                    "pole_pos_fr": ax["pole_pos_fr"],
+                    "score": round(float(dot), 4),
+                    "pct": round(max(0.0, min(100.0, 50.0 + 100.0 * dot)), 1),
+                })
+
+            resonance_by_profile: dict[str, float] = {}
+            for pid_m in MODERN_PROFILES_BY_ID:
+                m_u64 = mod_vecs.get(pid_m, ([], []))[1]
+                if pure_u64 and m_u64 and len(pure_u64) == len(m_u64):
+                    dot = sum(a * b for a, b in zip(pure_u64, m_u64))
+                    resonance_by_profile[pid_m] = round(max(25.0, min(99.0, 58.0 + 55.0 * dot)), 1)
+                elif pid_m == "neutral_2026":
+                    resonance_by_profile[pid_m] = round(max(25.0, min(99.0, 92.0 - ctx_load_pct * 0.4)), 1)
+                else:
+                    resonance_by_profile[pid_m] = 62.0
+
+            by_id[p.parable_id] = {
+                "verse_ids": vids,
+                "verse_count": len(vids),
+                "raw_u64": raw_u64,
+                "pure_u64": pure_u64,
+                "ctx_load_pct": ctx_load_pct,
+                "coords_raw": coords_raw,
+                "coords_pure": coords_pure,
+                "polar_profile": polar_profile,
+                "resonance_by_profile": resonance_by_profile,
+                "similar_parables": [],
+            }
+
+        # Matrice 39 x 39 -> Top 5 paraboles sœurs par parabole
+        for p in PARABLES:
+            p_ent = by_id[p.parable_id]
+            p_raw = p_ent["raw_u64"]
+            p_pure = p_ent["pure_u64"]
+            candidates: list[tuple[float, dict[str, Any]]] = []
+            for other in PARABLES:
+                if other.parable_id == p.parable_id:
+                    continue
+                o_ent = by_id[other.parable_id]
+                o_raw = o_ent["raw_u64"]
+                o_pure = o_ent["pure_u64"]
+                raw_sim = (
+                    sum(a * b for a, b in zip(p_raw, o_raw))
+                    if (p_raw and o_raw and len(p_raw) == len(o_raw))
+                    else (0.12 if other.category_id == p.category_id else 0.0)
+                )
+                pure_sim = (
+                    sum(a * b for a, b in zip(p_pure, o_pure))
+                    if (p_pure and o_pure and len(p_pure) == len(o_pure))
+                    else raw_sim
+                )
+                context_gain = pure_sim - raw_sim
+                rank_score = pure_sim + (0.04 if other.book_id != p.book_id else 0.0) + (
+                    0.02 if other.category_id == p.category_id and not (p_pure and o_pure) else 0.0
+                )
+                o_cat = PARABLE_CATEGORIES_BY_ID[other.category_id]
+                candidates.append((
+                    rank_score,
+                    {
+                        "parable_id": other.parable_id,
+                        "category_id": other.category_id,
+                        "emoji": o_cat.emoji,
+                        "color_hex": o_cat.color_hex,
+                        "title_fr": other.title_fr,
+                        "title_es": other.title_es,
+                        "title_el": other.title_el,
+                        "title_en": other.title_en,
+                        "usfm_span": other.usfm_span,
+                        "book_id": other.book_id,
+                        "chapter": other.chapter,
+                        "raw_sim": round(float(raw_sim), 4),
+                        "pure_sim": round(float(pure_sim), 4),
+                        "context_gain": round(float(context_gain), 4),
+                        "cross_book": other.book_id != p.book_id,
+                    },
+                ))
+            candidates.sort(key=lambda pair: (-pair[0], pair[1]["usfm_span"]))
+            p_ent["similar_parables"] = [pair[1] for pair in candidates[:5]]
+
+        store = {"by_id": by_id}
+        with self._lock:
+            self._parables_analytics_cache = store
+        return store
+
+    def get_parables_catalog(
+        self,
+        flt: FilterSpec,
+        category: str = "",
+        query: str = "",
+        modern_profile: str = "",
+    ) -> dict[str, Any]:
+        """Retourne le catalogue filtrable des 39 paraboles avec métriques 64-D et aperçu 2026."""
+        conn = self._conn()
+        store = self._get_parables_analytics_store(conn)
+        by_id = store["by_id"]
+
+        eff_profile = modern_profile.strip() if modern_profile.strip() in MODERN_PROFILES_BY_ID else "fr_2026"
+        clean_cat = category.strip()
+        q_folded = self._fold_query_token(query.strip()) if query.strip() else ""
+
+        allowed_vids: set[int] | None = None
+        if flt.has_verse_filter() or flt.tradition not in ("", "all"):
+            fv_sql, fv_params = _filtered_verse_sql(flt)
+            allowed_vids = {int(r[0]) for r in conn.execute(fv_sql, fv_params)}
+
+        items: list[dict[str, Any]] = []
+        cat_counts: Counter[str] = Counter()
+        corpus_counts: Counter[str] = Counter()
+        loads_acc: list[float] = []
+
+        for spec in PARABLES:
+            ent = by_id[spec.parable_id]
+            vids = ent["verse_ids"]
+            if allowed_vids is not None and not any(vid in allowed_vids for vid in vids):
+                continue
+
+            cat_spec = PARABLE_CATEGORIES_BY_ID[spec.category_id]
+            cat_counts[spec.category_id] += 1
+
+            if clean_cat and spec.category_id != clean_cat:
+                continue
+
+            if q_folded:
+                haystack = self._fold_query_token(
+                    " ".join([
+                        spec.title_fr,
+                        spec.title_es,
+                        spec.title_el,
+                        spec.title_en,
+                        spec.usfm_span,
+                        spec.source_term,
+                        spec.material_image_fr,
+                        spec.audience_shock_fr,
+                        spec.invariant_kernel_fr,
+                        " ".join(" ".join(t) for t in spec.key_metaphors),
+                    ])
+                )
+                if q_folded not in haystack:
+                    continue
+
+            if spec.book_id < 40:
+                corpus_counts["ot"] += 1
+            elif spec.book_id in (40, 41, 42):
+                corpus_counts["synoptic"] += 1
+            elif spec.book_id == 43:
+                corpus_counts["johannine"] += 1
+            else:
+                corpus_counts["world"] += 1
+
+            loads_acc.append(float(ent["ctx_load_pct"]))
+            polar_top = max(
+                ent["polar_profile"],
+                key=lambda ax: abs(float(ax["score"])),
+            ) if ent["polar_profile"] else None
+
+            items.append({
+                "parable_id": spec.parable_id,
+                "sort_order": spec.sort_order,
+                "category_id": spec.category_id,
+                "category_label_fr": cat_spec.label_fr,
+                "emoji": cat_spec.emoji,
+                "color_hex": cat_spec.color_hex,
+                "book_id": spec.book_id,
+                "chapter": spec.chapter,
+                "verse_start": spec.verse_start,
+                "verse_end": spec.verse_end,
+                "usfm_span": spec.usfm_span,
+                "source_term": spec.source_term,
+                "title_fr": spec.title_fr,
+                "title_es": spec.title_es,
+                "title_el": spec.title_el,
+                "title_en": spec.title_en,
+                "verse_count": ent["verse_count"],
+                "ctx_load_pct": ent["ctx_load_pct"],
+                "resonance_2026_pct": ent["resonance_by_profile"].get(eff_profile, 62.0),
+                "reading_2026": resolve_parable_reading_2026(spec, eff_profile),
+                "invariant_kernel_fr": spec.invariant_kernel_fr,
+                "dominant_polar_axis": (
+                    {
+                        "axis_key": polar_top["axis_key"],
+                        "label_fr": polar_top["label_fr"],
+                        "score": polar_top["score"],
+                    }
+                    if polar_top is not None
+                    else None
+                ),
+                "top_sisters": ent["similar_parables"][:2],
+                "synoptic_parallels": [
+                    {"book_id": b, "chapter": c, "usfm_span": u}
+                    for b, c, u in spec.synoptic_parallels
+                ],
+            })
+
+        categories_out = [
+            {
+                "category_id": cat.category_id,
+                "sort_order": cat.sort_order,
+                "emoji": cat.emoji,
+                "color_hex": cat.color_hex,
+                "label_fr": cat.label_fr,
+                "label_es": cat.label_es,
+                "label_el": cat.label_el,
+                "label_en": cat.label_en,
+                "summary_fr": cat.summary_fr,
+                "count": cat_counts.get(cat.category_id, 0),
+            }
+            for cat in PARABLE_CATEGORIES
+        ]
+
+        return {
+            "modern_profile": eff_profile,
+            "categories": categories_out,
+            "stats": {
+                "total_parables": len(PARABLES),
+                "filtered_count": len(items),
+                "avg_ctx_load_pct": round(sum(loads_acc) / len(loads_acc), 1) if loads_acc else 0.0,
+                "by_corpus": {
+                    "ot": corpus_counts["ot"],
+                    "synoptic": corpus_counts["synoptic"],
+                    "johannine": corpus_counts["johannine"],
+                    "world": corpus_counts["world"],
+                },
+            },
+            "items": items,
+        }
+
+    def get_parable_detail(
+        self,
+        parable_id: str,
+        flt: FilterSpec,
+        langs: list[str],
+        modern_profile: str = "",
+    ) -> dict[str, Any] | None:
+        """Retourne l'analyse herméneutique, vectorielle 64-D, polaire et 2026 complète d'une parabole."""
+        spec = PARABLES_BY_ID.get(parable_id.strip())
+        if spec is None:
+            return None
+
+        conn = self._conn()
+        store = self._get_parables_analytics_store(conn)
+        ent = store["by_id"][spec.parable_id]
+        cat = PARABLE_CATEGORIES_BY_ID[spec.category_id]
+        eff_profile = modern_profile.strip() if modern_profile.strip() in MODERN_PROFILES_BY_ID else "fr_2026"
+
+        verse_rows = conn.execute(
+            """
+            SELECT verse_id, book_id, chapter, verse, usfm_ref, osis_ref
+            FROM verses
+            WHERE book_id = ? AND chapter = ? AND verse BETWEEN ? AND ?
+            ORDER BY verse_id ASC
+            """,
+            [spec.book_id, spec.chapter, spec.verse_start, spec.verse_end],
+        ).fetchall()
+        hydrated = self._hydrate_verses(conn, verse_rows, langs)
+        self._attach_divergences(conn, hydrated)
+        hist_ctx = self._get_hist_ctx_row(conn, spec.book_id, spec.chapter)
+        self._attach_context_and_2026(
+            conn,
+            hydrated,
+            modern_profile=eff_profile,
+            hist_ctx_override=hist_ctx,
+        )
+
+        # Échos doctrinaux non-paraboliques dans d'autres livres
+        teaching_echoes: list[dict[str, Any]] = []
+        vids = [int(r["verse_id"]) for r in verse_rows] or list(ent["verse_ids"])
+        dom_topics: list[tuple[int, str, float]] = []
+        if vids:
+            ph = ",".join("?" for _ in vids)
+            try:
+                dom_topics = [
+                    (int(r[0]), str(r[1]), float(r[2]))
+                    for r in conn.execute(
+                        f"""
+                        SELECT t.topic_id, t.label_fr, SUM(vt.weight) AS tw
+                        FROM verse_topics vt
+                        JOIN topics t ON t.topic_id = vt.topic_id
+                        WHERE vt.verse_id IN ({ph})
+                        GROUP BY t.topic_id
+                        ORDER BY tw DESC
+                        LIMIT 6
+                        """,
+                        vids,
+                    ).fetchall()
+                ]
+            except sqlite3.OperationalError:
+                dom_topics = []
+
+        if dom_topics:
+            tids = [t[0] for t in dom_topics]
+            t_lbl_by_id = {t[0]: t[1] for t in dom_topics}
+            tph = ",".join("?" for _ in tids)
+            try:
+                cand_rows = conn.execute(
+                    f"""
+                    SELECT v.verse_id, v.book_id, v.chapter, v.verse, v.usfm_ref,
+                           b.name_fr, COUNT(DISTINCT vt.topic_id) AS match_cnt,
+                           SUM(vt.weight) AS sum_w,
+                           GROUP_CONCAT(DISTINCT vt.topic_id) AS tids_csv
+                    FROM verse_topics vt
+                    JOIN verses v ON v.verse_id = vt.verse_id
+                    JOIN books b ON b.book_id = v.book_id
+                    WHERE vt.topic_id IN ({tph})
+                      AND NOT (v.book_id = ? AND v.chapter = ?)
+                    GROUP BY v.verse_id
+                    ORDER BY match_cnt DESC, sum_w DESC, v.verse_id ASC
+                    LIMIT 45
+                    """,
+                    [*tids, spec.book_id, spec.chapter],
+                ).fetchall()
+            except sqlite3.OperationalError:
+                cand_rows = []
+
+            if cand_rows:
+                # Privilégier la diversité entre livres (au plus 1 écho par livre en priorité)
+                picked: list[Any] = []
+                seen_books: set[int] = set()
+                for cr in cand_rows:
+                    if int(cr["book_id"]) not in seen_books:
+                        seen_books.add(int(cr["book_id"]))
+                        picked.append(cr)
+                        if len(picked) >= 6:
+                            break
+                if len(picked) < 6:
+                    picked_vids = {int(cr["verse_id"]) for cr in picked}
+                    for cr in cand_rows:
+                        if int(cr["verse_id"]) not in picked_vids:
+                            picked.append(cr)
+                            if len(picked) >= 6:
+                                break
+
+                echo_vids = [int(cr["verse_id"]) for cr in picked]
+                eph = ",".join("?" for _ in echo_vids)
+                prev_map: dict[int, str] = {}
+                for vr in conn.execute(
+                    f"SELECT verse_id, lang_code, text FROM verse_texts WHERE verse_id IN ({eph}) AND lang_code IN ('fr', 'en')",
+                    echo_vids,
+                ):
+                    iv = int(vr[0])
+                    if str(vr[1]) == "fr" or iv not in prev_map:
+                        prev_map[iv] = str(vr[2])[:210]
+
+                for cr in picked:
+                    evid = int(cr["verse_id"])
+                    csv_ids = [int(x) for x in str(cr["tids_csv"] or "").split(",") if x.isdigit()]
+                    teaching_echoes.append({
+                        "verse_id": evid,
+                        "book_id": int(cr["book_id"]),
+                        "chapter": int(cr["chapter"]),
+                        "verse": int(cr["verse"]),
+                        "usfm_ref": str(cr["usfm_ref"]),
+                        "book_name_fr": str(cr["name_fr"]),
+                        "shared_topics": [t_lbl_by_id[x] for x in csv_ids if x in t_lbl_by_id],
+                        "match_count": int(cr["match_cnt"]),
+                        "score": round(float(cr["sum_w"]), 3),
+                        "preview_fr": prev_map.get(evid, ""),
+                    })
+
+        # Secours vectoriel pur 64-D si verse_topics était clairsemé (ex. textes comparés)
+        if len(teaching_echoes) < 3 and ent["pure_u64"]:
+            p_vec = ent["pure_u64"]
+            used_vids = {e["verse_id"] for e in teaching_echoes}
+            try:
+                topic_cands: list[tuple[float, int, str]] = []
+                for tr in conn.execute(
+                    """
+                    SELECT ce.entity_id, ce.vec_pure_q8, t.label_fr
+                    FROM concept_embeddings_pure ce
+                    JOIN topics t ON t.topic_id = CAST(ce.entity_id AS INTEGER)
+                    WHERE ce.entity_type = 'topic'
+                    """
+                ):
+                    b64 = bytes(tr[1])
+                    if not b64 or len(b64) != len(p_vec):
+                        continue
+                    v64 = struct.unpack(f"{len(b64)}b", b64)
+                    vn = math.sqrt(sum(x * x for x in v64)) or 1.0
+                    sim = sum((v64[i] / vn) * p_vec[i] for i in range(len(p_vec)))
+                    topic_cands.append((sim, int(tr[0]), str(tr[2])))
+                topic_cands.sort(reverse=True)
+                top_fallback_tids = [t[1] for t in topic_cands[:4]]
+                top_fallback_lbl = {t[1]: t[2] for t in topic_cands[:4]}
+                if top_fallback_tids:
+                    ftph = ",".join("?" for _ in top_fallback_tids)
+                    fb_rows = conn.execute(
+                        f"""
+                        SELECT v.verse_id, v.book_id, v.chapter, v.verse, v.usfm_ref,
+                               b.name_fr, COUNT(DISTINCT vt.topic_id) AS match_cnt,
+                               SUM(vt.weight) AS sum_w,
+                               GROUP_CONCAT(DISTINCT vt.topic_id) AS tids_csv
+                        FROM verse_topics vt
+                        JOIN verses v ON v.verse_id = vt.verse_id
+                        JOIN books b ON b.book_id = v.book_id
+                        WHERE vt.topic_id IN ({ftph})
+                          AND NOT (v.book_id = ? AND v.chapter = ?)
+                        GROUP BY v.verse_id
+                        ORDER BY match_cnt DESC, sum_w DESC, v.verse_id ASC
+                        LIMIT 24
+                        """,
+                        [*top_fallback_tids, spec.book_id, spec.chapter],
+                    ).fetchall()
+                    fb_picks: list[Any] = []
+                    seen_b: set[int] = {e["book_id"] for e in teaching_echoes}
+                    for r_fb in fb_rows:
+                        evid = int(r_fb["verse_id"])
+                        bid_fb = int(r_fb["book_id"])
+                        if evid in used_vids or bid_fb in seen_b:
+                            continue
+                        seen_b.add(bid_fb)
+                        used_vids.add(evid)
+                        fb_picks.append(r_fb)
+                        if len(teaching_echoes) + len(fb_picks) >= 6:
+                            break
+                    if fb_picks:
+                        fb_vids = [int(r["verse_id"]) for r in fb_picks]
+                        fbph = ",".join("?" for _ in fb_vids)
+                        fb_prev: dict[int, str] = {}
+                        for vr in conn.execute(
+                            f"SELECT verse_id, lang_code, text FROM verse_texts WHERE verse_id IN ({fbph}) AND lang_code IN ('fr', 'en')",
+                            fb_vids,
+                        ):
+                            iv = int(vr[0])
+                            if str(vr[1]) == "fr" or iv not in fb_prev:
+                                fb_prev[iv] = str(vr[2])[:210]
+                        for r_fb in fb_picks:
+                            evid = int(r_fb["verse_id"])
+                            csv_ids = [int(x) for x in str(r_fb["tids_csv"] or "").split(",") if x.isdigit()]
+                            teaching_echoes.append({
+                                "verse_id": evid,
+                                "book_id": int(r_fb["book_id"]),
+                                "chapter": int(r_fb["chapter"]),
+                                "verse": int(r_fb["verse"]),
+                                "usfm_ref": str(r_fb["usfm_ref"]),
+                                "book_name_fr": str(r_fb["name_fr"]),
+                                "shared_topics": [top_fallback_lbl[x] for x in csv_ids if x in top_fallback_lbl],
+                                "match_count": int(r_fb["match_cnt"]),
+                                "score": round(float(r_fb["sum_w"]), 3),
+                                "preview_fr": fb_prev.get(evid, ""),
+                            })
+            except sqlite3.OperationalError:
+                pass
+
+        readings_matrix = {
+            pid_m: {
+                "profile_id": pid_m,
+                "flag_emoji": mp.flag_emoji,
+                "label_fr": mp.label_fr,
+                "text": resolve_parable_reading_2026(spec, pid_m),
+                "resonance_2026_pct": ent["resonance_by_profile"].get(pid_m, 62.0),
+            }
+            for pid_m, mp in MODERN_PROFILES_BY_ID.items()
+        }
+
+        return {
+            "parable_id": spec.parable_id,
+            "sort_order": spec.sort_order,
+            "category_id": spec.category_id,
+            "category_label_fr": cat.label_fr,
+            "category_label_es": cat.label_es,
+            "category_label_el": cat.label_el,
+            "category_label_en": cat.label_en,
+            "emoji": cat.emoji,
+            "color_hex": cat.color_hex,
+            "book_id": spec.book_id,
+            "chapter": spec.chapter,
+            "verse_start": spec.verse_start,
+            "verse_end": spec.verse_end,
+            "usfm_span": spec.usfm_span,
+            "source_term": spec.source_term,
+            "title_fr": spec.title_fr,
+            "title_es": spec.title_es,
+            "title_el": spec.title_el,
+            "title_en": spec.title_en,
+            "synoptic_parallels": [
+                {"book_id": b, "chapter": c, "usfm_span": u}
+                for b, c, u in spec.synoptic_parallels
+            ],
+            "material_image_fr": spec.material_image_fr,
+            "audience_shock_fr": spec.audience_shock_fr,
+            "invariant_kernel_fr": spec.invariant_kernel_fr,
+            "key_metaphors": [
+                {
+                    "symbol": sym,
+                    "ancient_reality": ant,
+                    "modern_2026": mod,
+                }
+                for sym, ant, mod in spec.key_metaphors
+            ],
+            "modern_profile": eff_profile,
+            "reading_2026": resolve_parable_reading_2026(spec, eff_profile),
+            "readings_2026_matrix": readings_matrix,
+            "historical_context": hist_ctx,
+            "analytics": {
+                "verse_count": ent["verse_count"],
+                "ctx_load_pct": ent["ctx_load_pct"],
+                "coords_raw": ent["coords_raw"],
+                "coords_pure": ent["coords_pure"],
+                "resonance_2026_pct": ent["resonance_by_profile"].get(eff_profile, 62.0),
+                "polar_profile": ent["polar_profile"],
+            },
+            "similar_parables": ent["similar_parables"],
+            "teaching_echoes": teaching_echoes,
             "verses": hydrated,
         }
 
@@ -4901,6 +5575,28 @@ class BibleRepository:
             if hist_ctx.get("wiki_extract_fr"):
                 lines.append(f"- **Synthèse ({hist_ctx.get('license_note', 'Wikipédia CC BY-SA 4.0')})** : {hist_ctx['wiki_extract_fr']} — {hist_ctx.get('wiki_url_fr', '')}")
             lines.append("")
+
+        chap_parables = passage.get("chapter_parables") or []
+        if chap_parables:
+            lines.append("## Analyse herméneutique des paraboles du chapitre")
+            lines.append("")
+            eff_mp_export = modern_profile.strip() or "fr_2026"
+            for cp in chap_parables:
+                pspec = PARABLES_BY_ID.get(str(cp["parable_id"]))
+                if pspec is None:
+                    continue
+                p_lbl = " _(parallèle synoptique)_" if cp.get("is_parallel") else ""
+                lines.append(f"### {cp['emoji']} {pspec.title_fr} — `{cp['matched_span']}`{p_lbl}")
+                lines.append(f"- **Terme source** : `{pspec.source_term}`")
+                lines.append(f"- **Image matérielle antique** : {pspec.material_image_fr}")
+                lines.append(f"- **Choc d'auditoire / Renversement** : {pspec.audience_shock_fr}")
+                lines.append(f"- **Noyau invariant (hors-contexte)** : {pspec.invariant_kernel_fr}")
+                lines.append(f"- **Lecture actualisée 2026 (`{eff_mp_export}`)** : {resolve_parable_reading_2026(pspec, eff_mp_export)}")
+                if pspec.key_metaphors:
+                    lines.append("- **Décodage des métaphores** :")
+                    for sym, ant, mod in pspec.key_metaphors:
+                        lines.append(f"  - **{sym}** : _{ant}_ -> **{mod}**")
+                lines.append("")
 
         lines.append("## 1. Texte parallèle et repères thématiques")
         lines.append("")

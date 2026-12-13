@@ -293,4 +293,15 @@ L'architecture recommandée (**L1 + L3** en mode *batch offline*) est déployée
    - Les `133` cartes (`103` contextes + `6` profils 2026 + `24` pôles des `12` axes axiomatiques) sont encodées en `256-D`/`64-D` (`gemini-embedding-001` ou SVD aligné). Sur chaque verset `64-D` et entité `256-D`, on soustrait `v_proj = 0.65 (v·c_k)c_k + 0.35 U_ctx(U_ctx^T v)` suivie d'une ré-orthogonalisation locale de Gram-Schmidt contre `c_k` (`verse_umap_pure`, `concept_embeddings_pure`), garantissant l'orthogonalité au contexte source (`|v_pure · c_k| < 1e-4`).
    - La projection UMAP pure 3D est alignée sur le nuage brut par **rotation propre Procrustes `SO(3)`** ($\det R = +1$), permettant un morphing GPU WebGL 60 FPS `mix(aPos, aPosPure, uAlpha)` via le curseur `α` et l'extraction de `28 371` liens de convergences trans-époques et d'oppositions sur `12` axes polaires.
 3. **Actualisation contemporaine 2026 (`fr_2026`, `us_2026`, `cn_2026`, `es_latam_2026`, `el_med_2026`, `neutral_2026`, [context_transposer.py](../bible_analysis/context_transposer.py))** :
-   - Détection déterministe des schémas culturels antiques (`16` schémas : travail subordonné, sabbat, cheptel, étranger, idoles, temple, etc.), mesure de la charge contextuelle (`ctx_load_pct`) et projection de résonance `64-D` (`resonance_2026_pct`), offrant une lecture transposée en 2026 sans jamais altérer les textes originaux `MT-TR-66`.
+   - Détection déterministe des schémas culturels antiques (`18` schémas dont `agronomy_seed_vineyard` et `banquet_lamp_pearl`), mesure de la charge contextuelle (`ctx_load_pct`) et projection de résonance `64-D` (`resonance_2026_pct`), offrant une lecture transposée en 2026 sans jamais altérer les textes originaux `MT-TR-66`.
+
+---
+
+## 11. Atelier & Atlas des Paraboles (`39` récits, *Māšāl*, *Parabolē* & Horizon 2026)
+
+1. **Catalogue herméneutique stdlib ([parables.py](../bible_analysis/parables.py), [ANALYSE_DES_PARABOLES.md](ANALYSE_DES_PARABOLES.md))** :
+   - **39 paraboles & allégories** (`4` AT *māšāl*, `28` Synoptiques, `2` figures johanniques, `5` sagesses comparées *Pirkei Avot* / Platon / *Tao Te King* / *Dhammapada*) structurées en **6 familles**, avec décodage à 4 niveaux (*Image matérielle antique*, *Choc d'auditoire*, *Noyau invariant*, *Table des métaphores*) et lectures dédiées sur `6` profils 2026.
+   - **11e prisme (`parables_mashal`)** dans [prisms.py](../bible_analysis/prisms.py) pour le surlignage multilingue des métaphores paraboliques.
+2. **Requêtage vectoriel ciblé (`64-D` pur) & routes API ([repository.py](../bible_analysis/repository.py), [server.py](../bible_analysis/server.py))** :
+   - `BibleRepository._get_parables_analytics_store` interroge uniquement les plages des 39 paraboles en une requête SQL légère (latence à froid `< 1s`), agrège leurs centroïdes `64-D` bruts (`verse_umap`) et purs (`verse_umap_pure`), projette les `12` axes polaires, calcule la matrice `39 × 39` des paraboles sœurs et extrait jusqu'à `6` échos doctrinaux non-paraboliques dans d'autres livres (`teaching_echoes`).
+   - Exposition via `GET /api/parables`, `GET /api/parables/<parable_id>`, enrichissement `chapter_parables` sur `/api/passage`, section paraboles sur `/api/export/markdown`, et atelier responsive desktop/mobile `#parablesModal` relié au lecteur (`📖 Lire dans le chapitre`) et à l'espace WebGL (`🌌 Localiser en 3D`).
