@@ -136,6 +136,12 @@ class BibleAnalysisHandler(BaseHTTPRequestHandler):
                 self._send_json(repo.get_meta())
                 return
 
+            if path == "/api/navigation/personas":
+                res = repo.get_navigation_personas()
+                res["elapsed_ms"] = round((time.monotonic() - t0) * 1000, 1)
+                self._send_json(res)
+                return
+
             if path == "/api/topics":
                 q = qs.get("q", [""])[0]
                 limit = int(qs.get("limit", ["80"])[0])

@@ -40,6 +40,7 @@ from bible_analysis.parables import (
     find_parables_in_chapter,
     resolve_parable_reading_2026,
 )
+from bible_analysis.personas_journeys import APP_VERSION, serialize_personas_navigation
 from bible_analysis.prisms import (
     PRISMS,
     PrismSpec,
@@ -646,6 +647,7 @@ class BibleRepository:
         ]
 
         payload = {
+            "app_version": APP_VERSION,
             "languages": languages,
             "books": books,
             "domains": domains,
@@ -661,6 +663,41 @@ class BibleRepository:
         }
         with self._lock:
             self._meta_cache = payload
+        return payload
+
+    def get_navigation_personas(self) -> dict[str, Any]:
+        """Retourne les 4 pôles v2, 6 Personas, 18 User Journeys et 6 Portes avec topic_id résolus."""
+        payload = serialize_personas_navigation()
+        conn = self._conn()
+        cache_tids: dict[str, int | None] = {}
+        for persona in payload["personas"]:
+            for journey in persona["journeys"]:
+                for step in journey["steps"]:
+                    ap = step.get("action_payload") or {}
+                    tq = str(ap.get("topic_query") or "").strip()
+                    if not tq:
+                        continue
+                    if tq not in cache_tids:
+                        try:
+                            row = conn.execute(
+                                """
+                                SELECT topic_id
+                                FROM topics
+                                WHERE lower(topic_key) = lower(?)
+                                   OR lower(topic_key) LIKE lower(?)
+                                   OR lower(label_fr) LIKE lower(?)
+                                   OR lower(label_en) LIKE lower(?)
+                                ORDER BY CASE WHEN lower(topic_key) = lower(?) THEN 0 ELSE 1 END,
+                                         verse_count DESC
+                                LIMIT 1
+                                """,
+                                [tq, f"%{tq}%", f"%{tq}%", f"%{tq}%", tq],
+                            ).fetchone()
+                            cache_tids[tq] = int(row[0]) if row else None
+                        except sqlite3.OperationalError:
+                            cache_tids[tq] = None
+                    if cache_tids[tq] is not None:
+                        ap["resolved_topic_id"] = cache_tids[tq]
         return payload
 
     def get_topics(

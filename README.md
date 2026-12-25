@@ -1,6 +1,7 @@
-# Bible Analysis — Atlas Thématique Multilingue (MT-TR-66)
+# Bible Analysis v2 — Atlas Thématique Multilingue (MT-TR-66)
 
-> Démo publique en ligne (Cloud Run Free Tier) : https://bible-analysis-lj6pnv7fna-uc.a.run.app
+> - **Version `v2` (Refonte Personas, 18 User Journeys & Navigation 4 pôles)** : https://bible-analysis-v2-lj6pnv7fna-uc.a.run.app (`bible-analysis-v2-00001-vrk`)
+> - **Version `v1` figée** ([tag & release GitHub `v1`](https://github.com/julienmiquel/bible-analysis/releases/tag/v1)) : https://bible-analysis-lj6pnv7fna-uc.a.run.app (`bible-analysis-00006-fzs`)
 
 **Bible Analysis** est un projet d'exploration thématique, linguistique, morphologique et canonique de la Bible dans **15 éditions alignées**, avec une priorité complète sur le **Français (`fr`)**, l'**Espagnol (`es`)** et le **Grec (`el` moderne, `grc` Textus Receptus, `grc_sbl` SBLGNT critique)** ainsi que l'**Hébreu (`he` WLC)**.
 
@@ -81,8 +82,12 @@ L'application combine un **socle déterministe et SQLite/FTS5** (zéro LLM en te
 11. **Atelier & Atlas des Paraboles (`39` paraboles, [parables.py](bible_analysis/parables.py), [ANALYSE_DES_PARABOLES.md](docs/ANALYSE_DES_PARABOLES.md))** :
     - **Corpus transversal vérifié** : **4 *māšāl* AT** (`מָשָׁל`), **28 paraboles synoptiques** (`παραβολή`), **2 allégories johanniques** (`παροιμία`) et **5 analogues comparés** (*Pirkei Avot*, Platon *Caverne*, *Tao Te King*, *Dhammapada*) classés en **6 familles** ;
     - **Analyse à 4 couches + vectorisation 64-D pure** : *Image matérielle antique*, *Choc d'auditoire*, *Noyau invariant hors-contexte*, table de décodage des métaphores, profil sur `12` axes axiomatiques, top `5` paraboles sœurs (matrice `39 × 39` brute/pure), top `6` échos doctrinaux non-paraboliques, lecture `2026` comparative et détection automatique dans le lecteur (`chapter_parables`, ruban `#readerParablesStrip`, export Markdown `/api/export/markdown`, modale `#parablesModal` desktop + mobile, routes `GET /api/parables` et `GET /api/parables/<parable_id>`).
+12. **Navigation repensée `v2` — 6 Personas & 18 User Journeys ([personas_journeys.py](bible_analysis/personas_journeys.py), [PERSONAS_ET_PARCOURS_V2.md](docs/PERSONAS_ET_PARCOURS_V2.md))** :
+    - **Topbar épurée (58 px)** avec palette universelle **`⌘K` / `Ctrl+K`**, posture active et tiroir escamotable *Périmètre & Langues* (desktop + mobile) ;
+    - **Rail latéral rétractable en 4 pôles cognitifs** (*Boussole*, *Lire & Méditer*, *Explorer & Relier*, *Comparer & Auditer*) et navigation mobile inférieure à 5 pôles avec sous-commutateur contextuel ;
+    - **6 Personas** (*Explorateur en quête de sens*, *Disciple-Étudiant*, *Exégète & Théologien philologue*, *Humaniste & Philosophe comparatiste*, *Historien des milieux antiques*, *Pédagogue & Formateur*), **18 parcours guidés pas-à-pas** (`#activeJourneyBar`) et **6 portes d'entrée thématiques** exposés via `GET /api/navigation/personas`.
 
-> Voir la documentation complète dans **[docs/METHODOLOGIE_ET_EVOLUTIONS.md](docs/METHODOLOGIE_ET_EVOLUTIONS.md)** (formules, LangExtract, embeddings), **[docs/ANALYSE_DES_PARABOLES.md](docs/ANALYSE_DES_PARABOLES.md)** (typologie des 39 paraboles, *māšāl* et lecture 2026) et **[docs/ANALYSE_COMPARATIVE_ET_CAS_USAGE.md](docs/ANALYSE_COMPARATIVE_ET_CAS_USAGE.md)** (projets similaires, bilan critique, cas d'usage théologiques et accessibilité des Commandements).
+> Voir la documentation complète dans **[docs/PERSONAS_ET_PARCOURS_V2.md](docs/PERSONAS_ET_PARCOURS_V2.md)** (personas, parcours v2 et architecture de navigation), **[docs/METHODOLOGIE_ET_EVOLUTIONS.md](docs/METHODOLOGIE_ET_EVOLUTIONS.md)** (formules, LangExtract, embeddings), **[docs/ANALYSE_DES_PARABOLES.md](docs/ANALYSE_DES_PARABOLES.md)** (typologie des 39 paraboles, *māšāl* et lecture 2026) et **[docs/ANALYSE_COMPARATIVE_ET_CAS_USAGE.md](docs/ANALYSE_COMPARATIVE_ET_CAS_USAGE.md)** (projets similaires, bilan critique, cas d'usage théologiques et accessibilité des Commandements).
 
 ---
 
@@ -139,7 +144,8 @@ Le projet est prêt pour **Google Cloud Run Always Free Tier** sans dépendances
 
 - **Région & ressources** : `us-central1`, `min-instances=0`, `max-instances=1`, `1 vCPU`, `512Mi` RAM, `concurrency=40`, `--cpu-throttling`, port `$PORT` (`8080`).
 - **Stockage Artifact Registry Free Tier (`< 0,5 Go`)** : le script nettoie automatiquement les anciennes révisions d'image pour conserver un stockage sous le seuil gratuit (image active `~204 Mio` compressés).
-- **Instance publique déployée** : https://bible-analysis-lj6pnv7fna-uc.a.run.app
+- **Instance publique `v2` (nouveau service `bible-analysis-v2`)** : https://bible-analysis-v2-lj6pnv7fna-uc.a.run.app (`bible-analysis-v2-00001-vrk`)
+- **Instance publique `v1` (figée, tag `v1`)** : https://bible-analysis-lj6pnv7fna-uc.a.run.app (`bible-analysis-00006-fzs`)
 
 ```bash
 # Se connecter une fois puis déployer en une commande :

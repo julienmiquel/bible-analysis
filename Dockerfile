@@ -19,7 +19,8 @@ RUN mkdir -p /out && \
       rm -rf /tmp/data; \
     fi && \
     python3 -m bible_analysis --db /out/bible_analysis.db validate && \
-    chmod 0444 /out/bible_analysis.db
+    chmod 0444 /out/bible_analysis.db && \
+    touch -d @1700000000 /out/bible_analysis.db
 
 FROM python:3.12-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -28,12 +29,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     BIBLE_DB_PATH=/data/bible_analysis.db \
     BIBLE_DB_IMMUTABLE=1
 
-RUN useradd --system --uid 10001 --create-home appuser && mkdir -p /app /data
+RUN useradd --system --uid 10001 --create-home appuser && mkdir -p /app /data && chown appuser:appuser /app /data
 WORKDIR /app
 
-COPY bible_analysis/ ./bible_analysis/
 COPY --from=builder /out/bible_analysis.db /data/bible_analysis.db
-RUN chown -R appuser:appuser /app /data
+COPY --chown=appuser:appuser bible_analysis/ ./bible_analysis/
 
 USER appuser
 EXPOSE 8080

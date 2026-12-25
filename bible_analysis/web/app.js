@@ -1,6 +1,12 @@
 (function () {
   const isMobileViewport = () => Boolean(window.matchMedia && window.matchMedia("(max-width: 860px)").matches);
   const isMobileInit = isMobileViewport();
+  const VALID_TABS = new Set(["discover", "reader", "network", "space3d", "map", "divergences", "compare"]);
+  const readInitialTab = () => {
+    const m = (window.location.hash || "").match(/tab=([a-z0-9_]+)/i);
+    if (m && VALID_TABS.has(m[1])) return m[1];
+    return "discover";
+  };
 
   const state = {
     uiLang: "fr",
@@ -11,7 +17,7 @@
     personaScope: "propos",
     domainId: "",
     parallelLangs: isMobileInit ? ["fr"] : ["fr", "es", "el", "grc"],
-    activeTab: isMobileInit ? "reader" : "network",
+    activeTab: readInitialTab(),
     maxNodes: 75,
     minEdge: 2,
     focusTopicId: null,
@@ -70,6 +76,16 @@
     chapterParables: [],
     pendingScrollVerseId: null,
     pendingSpace3dFocus: null,
+    personasMeta: null,
+    activeUserPersonaKey: localStorage.getItem("bibleUserPersonaV2") || "",
+    activeJourney: null, // { personaKey, journeyId, stepIdx }
+    railCollapsed: localStorage.getItem("bibleRailCollapsedV2") === "1",
+    traditionStripOpen: false,
+    lastExploreTab: "network",
+    cmdPaletteCat: "all",
+    cmdPaletteItems: [],
+    cmdPaletteIdx: 0,
+    cmdPaletteParablesCache: null,
   };
 
   function t(key) {
@@ -283,6 +299,13 @@
     if (customPrismEl) customPrismEl.placeholder = t("customPrismPlaceholder");
     const parSearchEl = document.getElementById("parablesSearchInput");
     if (parSearchEl) parSearchEl.placeholder = t("parablesSearchPh");
+    const cmdInp = document.getElementById("cmdPaletteInput");
+    if (cmdInp) cmdInp.placeholder = t("cmdPalettePh");
+    updatePersonaChrome();
+    renderActiveFilterPills();
+    renderActiveJourneyBar();
+    renderSubpoleSwitch();
+    if (state.activeTab === "discover") renderDiscoverHub();
     renderTraditionBar();
     populateSelects();
     renderPrismChips();
@@ -2513,17 +2536,43 @@
   }
 
   function switchTab(tabName) {
+    if (!VALID_TABS.has(tabName)) tabName = "discover";
     if (tabName !== "reader") stopTts();
     state.activeTab = tabName;
-    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+    if (tabName === "network" || tabName === "space3d" || tabName === "map") {
+      state.lastExploreTab = tabName;
+    }
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      if (b.dataset.mobilePole === "explore") {
+        b.classList.toggle("active", tabName === "network" || tabName === "space3d" || tabName === "map");
+      } else {
+        b.classList.toggle("active", b.dataset.tab === tabName);
+      }
+    });
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tabName}`));
+    try {
+      window.history.replaceState(null, "", `#tab=${tabName}`);
+      if (tabName !== "discover") {
+        localStorage.setItem(
+          "bibleLastResumeV2",
+          JSON.stringify({ tab: tabName, bookId: state.readerBookId, chapter: state.readerChapter })
+        );
+      }
+    } catch (_e) {
+      // ignore storage/history errors
+    }
+    renderSubpoleSwitch();
     refreshActiveView();
   }
 
   function refreshActiveView() {
     if (!state.meta) return;
     updateMobileFilterBadge();
-    if (state.activeTab === "network") {
+    renderActiveFilterPills();
+    renderSubpoleSwitch();
+    if (state.activeTab === "discover") {
+      renderDiscoverHub();
+    } else if (state.activeTab === "network") {
       refreshNetwork().then(() => {
         requestAnimationFrame(() => {
           if (state.graph) {
@@ -2595,14 +2644,21 @@
       );
     }
 
-    const [metaData, prismsData] = await Promise.all([apiGet("/api/meta"), apiGet("/api/prisms")]);
+    const [metaData, prismsData, navData] = await Promise.all([
+      apiGet("/api/meta"),
+      apiGet("/api/prisms"),
+      apiGet("/api/navigation/personas").catch(() => null),
+    ]);
     state.meta = metaData;
     state.prismsMeta = prismsData.prisms || [];
+    state.personasMeta = navData;
     state.graph.setDomainNames(state.meta.domains || []);
     if (state.meta?.stats) {
       document.getElementById("activeSummaryPill").textContent =
-        `${state.meta.stats.total_verses.toLocaleString()} ${t("versesUnit")} · ${state.meta.stats.total_topics.toLocaleString()} ${t("topicsUnit")} · MT-TR-66`;
+        `${state.meta.stats.total_verses.toLocaleString()} ${t("versesUnit")} · ${state.meta.stats.total_topics.toLocaleString()} ${t("topicsUnit")} · v2`;
     }
+    syncNavRailCollapsed();
+    updatePersonaChrome();
     renderTraditionBar();
     populateSelects();
     renderPrismChips();
@@ -2610,6 +2666,563 @@
     syncReaderToolbarControls();
     renderCorpusModal();
     switchTab(state.activeTab);
+  }
+
+  // --- NAVIGATION V2 : RAIL, FILTRES ACTIFS, PERSONAS, PARCOURS & PALETTE ⌘K ---
+  function syncNavRailCollapsed() {
+    const shell = document.getElementById("v2Shell");
+    const btn = document.getElementById("btnToggleNavRail");
+    if (shell) shell.classList.toggle("rail-collapsed", Boolean(state.railCollapsed));
+    if (btn) btn.setAttribute("aria-expanded", String(!state.railCollapsed));
+    requestAnimationFrame(() => {
+      if (state.activeTab === "network" && state.graph) {
+        state.graph._resize();
+        state.graph.fitToScreen();
+      } else if (state.activeTab === "space3d" && state.space3dCanvas) {
+        state.space3dCanvas._resize();
+        state.space3dCanvas.requestDraw();
+      }
+    });
+  }
+
+  function getActiveUserPersona() {
+    const list = state.personasMeta?.personas || [];
+    return list.find((p) => p.persona_key === state.activeUserPersonaKey) || null;
+  }
+
+  function updatePersonaChrome() {
+    const p = getActiveUserPersona();
+    const emoEl = document.getElementById("activePersonaEmoji");
+    const lblEl = document.getElementById("activePersonaLabel");
+    if (p) {
+      if (emoEl) emoEl.textContent = p.emoji;
+      if (lblEl) lblEl.textContent = localized(p, "name") || p.name_fr;
+    } else {
+      if (emoEl) emoEl.textContent = "🧭";
+      if (lblEl) lblEl.textContent = t("personaActiveDefault");
+    }
+    const rec = new Set(p?.recommended_views || []);
+    document.querySelectorAll("#v2NavRail [data-view-key]").forEach((el) => {
+      el.classList.toggle("is-recommended", rec.has(el.dataset.viewKey));
+    });
+  }
+
+  function renderActiveFilterPills() {
+    const wrap = document.getElementById("v2ActiveFilterPills");
+    if (!wrap || !state.meta) return;
+    const pills = [];
+    if (state.tradition && state.tradition !== "all") {
+      const tr = (state.meta.traditions || []).find((x) => x.tradition_id === state.tradition);
+      pills.push({ key: "tradition", label: `${tr?.icon || "🌍"} ${tr ? localized(tr, "name") : state.tradition}` });
+    }
+    if (state.testament && state.testament !== "all") {
+      pills.push({ key: "testament", label: state.testament === "OT" ? t("oldTestament") : t("newTestament") });
+    }
+    if (state.bookId) {
+      const bk = (state.meta.books || []).find((b) => String(b.book_id) === String(state.bookId));
+      pills.push({ key: "bookId", label: `📘 ${bk ? localized(bk, "name") : state.bookId}` });
+    }
+    if (state.personaId) {
+      const pr = (state.meta.personas || []).find((x) => x.persona_id === state.personaId);
+      pills.push({ key: "personaId", label: `🗣️ ${pr ? localized(pr, "name") : state.personaId}` });
+    }
+    if (state.domainId) {
+      const dm = (state.meta.domains || []).find((x) => x.domain_id === state.domainId);
+      pills.push({ key: "domainId", label: `🏷️ ${dm ? localized(dm, "name") : state.domainId}` });
+    }
+    if (state.focusTopicId) {
+      pills.push({ key: "focusTopicId", label: "🎯 Ego-réseau" });
+    }
+    wrap.innerHTML = pills
+      .map((pl) => `<button type="button" class="v2-filter-pill" data-clear-filter="${esc(pl.key)}" title="Retirer ce filtre">${esc(pl.label)} <span aria-hidden="true">×</span></button>`)
+      .join("");
+  }
+
+  function renderSubpoleSwitch() {
+    const wrap = document.getElementById("v2SubpoleSwitch");
+    if (!wrap) return;
+    const tab = state.activeTab;
+    if (tab === "network" || tab === "space3d" || tab === "map") {
+      wrap.classList.remove("hidden");
+      wrap.innerHTML = [
+        `<button type="button" class="chip-btn ${tab === "network" ? "active" : ""}" data-subtab="network">🕸️ ${esc(t("tabNetworkShortV2"))}</button>`,
+        `<button type="button" class="chip-btn ${tab === "space3d" ? "active" : ""}" data-subtab="space3d">🌌 ${esc(t("tabSpace3dShortV2"))}</button>`,
+        `<button type="button" class="chip-btn ${tab === "map" ? "active" : ""}" data-subtab="map">🗺️ ${esc(t("tabMapShortV2"))}</button>`,
+      ].join("");
+    } else if (tab === "divergences" || tab === "compare") {
+      wrap.classList.remove("hidden");
+      wrap.innerHTML = [
+        `<button type="button" class="chip-btn ${tab === "compare" ? "active" : ""}" data-subtab="compare">⚖️ ${esc(t("tabCompareShortV2"))}</button>`,
+        `<button type="button" class="chip-btn ${tab === "divergences" ? "active" : ""}" data-subtab="divergences">🔍 ${esc(t("tabDivShortV2"))}</button>`,
+        `<button type="button" class="chip-btn" data-subaction="parables">🌾 ${esc(t("parablesRailBtn"))}</button>`,
+        `<button type="button" class="chip-btn" data-subaction="corpus">📜 MT-TR-66</button>`,
+      ].join("");
+    } else {
+      wrap.classList.add("hidden");
+      wrap.innerHTML = "";
+    }
+  }
+
+  function renderDiscoverHub() {
+    const polesEl = document.getElementById("v2HeroPolesSummary");
+    const personasEl = document.getElementById("v2PersonasGrid");
+    const doorsEl = document.getElementById("v2EntryDoorsGrid");
+    const resumeBtn = document.getElementById("btnHeroResume");
+
+    if (resumeBtn) {
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem("bibleLastResumeV2") || "null");
+      } catch (_e) {
+        saved = null;
+      }
+      if (saved && saved.tab && VALID_TABS.has(saved.tab) && saved.tab !== "discover") {
+        const labelMap = { reader: "Lecteur", network: "Graphe 2D", space3d: "Univers 3D", map: "Fresque", compare: "Comparateur", divergences: "Audit" };
+        resumeBtn.textContent = `↪ Reprendre : ${labelMap[saved.tab] || saved.tab}`;
+        resumeBtn.classList.remove("hidden");
+      } else {
+        resumeBtn.classList.add("hidden");
+      }
+    }
+
+    const poles = state.personasMeta?.nav_poles || [];
+    if (polesEl) {
+      polesEl.innerHTML = poles
+        .map((pl) => {
+          const target = pl.pole_id === "read" ? "reader" : pl.pole_id === "explore" ? "space3d" : pl.pole_id === "analyze" ? "compare" : "discover";
+          return `<button type="button" class="v2-pole-tile" data-pole-jump="${esc(target)}">
+            <strong>${esc(pl.emoji)} ${esc(localized(pl, "label") || pl.label_fr)}</strong>
+            <span>${esc(pl.description_fr)}</span>
+          </button>`;
+        })
+        .join("");
+    }
+
+    const personas = state.personasMeta?.personas || [];
+    if (personasEl) {
+      personasEl.innerHTML = personas
+        .map((p) => {
+          const isActive = p.persona_key === state.activeUserPersonaKey;
+          const qHtml = (p.questions_fr || []).slice(0, 2).map((q) => `<li>${esc(q)}</li>`).join("");
+          const jHtml = (p.journeys || [])
+            .map(
+              (j) => `<button type="button" class="v2-journey-btn" data-start-journey="${esc(p.persona_key)}:${esc(j.journey_id)}">
+                <span>▶ ${esc(localized(j, "title") || j.title_fr)}</span>
+                <span class="muted small-note">${esc(j.duration_label)}</span>
+              </button>`
+            )
+            .join("");
+          return `<article class="card v2-persona-card ${isActive ? "is-active" : ""}" style="border-top-color:${esc(p.color_hex || "#2563eb")}">
+            <div class="v2-persona-head">
+              <span class="v2-persona-ico" aria-hidden="true">${esc(p.emoji)}</span>
+              <div>
+                <h4 class="v2-persona-title">${esc(localized(p, "name") || p.name_fr)}</h4>
+                <div class="v2-persona-arch">${esc(p.archetype_fr)}</div>
+              </div>
+            </div>
+            <p class="muted small-note" style="margin:0;">${esc(p.profile_fr)}</p>
+            <ul class="v2-persona-questions">${qHtml}</ul>
+            <div class="v2-persona-cta-row">
+              <button type="button" class="primary-btn" data-apply-persona="${esc(p.persona_key)}">${isActive ? "✓ Posture active" : "Activer cette posture"}</button>
+            </div>
+            <div class="v2-persona-journeys">${jHtml}</div>
+          </article>`;
+        })
+        .join("");
+    }
+
+    const doors = state.personasMeta?.entry_doors || [];
+    if (doorsEl) {
+      doorsEl.innerHTML = doors
+        .map(
+          (d) => `<button type="button" class="card v2-door-card" style="border-left-color:${esc(d.color_hex || "#2563eb")}" data-open-door="${esc(d.persona_hint)}:${esc(d.journey_id)}">
+            <div class="v2-door-title">${esc(d.emoji)} ${esc(localized(d, "title") || d.title_fr)}</div>
+            <div class="muted small-note">${esc(d.subtitle_fr)}</div>
+          </button>`
+        )
+        .join("");
+    }
+  }
+
+  function applyUserPersona(personaKey, opts = {}) {
+    const p = (state.personasMeta?.personas || []).find((x) => x.persona_key === personaKey);
+    if (!p) return;
+    state.activeUserPersonaKey = p.persona_key;
+    try {
+      localStorage.setItem("bibleUserPersonaV2", p.persona_key);
+    } catch (_e) {
+      // ignore storage errors
+    }
+    const cfg = p.default_config || {};
+    if (cfg.tradition) state.tradition = cfg.tradition;
+    if (cfg.testament) state.testament = cfg.testament;
+    if (Array.isArray(cfg.langs) && cfg.langs.length) {
+      state.parallelLangs = [...cfg.langs];
+    }
+    if (cfg.reader_layout) state.readerLayout = cfg.reader_layout;
+    if (typeof cfg.interlinear === "boolean") state.interlinearOpen = cfg.interlinear;
+    if (typeof cfg.show_topics === "boolean") state.showVerseTopics = cfg.show_topics;
+    if (cfg.modern_profile !== undefined) {
+      state.modernProfile = cfg.modern_profile;
+      try {
+        localStorage.setItem("bibleModernProfile", state.modernProfile);
+      } catch (_e) {}
+    }
+    if (cfg.prism_id !== undefined) state.prismId = cfg.prism_id;
+    if (typeof cfg.context_banner_open === "boolean") state.contextBannerOpen = cfg.context_banner_open;
+    if (typeof cfg.space3d_alpha === "number") {
+      state.space3dAlpha = cfg.space3d_alpha;
+      const ar = document.getElementById("spaceAlphaRange");
+      const av = document.getElementById("spaceAlphaVal");
+      if (ar) ar.value = String(cfg.space3d_alpha);
+      if (av) av.textContent = `${Math.round(cfg.space3d_alpha * 100)}%`;
+    }
+    if (cfg.space3d_color) {
+      state.space3dColorBy = cfg.space3d_color;
+      const cs = document.getElementById("space3dColorSelect");
+      if (cs) cs.value = cfg.space3d_color;
+    }
+    if (cfg.cmp_mode) state.cmpMode = cfg.cmp_mode;
+    if (typeof cfg.cmp_alpha === "number") {
+      state.cmpAlpha = cfg.cmp_alpha;
+      const cr = document.getElementById("cmpAlphaRange");
+      const cv = document.getElementById("cmpAlphaVal");
+      if (cr) cr.value = String(cfg.cmp_alpha);
+      if (cv) cv.textContent = `${Math.round(cfg.cmp_alpha * 100)}%`;
+    }
+    if (typeof cfg.font_px === "number") {
+      state.readerFontPx = cfg.font_px;
+      syncFontCssVar();
+    }
+
+    document.querySelectorAll("[data-testament]").forEach((b) => b.classList.toggle("active", b.dataset.testament === state.testament));
+    renderTraditionBar();
+    populateSelects();
+    renderReaderQuickLangs();
+    syncReaderToolbarControls();
+    updatePersonaChrome();
+    if (opts.launchTab) {
+      const targetTab = cfg.recommended_start_tab || (p.recommended_views || ["reader"]).find((v) => VALID_TABS.has(v)) || "reader";
+      switchTab(targetTab);
+    } else if (state.activeTab === "discover") {
+      renderDiscoverHub();
+    } else {
+      refreshActiveView();
+    }
+  }
+
+  function findJourney(personaKey, journeyId) {
+    const p = (state.personasMeta?.personas || []).find((x) => x.persona_key === personaKey);
+    if (!p) return null;
+    const j = (p.journeys || []).find((x) => x.journey_id === journeyId);
+    if (!j) return null;
+    return { persona: p, journey: j };
+  }
+
+  function renderActiveJourneyBar() {
+    const bar = document.getElementById("activeJourneyBar");
+    if (!bar) return;
+    if (!state.activeJourney) {
+      bar.classList.add("hidden");
+      bar.innerHTML = "";
+      return;
+    }
+    const found = findJourney(state.activeJourney.personaKey, state.activeJourney.journeyId);
+    if (!found) {
+      bar.classList.add("hidden");
+      return;
+    }
+    const { persona, journey } = found;
+    const idx = Math.max(0, Math.min(journey.steps.length - 1, state.activeJourney.stepIdx));
+    const cur = journey.steps[idx];
+    const stepChips = journey.steps
+      .map(
+        (st, i) => `<button type="button" class="v2-step-chip ${i < idx ? "is-done" : ""} ${i === idx ? "is-current" : ""}" data-journey-step="${i}">${i + 1}. ${esc(st.title_fr)}</button>`
+      )
+      .join("");
+    bar.innerHTML = `
+      <div class="v2-journey-top">
+        <div>
+          <strong>${esc(persona.emoji)} ${esc(localized(journey, "title") || journey.title_fr)}</strong>
+          <span class="muted small-note"> · Étape ${idx + 1}/${journey.steps.length}</span>
+        </div>
+        <div class="v2-journey-actions">
+          <button type="button" class="ghost-btn" data-journey-nav="prev" ${idx === 0 ? "disabled" : ""}>${esc(t("journeyPrev"))}</button>
+          <button type="button" class="primary-btn" data-journey-nav="next" ${idx >= journey.steps.length - 1 ? "disabled" : ""}>${esc(t("journeyNext"))}</button>
+          <button type="button" class="ghost-btn" data-journey-nav="exit">${esc(t("journeyExit"))}</button>
+        </div>
+      </div>
+      <div class="v2-journey-steps">${stepChips}</div>
+      <div class="v2-journey-instruction"><strong>${esc(cur.title_fr)} :</strong> ${esc(cur.instruction_fr)}</div>
+    `;
+    bar.classList.remove("hidden");
+  }
+
+  async function executeJourneyStep(step) {
+    if (!step) return;
+    const ap = step.action_payload || {};
+    if (ap.close_modals) {
+      document.getElementById("parablesModal")?.classList.add("hidden");
+      document.getElementById("storylineModal")?.classList.add("hidden");
+      document.getElementById("corpusModal")?.classList.add("hidden");
+    }
+    if (Array.isArray(ap.langs) && ap.langs.length) {
+      state.parallelLangs = [...ap.langs];
+      renderReaderQuickLangs();
+    }
+    if (ap.modern_profile !== undefined) {
+      state.modernProfile = ap.modern_profile;
+      const mpEl = document.getElementById("modernProfileSelect");
+      if (mpEl) mpEl.value = state.modernProfile;
+    }
+    if (ap.reader_layout) state.readerLayout = ap.reader_layout;
+    if (typeof ap.interlinear === "boolean") state.interlinearOpen = ap.interlinear;
+    if (typeof ap.context_banner_open === "boolean") state.contextBannerOpen = ap.context_banner_open;
+    if (ap.prism_id !== undefined) {
+      state.prismId = ap.prism_id;
+      state.customPrism = "";
+      renderPrismChips();
+    }
+    if (ap.reader_mode) state.readerMode = ap.reader_mode;
+    if (ap.book_id) {
+      state.readerBookId = Number(ap.book_id);
+      state.readerChapter = Number(ap.chapter || 1);
+      const rb = document.getElementById("readerBookSelect");
+      if (rb) rb.value = String(state.readerBookId);
+      updateChapterOptions();
+    }
+    if (ap.space3d_mode) {
+      state.space3dMode = ap.space3d_mode;
+      const sm = document.getElementById("space3dModeSelect");
+      if (sm) sm.value = ap.space3d_mode;
+    }
+    if (typeof ap.space3d_alpha === "number") {
+      state.space3dAlpha = ap.space3d_alpha;
+      const ar = document.getElementById("spaceAlphaRange");
+      const av = document.getElementById("spaceAlphaVal");
+      if (ar) ar.value = String(ap.space3d_alpha);
+      if (av) av.textContent = `${Math.round(ap.space3d_alpha * 100)}%`;
+    }
+    if (ap.space3d_color) {
+      state.space3dColorBy = ap.space3d_color;
+      const cs = document.getElementById("space3dColorSelect");
+      if (cs) cs.value = ap.space3d_color;
+    }
+    if (ap.space3d_query !== undefined) {
+      state.space3dQuery = ap.space3d_query;
+      const sq = document.getElementById("space3dSearchInput");
+      if (sq) sq.value = ap.space3d_query;
+    }
+    if (ap.cmp_mode) state.cmpMode = ap.cmp_mode;
+    if (typeof ap.cmp_alpha === "number") {
+      state.cmpAlpha = ap.cmp_alpha;
+      const cr = document.getElementById("cmpAlphaRange");
+      const cv = document.getElementById("cmpAlphaVal");
+      if (cr) cr.value = String(ap.cmp_alpha);
+      if (cv) cv.textContent = `${Math.round(ap.cmp_alpha * 100)}%`;
+    }
+    if (ap.cmp_left) {
+      const cl = document.getElementById("compareLeftSelect");
+      if (cl) cl.value = ap.cmp_left;
+    }
+    if (ap.cmp_right) {
+      const crSel = document.getElementById("compareRightSelect");
+      if (crSel) crSel.value = ap.cmp_right;
+    }
+    if (ap.div_category !== undefined) {
+      state.divCategory = ap.div_category;
+      const dc = document.getElementById("divCategorySelect");
+      if (dc) dc.value = ap.div_category;
+    }
+    if (ap.div_severity !== undefined) {
+      state.divSeverity = ap.div_severity;
+      const ds = document.getElementById("divSeveritySelect");
+      if (ds) ds.value = ap.div_severity;
+    }
+    if (ap.resolved_topic_id) {
+      state.focusTopicId = Number(ap.resolved_topic_id);
+    }
+
+    syncReaderToolbarControls();
+    switchTab(step.target_tab || "reader");
+
+    if (ap.map_preset && typeof loadPresetTopics === "function") {
+      loadPresetTopics(ap.map_preset);
+    }
+    if (ap.open_parable) {
+      openParablesModal(ap.open_parable, true);
+    }
+    if (ap.open_storyline && ap.resolved_topic_id) {
+      if (ap.storyline_profile) state.storylineModernProfile = ap.storyline_profile;
+      openTopicStorylineModal(Number(ap.resolved_topic_id));
+    }
+    if (ap.open_corpus_modal) {
+      document.getElementById("corpusModal")?.classList.remove("hidden");
+    }
+  }
+
+  function startUserJourney(personaKey, journeyId, stepIdx = 0) {
+    const found = findJourney(personaKey, journeyId);
+    if (!found) return;
+    if (state.activeUserPersonaKey !== personaKey) {
+      applyUserPersona(personaKey, { launchTab: false });
+    }
+    state.activeJourney = { personaKey, journeyId, stepIdx };
+    renderActiveJourneyBar();
+    executeJourneyStep(found.journey.steps[stepIdx]);
+  }
+
+  function goToJourneyStep(nextIdx) {
+    if (!state.activeJourney) return;
+    const found = findJourney(state.activeJourney.personaKey, state.activeJourney.journeyId);
+    if (!found) return;
+    const bounded = Math.max(0, Math.min(found.journey.steps.length - 1, nextIdx));
+    state.activeJourney.stepIdx = bounded;
+    renderActiveJourneyBar();
+    executeJourneyStep(found.journey.steps[bounded]);
+  }
+
+  async function ensureCmdParablesLoaded() {
+    if (state.cmdPaletteParablesCache) return state.cmdPaletteParablesCache;
+    try {
+      const data = await apiGet("/api/parables?modern_profile=fr_2026");
+      state.cmdPaletteParablesCache = data.items || [];
+    } catch (_e) {
+      state.cmdPaletteParablesCache = [];
+    }
+    return state.cmdPaletteParablesCache;
+  }
+
+  function openCommandPalette() {
+    const modal = document.getElementById("commandPaletteModal");
+    const inp = document.getElementById("cmdPaletteInput");
+    if (!modal || !inp) return;
+    modal.classList.remove("hidden");
+    inp.value = "";
+    state.cmdPaletteIdx = 0;
+    ensureCmdParablesLoaded().then(() => refreshCommandPaletteResults(""));
+    refreshCommandPaletteResults("");
+    setTimeout(() => inp.focus(), 30);
+  }
+
+  function closeCommandPalette() {
+    document.getElementById("commandPaletteModal")?.classList.add("hidden");
+  }
+
+  async function refreshCommandPaletteResults(rawQuery) {
+    const wrap = document.getElementById("cmdPaletteResults");
+    if (!wrap) return;
+    const q = (rawQuery || "").trim().toLowerCase();
+    const cat = state.cmdPaletteCat || "all";
+    const items = [];
+
+    if (cat === "all" || cat === "view") {
+      [
+        { type: "view", emoji: "🧭", title: "Parcours & Personas (Accueil)", meta: "Vue", action: () => switchTab("discover") },
+        { type: "view", emoji: "📖", title: "Lecteur & Contextes", meta: "Vue", action: () => switchTab("reader") },
+        { type: "view", emoji: "🌾", title: "Atelier des 39 Paraboles", meta: "Modale", action: () => openParablesModal("", false) },
+        { type: "view", emoji: "🕸️", title: "Graphe Thématique 2D", meta: "Vue", action: () => switchTab("network") },
+        { type: "view", emoji: "🌌", title: "Univers 3D UMAP (36 812 versets)", meta: "Vue", action: () => switchTab("space3d") },
+        { type: "view", emoji: "🗺️", title: "Fresque des Livres", meta: "Vue", action: () => switchTab("map") },
+        { type: "view", emoji: "⚖️", title: "Labo Comparatif Hors-Contexte", meta: "Vue", action: () => switchTab("compare") },
+        { type: "view", emoji: "🔍", title: "Audit Philologique (LangExtract)", meta: "Vue", action: () => switchTab("divergences") },
+      ].forEach((v) => {
+        if (!q || v.title.toLowerCase().includes(q)) items.push(v);
+      });
+    }
+
+    if (cat === "all" || cat === "journey") {
+      (state.personasMeta?.personas || []).forEach((p) => {
+        (p.journeys || []).forEach((j) => {
+          const ttl = localized(j, "title") || j.title_fr;
+          const hay = `${p.name_fr} ${ttl} ${j.goal_fr}`.toLowerCase();
+          if (!q || hay.includes(q)) {
+            items.push({
+              type: "journey",
+              emoji: p.emoji,
+              title: ttl,
+              meta: `Parcours · ${p.name_fr}`,
+              action: () => startUserJourney(p.persona_key, j.journey_id, 0),
+            });
+          }
+        });
+      });
+    }
+
+    if (cat === "all" || cat === "parable") {
+      (state.cmdPaletteParablesCache || []).forEach((pb) => {
+        const ttl = localized(pb, "title") || pb.title_fr;
+        const hay = `${ttl} ${pb.usfm_span} ${pb.invariant_kernel_fr || ""}`.toLowerCase();
+        if (!q || hay.includes(q)) {
+          items.push({
+            type: "parable",
+            emoji: pb.emoji || "🌾",
+            title: `${ttl} (${pb.usfm_span})`,
+            meta: "Parabole",
+            action: () => openParablesModal(pb.parable_id, true),
+          });
+        }
+      });
+    }
+
+    if (cat === "all" || cat === "book") {
+      (state.meta?.books || []).forEach((bk) => {
+        const ttl = localized(bk, "name") || bk.name_fr;
+        const hay = `${ttl} ${bk.name_en || ""} ${bk.usfm_code}`.toLowerCase();
+        if (q && hay.includes(q)) {
+          items.push({
+            type: "book",
+            emoji: "📘",
+            title: `${ttl} (${bk.usfm_code})`,
+            meta: `${bk.chapter_count} ch.`,
+            action: () => openBookInReader(bk.book_id, 1),
+          });
+        }
+      });
+    }
+
+    if ((cat === "all" || cat === "topic") && q.length >= 2) {
+      try {
+        const td = await apiGet(`/api/topics?${buildFilterQuery({ q, limit: 8 })}`);
+        (td.topics || []).forEach((tp) => {
+          items.push({
+            type: "topic",
+            emoji: "🏷️",
+            title: `${localized(tp, "label") || tp.label_fr}`,
+            meta: `${tp.filtered_verse_count} v.`,
+            action: () => {
+              state.focusTopicId = tp.topic_id;
+              switchTab("network");
+              inspectTopic(tp.topic_id);
+            },
+          });
+        });
+      } catch (_e) {
+        // ignore search error
+      }
+    }
+
+    state.cmdPaletteItems = items.slice(0, 28);
+    state.cmdPaletteIdx = 0;
+    if (!state.cmdPaletteItems.length) {
+      wrap.innerHTML = '<div class="muted" style="padding:12px;">Aucun résultat. Essayez « pardon », « Samaritain », « Jean », « Platon »…</div>';
+      return;
+    }
+    wrap.innerHTML = state.cmdPaletteItems
+      .map(
+        (it, i) => `<button type="button" class="v2-cmd-item ${i === state.cmdPaletteIdx ? "is-selected" : ""}" data-cmd-idx="${i}" role="option">
+          <span>${esc(it.emoji)} <strong>${esc(it.title)}</strong></span>
+          <span class="muted small-note">${esc(it.meta)}</span>
+        </button>`
+      )
+      .join("");
+  }
+
+  function executeCommandPaletteItem(idx) {
+    const it = state.cmdPaletteItems[idx];
+    if (!it) return;
+    closeCommandPalette();
+    it.action();
   }
 
   // --- EVENT WIRING ---
@@ -2715,10 +3328,128 @@
   });
 
   document.getElementById("btnToggleMobileFilters").addEventListener("click", () => {
-    document.getElementById("collapsibleHeaderDrawer").classList.toggle("open");
+    const drawer = document.getElementById("collapsibleHeaderDrawer");
+    const open = drawer.classList.toggle("open");
+    document.getElementById("btnToggleMobileFilters")?.setAttribute("aria-expanded", String(open));
   });
   document.getElementById("btnCloseMobileFilters").addEventListener("click", () => {
     document.getElementById("collapsibleHeaderDrawer").classList.remove("open");
+    document.getElementById("btnToggleMobileFilters")?.setAttribute("aria-expanded", "false");
+  });
+
+  // Contrôles Navigation v2
+  document.getElementById("btnToggleNavRail")?.addEventListener("click", () => {
+    state.railCollapsed = !state.railCollapsed;
+    try {
+      localStorage.setItem("bibleRailCollapsedV2", state.railCollapsed ? "1" : "0");
+    } catch (_e) {}
+    syncNavRailCollapsed();
+  });
+  document.getElementById("btnBrandHome")?.addEventListener("click", () => switchTab("discover"));
+  document.getElementById("btnActivePersonaPill")?.addEventListener("click", () => switchTab("discover"));
+  document.getElementById("btnToggleTraditionStrip")?.addEventListener("click", () => {
+    state.traditionStripOpen = !state.traditionStripOpen;
+    document.getElementById("traditionBar")?.classList.toggle("hidden", !state.traditionStripOpen);
+    document.getElementById("btnToggleTraditionStrip")?.setAttribute("aria-expanded", String(state.traditionStripOpen));
+  });
+  document.getElementById("v2ActiveFilterPills")?.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-clear-filter]");
+    if (!btn) return;
+    const k = btn.dataset.clearFilter;
+    if (k === "tradition") state.tradition = "all";
+    else if (k === "testament") state.testament = "all";
+    else if (k === "bookId") state.bookId = "";
+    else if (k === "personaId") state.personaId = "";
+    else if (k === "domainId") state.domainId = "";
+    else if (k === "focusTopicId") state.focusTopicId = null;
+    renderTraditionBar();
+    populateSelects();
+    refreshActiveView();
+  });
+  document.getElementById("v2SubpoleSwitch")?.addEventListener("click", (ev) => {
+    const st = ev.target.closest("[data-subtab]");
+    if (st) {
+      switchTab(st.dataset.subtab);
+      return;
+    }
+    const sa = ev.target.closest("[data-subaction]");
+    if (sa?.dataset.subaction === "parables") openParablesModal("", false);
+    if (sa?.dataset.subaction === "corpus") document.getElementById("corpusModal")?.classList.remove("hidden");
+  });
+  document.getElementById("tab-discover")?.addEventListener("click", (ev) => {
+    const pJump = ev.target.closest("[data-pole-jump]");
+    if (pJump) {
+      switchTab(pJump.dataset.poleJump);
+      return;
+    }
+    const appPersona = ev.target.closest("[data-apply-persona]");
+    if (appPersona) {
+      applyUserPersona(appPersona.dataset.applyPersona, { launchTab: true });
+      return;
+    }
+    const stJ = ev.target.closest("[data-start-journey]");
+    if (stJ) {
+      const [pk, jid] = stJ.dataset.startJourney.split(":");
+      startUserJourney(pk, jid, 0);
+      return;
+    }
+    const door = ev.target.closest("[data-open-door]");
+    if (door) {
+      const [pk, jid] = door.dataset.openDoor.split(":");
+      startUserJourney(pk, jid, 0);
+      return;
+    }
+  });
+  document.getElementById("btnHeroCmdPalette")?.addEventListener("click", openCommandPalette);
+  document.getElementById("btnOpenCmdPalette")?.addEventListener("click", openCommandPalette);
+  document.getElementById("btnHeroOpenParables")?.addEventListener("click", () => openParablesModal("", false));
+  document.getElementById("btnHeroResume")?.addEventListener("click", () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("bibleLastResumeV2") || "null");
+      if (saved?.bookId) {
+        state.readerBookId = Number(saved.bookId);
+        state.readerChapter = Number(saved.chapter || 1);
+      }
+      if (saved?.tab && VALID_TABS.has(saved.tab)) switchTab(saved.tab);
+    } catch (_e) {
+      switchTab("reader");
+    }
+  });
+  document.getElementById("activeJourneyBar")?.addEventListener("click", (ev) => {
+    const stBtn = ev.target.closest("[data-journey-step]");
+    if (stBtn) {
+      goToJourneyStep(Number(stBtn.dataset.journeyStep));
+      return;
+    }
+    const navBtn = ev.target.closest("[data-journey-nav]");
+    if (!navBtn) return;
+    if (navBtn.dataset.journeyNav === "prev") goToJourneyStep((state.activeJourney?.stepIdx || 0) - 1);
+    if (navBtn.dataset.journeyNav === "next") goToJourneyStep((state.activeJourney?.stepIdx || 0) + 1);
+    if (navBtn.dataset.journeyNav === "exit") {
+      state.activeJourney = null;
+      renderActiveJourneyBar();
+    }
+  });
+
+  // Palette de commande ⌘K / Ctrl+K
+  let cmdTimer = null;
+  document.getElementById("btnCloseCmdPalette")?.addEventListener("click", closeCommandPalette);
+  document.getElementById("cmdPaletteBackdrop")?.addEventListener("click", closeCommandPalette);
+  document.getElementById("cmdPaletteInput")?.addEventListener("input", (ev) => {
+    const val = ev.target.value;
+    clearTimeout(cmdTimer);
+    cmdTimer = setTimeout(() => refreshCommandPaletteResults(val), 120);
+  });
+  document.getElementById("cmdPaletteCats")?.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-cmd-cat]");
+    if (!b) return;
+    state.cmdPaletteCat = b.dataset.cmdCat || "all";
+    document.querySelectorAll("#cmdPaletteCats .chip-btn").forEach((el) => el.classList.toggle("active", el === b));
+    refreshCommandPaletteResults(document.getElementById("cmdPaletteInput")?.value || "");
+  });
+  document.getElementById("cmdPaletteResults")?.addEventListener("click", (ev) => {
+    const item = ev.target.closest("[data-cmd-idx]");
+    if (item) executeCommandPaletteItem(Number(item.dataset.cmdIdx));
   });
 
   // Recherche instantanée de sujets
@@ -2801,7 +3532,13 @@
   });
 
   document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    btn.addEventListener("click", () => {
+      if (btn.dataset.mobilePole === "explore") {
+        switchTab(state.lastExploreTab || "network");
+      } else if (btn.dataset.tab) {
+        switchTab(btn.dataset.tab);
+      }
+    });
   });
 
   document.getElementById("maxNodesSlider").addEventListener("input", (ev) => {
@@ -3418,10 +4155,36 @@
     document.getElementById("strongsModal").classList.add("hidden");
   });
   document.addEventListener("keydown", (ev) => {
+    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") {
+      ev.preventDefault();
+      openCommandPalette();
+      return;
+    }
+    const cmdOpen = !document.getElementById("commandPaletteModal")?.classList.contains("hidden");
+    if (cmdOpen) {
+      if (ev.key === "ArrowDown") {
+        ev.preventDefault();
+        state.cmdPaletteIdx = Math.min(state.cmdPaletteItems.length - 1, state.cmdPaletteIdx + 1);
+        document.querySelectorAll("#cmdPaletteResults .v2-cmd-item").forEach((el, i) => el.classList.toggle("is-selected", i === state.cmdPaletteIdx));
+        return;
+      }
+      if (ev.key === "ArrowUp") {
+        ev.preventDefault();
+        state.cmdPaletteIdx = Math.max(0, state.cmdPaletteIdx - 1);
+        document.querySelectorAll("#cmdPaletteResults .v2-cmd-item").forEach((el, i) => el.classList.toggle("is-selected", i === state.cmdPaletteIdx));
+        return;
+      }
+      if (ev.key === "Enter" && state.cmdPaletteItems.length) {
+        ev.preventDefault();
+        executeCommandPaletteItem(state.cmdPaletteIdx);
+        return;
+      }
+    }
     if (ev.key === "Escape") {
       document.getElementById("strongsModal")?.classList.add("hidden");
       document.getElementById("storylineModal")?.classList.add("hidden");
       document.getElementById("parablesModal")?.classList.add("hidden");
+      document.getElementById("commandPaletteModal")?.classList.add("hidden");
       document.getElementById("corpusModal")?.classList.add("hidden");
       document.getElementById("lxVizModal")?.classList.add("hidden");
       document.getElementById("a11yPopover")?.classList.add("hidden");
